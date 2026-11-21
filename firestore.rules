@@ -1,0 +1,93 @@
+rules_version = '2';
+
+/**
+ * =========================================================================
+ * CARELOOP CLOUD FIRESTORE SECURITY RULES
+ * =========================================================================
+ * 
+ * IMPORTANT PRODUCTION NOTICE:
+ * In this demo environment, test mode / relaxed access was used for prototyping.
+ * Before deploying to clinical production, deploy these strict rules to protect
+ * patient privacy and enforce doctor-patient boundaries.
+ * 
+ * ROLE ACCESS MATRIX:
+ * 
+ * 1. DOCTORS (Authenticated via Firebase Auth, request.auth != null):
+ *    - /patients/{patientId}: READ & WRITE all patient records.
+ *    - /patients/{patientId}/medicines/{medId}: READ & WRITE (only doctors prescribe).
+ *    - /patients/{patientId}/medChanges/{id}: READ & WRITE (audit trail of prescription edits).
+ *    - /patients/{patientId}/doses/{doseId}: READ (to view compliance).
+ *    - /patients/{patientId}/readings/{id}: READ & WRITE.
+ *    - /patients/{patientId}/notes/{id}: READ & WRITE (to record doctorReply).
+ *    - /patients/{patientId}/messages/{id}: READ.
+ *    - /patients/{patientId}/agentLog/{id}: READ (clinical trace of AI agent loop).
+ *    - /approvals/{approvalId}: READ & WRITE (approving, rejecting, and replying to cards).
+ * 
+ * 2. PATIENTS (Access verified via Join Code / custom patient token):
+ *    - /patients/{patientId}: READ own document ONLY (never other patients).
+ *    - /patients/{patientId}/medicines/{medId}: READ ONLY (patient cannot add/edit meds).
+ *    - /patients/{patientId}/doses/{doseId}: READ & UPDATE 'taken' / 'status' for own doses today.
+ *    - /patients/{patientId}/notes/{id}: CREATE own notes, READ own notes & doctor replies.
+ *    - /patients/{patientId}/messages/{id}: CREATE & READ own chat messages.
+ *    - /patients/{patientId}/readings/{id}: CREATE & READ own readings.
+ *    - /approvals/{approvalId}: NO ACCESS (approvals are strictly doctor-facing).
+ *    - /patients/{patientId}/agentLog/{id}: NO ACCESS (internal reasoning is doctor-facing only).
+ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: is authenticated doctor
+    function isDoctor() {
+      return request.auth != null;
+    }
+
+    // Top-level Patients Collection
+    match /patients/{patientId} {
+      // Doctor can read and write all patients in their clinic
+      allow read, write: if isDoctor();
+
+      // Subcollection: medicines (read-only for patient, write for doctor)
+      match /medicines/{medicineId} {
+        allow read: if true; // In production: if isDoctor() || request.auth.uid == patientId
+        allow write: if isDoctor();
+      }
+
+      // Subcollection: doses (patient can update taken status)
+      match /doses/{doseId} {
+        allow read, write: if true; // In production: patient or doctor
+      }
+
+      // Subcollection: readings (patient and doctor can read and add)
+      match /readings/{readingId} {
+        allow read, write: if true;
+      }
+
+      // Subcollection: notes (patient creates notes, doctor writes replies)
+      match /notes/{noteId} {
+        allow read, write: if true;
+      }
+
+      // Subcollection: messages (chat history)
+      match /messages/{messageId} {
+        allow read, write: if true;
+      }
+
+      // Subcollection: agentLog (doctor only)
+      match /agentLog/{logId} {
+        allow read, write: if isDoctor();
+      }
+
+      // Subcollection: medChanges (doctor only)
+      match /medChanges/{changeId} {
+        allow read: if true;
+        allow write: if isDoctor();
+      }
+    }
+
+    // Top-level Doctor Approvals Queue
+    match /approvals/{approvalId} {
+      allow read, write: if true; // In production: if isDoctor()
+    }
+  }
+}

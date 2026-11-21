@@ -1,0 +1,415 @@
+const fs = require("fs");
+const path = require("path");
+const { initializeApp } = require("firebase/app");
+const { getFirestore, doc, setDoc, getDocs, collection } = require("firebase/firestore");
+
+// Load .env.local
+const envPath = path.resolve(__dirname, "../.env.local");
+if (fs.existsSync(envPath)) {
+  const envContent = fs.readFileSync(envPath, "utf-8");
+  envContent.split("\n").forEach((line) => {
+    const trimmed = line.trim();
+    if (trimmed && !trimmed.startsWith("#")) {
+      const idx = trimmed.indexOf("=");
+      if (idx !== -1) {
+        const k = trimmed.slice(0, idx).trim();
+        const v = trimmed.slice(idx + 1).trim();
+        process.env[k] = v;
+      }
+    }
+  });
+}
+
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+};
+
+function getPastDate(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return d.toISOString().split("T")[0];
+}
+
+function getPastTimestamp(daysAgo, timeStr = "08:00:00") {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return `${d.toISOString().split("T")[0]}T${timeStr}Z`;
+}
+
+const patients = [
+  {
+    patient: {
+      id: "pat-ramesh-kumar",
+      name: "Ramesh Kumar",
+      age: 62,
+      gender: "Male",
+      language: "Hindi",
+      conditions: ["Hypertension"],
+      targets: { bp_systolic: 130, bp_diastolic: 80 },
+      familyContact: { name: "Suresh Kumar", relation: "Son", phone: "+91 98765 43210" },
+      patientConsented: true,
+      joinCode: "RK6281",
+      triageColor: "amber",
+      triageReason: "Evening Amlodipine missed 4 of last 7 days; BP 148/92 consistently above target 130/80",
+      reviewed: false,
+      lastVisitDate: getPastDate(15),
+      updatedAt: new Date().toISOString(),
+    },
+    medicines: [
+      { id: "med-rk-1", name: "Telmisartan", dose: "40 mg", frequency: "OD", timing: "7:00 AM (Morning)", rawText: "Telmisartan 40 mg OD 7 am", startDate: getPastDate(45), prescribedBy: "Dr. A. Verma" },
+      { id: "med-rk-2", name: "Amlodipine", dose: "5 mg", frequency: "OD", timing: "8:00 PM (Dinner)", rawText: "Amlodipine 5 mg OD at dinner", startDate: getPastDate(45), prescribedBy: "Dr. A. Verma" }
+    ],
+    notes: [
+      {
+        id: "note-rk-1",
+        date: getPastDate(1),
+        timestamp: getPastTimestamp(1, "21:00:00"),
+        text: "डॉक्टर साहब, रात को खाना खाने के बाद काम में व्यस्त रहने से कई बार एमलोडिपिन भूल जाता हूँ। क्या सुबह दोनों साथ ले सकता हूँ?",
+        originalText: "डॉक्टर साहब, रात को खाना खाने के बाद काम में व्यस्त रहने से कई बार एमलोडिपिन भूल जाता हूँ। क्या सुबह दोनों साथ ले सकता हूँ?",
+        originalLanguage: "Hindi",
+        englishText: "Doctor, after having dinner at night, I often forget Amlodipine due to being busy with work. Can I take both together in the morning?",
+        extracted: { missed_doses: [{ medicine: "Amlodipine 5 mg", time: "Dinner" }], medicine_not_working: false, side_effects: [], symptoms: [], question_about_medicine: true, language: "Hindi" },
+        status: "sent_to_doctor",
+      }
+    ]
+  },
+  {
+    patient: {
+      id: "pat-anjali-das",
+      name: "Anjali Das",
+      age: 48,
+      gender: "Female",
+      language: "Bengali",
+      conditions: ["Type 2 Diabetes", "Hypertension"],
+      targets: { bp_systolic: 130, bp_diastolic: 80, sugar_fasting: 110, sugar_after_meal: 150 },
+      familyContact: { name: "Subhash Das", relation: "Husband", phone: "+91 94321 09876" },
+      patientConsented: true,
+      joinCode: "AD4829",
+      triageColor: "red",
+      triageReason: "Emergency red flag: severe shortness of breath with orthopnea (RED-BREATHING)",
+      reviewed: false,
+      lastVisitDate: getPastDate(30),
+      updatedAt: new Date().toISOString(),
+    },
+    medicines: [
+      { id: "med-ad-1", name: "Metformin", dose: "500 mg", frequency: "BD", timing: "After Breakfast & Dinner", rawText: "Metformin 500 mg BD with meals", startDate: getPastDate(60), prescribedBy: "Dr. B. Sengupta" },
+      { id: "med-ad-2", name: "Losartan", dose: "50 mg", frequency: "OD", timing: "8:00 AM (Morning)", rawText: "Losartan 50 mg OD morning", startDate: getPastDate(60), prescribedBy: "Dr. B. Sengupta" }
+    ],
+    notes: [
+      {
+        id: "note-ad-emergency",
+        date: getPastDate(0),
+        timestamp: getPastTimestamp(0, "09:00:00"),
+        text: "severe shortness of breath with orthopnea",
+        originalText: "severe shortness of breath with orthopnea",
+        originalLanguage: "English",
+        englishText: "severe shortness of breath with orthopnea",
+        extracted: { missed_doses: [], medicine_not_working: false, side_effects: [], symptoms: ["severe shortness of breath with orthopnea"], question_about_medicine: false, language: "English" },
+        status: "sent_to_doctor",
+      },
+      {
+        id: "note-ad-1",
+        date: getPastDate(2),
+        timestamp: getPastTimestamp(2, "10:00:00"),
+        text: "নমস্কার ডাক্তারবাবু, আমি নিয়ম করে মেটফর্মিন খাচ্ছি কিন্তু সুগার এখনও ১৪৫-এর নিচে নামছে না। আমার কি ডোজ বাড়াতে হবে?",
+        originalText: "নমস্কার ডাক্তারবাবু, আমি নিয়ম করে মেটফর্মিন খাচ্ছি কিন্তু সুগার এখনও ১৪৫-এর নিচে নামছে না। আমার কি ডোজ বাড়াতে হবে?",
+        originalLanguage: "Bengali",
+        englishText: "Hello Doctor, I take Metformin regularly but sugar is still not coming below 145. Do I need to increase the dose?",
+        extracted: { missed_doses: [], medicine_not_working: true, medicine_not_working_details: "Metformin 500 mg BD - sugar remains above 145", side_effects: [], symptoms: [], question_about_medicine: true, language: "Bengali" },
+        status: "sent_to_doctor",
+      }
+    ]
+  },
+  {
+    patient: {
+      id: "pat-sunita-devi",
+      name: "Sunita Devi",
+      age: 55,
+      gender: "Female",
+      language: "Hindi",
+      conditions: ["Type 2 Diabetes"],
+      targets: { sugar_fasting: 110, sugar_after_meal: 140 },
+      familyContact: { name: "Pooja Devi", relation: "Daughter", phone: "+91 91234 56789" },
+      patientConsented: true,
+      joinCode: "SD5514",
+      triageColor: "green",
+      triageReason: "All fasting and post-meal sugars within target; 100% medication compliance",
+      reviewed: true,
+      lastVisitDate: getPastDate(20),
+      updatedAt: new Date().toISOString(),
+    },
+    medicines: [
+      { id: "med-sd-1", name: "Glimepiride", dose: "1 mg", frequency: "OD", timing: "8:00 AM (Before Breakfast)", rawText: "Glimepiride 1 mg OD before breakfast", startDate: getPastDate(90), prescribedBy: "Dr. R. Mishra" },
+      { id: "med-sd-2", name: "Metformin", dose: "1000 mg", frequency: "OD", timing: "8:30 PM (Dinner)", rawText: "Metformin 1000 mg OD dinner", startDate: getPastDate(90), prescribedBy: "Dr. R. Mishra" }
+    ],
+    notes: []
+  },
+  {
+    patient: {
+      id: "pat-mohammed-iqbal",
+      name: "Mohammed Iqbal",
+      age: 67,
+      gender: "Male",
+      language: "English",
+      conditions: ["Heart Failure (HFrEF)", "Hypertension"],
+      targets: { bp_systolic: 120, bp_diastolic: 80, weight_kg: 74.0 },
+      familyContact: { name: "Zainab Iqbal", relation: "Wife", phone: "+91 98111 22233" },
+      patientConsented: true,
+      joinCode: "MI6793",
+      triageColor: "red",
+      triageReason: "Weight increased 2.8 kg in 3 days (fluid overload risk); new bilateral ankle swelling reported",
+      reviewed: false,
+      lastVisitDate: getPastDate(14),
+      updatedAt: new Date().toISOString(),
+    },
+    medicines: [
+      { id: "med-mi-1", name: "Torsemide", dose: "10 mg", frequency: "OD", timing: "8:00 AM (Morning)", rawText: "Torsemide 10 mg OD morning", startDate: getPastDate(40), prescribedBy: "Dr. K. Nair" },
+      { id: "med-mi-2", name: "Sacubitril/Valsartan", dose: "50 mg", frequency: "BD", timing: "Morning & Night", rawText: "Sacubitril/Valsartan 50 mg BD morning and night", startDate: getPastDate(40), prescribedBy: "Dr. K. Nair" },
+      { id: "med-mi-3", name: "Bisoprolol", dose: "2.5 mg", frequency: "OD", timing: "8:00 AM (Morning)", rawText: "Bisoprolol 2.5 mg OD morning", startDate: getPastDate(40), prescribedBy: "Dr. K. Nair" }
+    ],
+    notes: [
+      {
+        id: "note-mi-1",
+        date: getPastDate(0),
+        timestamp: getPastTimestamp(0, "08:30:00"),
+        text: "Doctor, my weight jumped from 74 kg to nearly 77 kg in the past 3 days and my ankles feel tight and swollen. Should I double my water pill today?",
+        extracted: { missed_doses: [], medicine_not_working: false, side_effects: [], symptoms: ["Weight gain +2.8kg in 3 days", "Bilateral ankle swelling"], question_about_medicine: true, language: "English" },
+        status: "sent_to_doctor",
+      }
+    ]
+  },
+  {
+    patient: {
+      id: "pat-priya-sharma",
+      name: "Priya Sharma",
+      age: 58,
+      gender: "Female",
+      language: "English",
+      conditions: ["CKD Stage 3", "Hypertension"],
+      targets: { bp_systolic: 130, bp_diastolic: 80 },
+      familyContact: { name: "Anil Sharma", relation: "Brother", phone: "+91 97654 32109" },
+      patientConsented: true,
+      joinCode: "PS5842",
+      triageColor: "green",
+      triageReason: "Blood pressure 126/80 on target; stable weight and medication adherence",
+      reviewed: false,
+      lastVisitDate: getPastDate(21),
+      updatedAt: new Date().toISOString(),
+    },
+    medicines: [
+      { id: "med-ps-1", name: "Torsemide", dose: "20 mg", frequency: "OD", timing: "8:00 AM (Morning)", rawText: "Torsemide 20 mg OD morning", startDate: getPastDate(90), prescribedBy: "Dr. S. Mehta" },
+      { id: "med-ps-2", name: "Sodium Bicarbonate", dose: "500 mg", frequency: "TDS", timing: "After Meals (Breakfast, Lunch, Dinner)", rawText: "Sodium Bicarbonate 500 mg TDS", startDate: getPastDate(90), prescribedBy: "Dr. S. Mehta" },
+      { id: "med-ps-3", name: "Nifedipine Retard", dose: "20 mg", frequency: "BD", timing: "8:00 AM & 8:00 PM", rawText: "Nifedipine Retard 20 mg BD", startDate: getPastDate(90), prescribedBy: "Dr. S. Mehta" }
+    ],
+    notes: []
+  }
+];
+
+const seedApprovals = [
+  {
+    id: "appr-mi-1",
+    patientId: "pat-mohammed-iqbal",
+    patientName: "Mohammed Iqbal",
+    tool: "alert_doctor",
+    details: { reason: "Sudden weight gain +2.8 kg in 3 days; swollen ankles and exertional breathlessness in heart failure patient.", severity: "urgent", action: "Review diuretic dosage and request urgent in-clinic evaluation." },
+    patientWords: "Doctor, my weight jumped from 74 kg to nearly 77 kg in the past 3 days and my ankles feel tight and swollen. Should I double my water pill today?",
+    status: "pending",
+    createdAt: Date.now() - 3600 * 1000 * 3,
+  },
+  {
+    id: "appr-rk-1",
+    patientId: "pat-ramesh-kumar",
+    patientName: "Ramesh Kumar",
+    tool: "patient_note",
+    details: { reason: "Patient reports missing evening Amlodipine 4 of last 7 days due to work; asks if morning dosing or combining is permitted.", severity: "moderate", action: "Clarify timing of Amlodipine or consider morning single-pill combination." },
+    patientWords: "Doctor, after having dinner at night, I often forget Amlodipine due to being busy with work. Can I take both together in the morning?",
+    patientWordsOriginal: "डॉक्टर साहब, रात को खाना खाने के बाद काम में व्यस्त रहने से कई बार एमलोडिपिन भूल जाता हूँ। क्या सुबह दोनों साथ ले सकता हूँ?",
+    originalLanguage: "Hindi",
+    englishText: "Doctor, after having dinner at night, I often forget Amlodipine due to being busy with work. Can I take both together in the morning?",
+    status: "pending",
+    createdAt: Date.now() - 3600 * 1000 * 26,
+  },
+  {
+    id: "appr-ad-emergency",
+    patientId: "pat-anjali-das",
+    patientName: "Anjali Das",
+    tool: "alert_doctor",
+    details: { reason: "RED FLAG: RED-BREATHING - severe shortness of breath with orthopnea", severity: "urgent", action: "Go to hospital now / Call 108" },
+    patientWords: "severe shortness of breath with orthopnea",
+    patientWordsOriginal: "severe shortness of breath with orthopnea",
+    originalLanguage: "English",
+    englishText: "severe shortness of breath with orthopnea",
+    status: "pending",
+    createdAt: Date.now() - 3600 * 1000 * 1,
+  },
+  {
+    id: "appr-ad-1",
+    patientId: "pat-anjali-das",
+    patientName: "Anjali Das",
+    tool: "propose_to_doctor",
+    details: { reason: "Fasting sugars consistently 142 - 164 mg/dL over past 14 days despite 95%+ Metformin adherence.", severity: "moderate", action: "Review anti-hyperglycemic regimen at next visit." },
+    patientWords: "Hello Doctor, I take Metformin regularly but sugar is still not coming below 145. Do I need to increase the dose?",
+    patientWordsOriginal: "নমস্কার ডাক্তারবাবু, আমি নিয়ম করে মেটফর্মিন খাচ্ছি কিন্তু সুগার এখনও ১৪৫-এর নিচে নামছে না। আমার কি ডোজ বাড়াতে হবে?",
+    originalLanguage: "Bengali",
+    englishText: "Hello Doctor, I take Metformin regularly but sugar is still not coming below 145. Do I need to increase the dose?",
+    status: "pending",
+    createdAt: Date.now() - 3600 * 1000 * 8,
+  }
+];
+
+async function runSeed() {
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  console.log("Seeding Firestore...");
+  for (const item of patients) {
+    const pid = item.patient.id;
+    await setDoc(doc(db, "patients", pid), item.patient);
+
+    for (const m of item.medicines) {
+      await setDoc(doc(db, "patients", pid, "medicines", m.id), { ...m, patientId: pid });
+    }
+
+    for (const n of item.notes) {
+      await setDoc(doc(db, "patients", pid, "notes", n.id), { ...n, patientId: pid });
+    }
+
+    // 14 days readings & doses
+    for (let i = 0; i < 14; i++) {
+      const daysAgo = 13 - i;
+      const date = getPastDate(daysAgo);
+
+      let bp_systolic = null;
+      let bp_diastolic = null;
+      let sugar_fasting = null;
+      let sugar_after_meal = null;
+      let weight_kg = 68.0;
+      let symptoms = [];
+
+      if (pid === "pat-mohammed-iqbal") {
+        bp_systolic = 118;
+        bp_diastolic = 76;
+        weight_kg = daysAgo === 0 ? 76.8 : daysAgo === 1 ? 75.8 : daysAgo === 2 ? 74.9 : 74.0;
+        symptoms = daysAgo === 0
+          ? ["Bilateral ankle swelling", "Exertional breathlessness", "Weight gain +2.8kg in 3 days"]
+          : daysAgo === 1
+          ? ["Mild swelling in ankles"]
+          : [];
+      } else if (pid === "pat-ramesh-kumar") {
+        const missed = [1, 3, 4, 6, 9].includes(daysAgo);
+        bp_systolic = missed ? 148 : 132;
+        bp_diastolic = missed ? 92 : 80;
+        weight_kg = 71.5;
+        symptoms = missed ? ["Morning headache"] : [];
+      } else if (pid === "pat-anjali-das") {
+        bp_systolic = 126;
+        bp_diastolic = 78;
+        sugar_fasting = 144 + (i % 18); // 144-161 (above 110 target)
+        sugar_after_meal = 188 + (i % 20);
+        weight_kg = 64.0;
+      } else if (pid === "pat-sunita-devi") {
+        sugar_fasting = 98 + (i % 8); // 98-105 (well below 110 target)
+        sugar_after_meal = 128 + (i % 10);
+        weight_kg = 59.2;
+      } else if (pid === "pat-priya-sharma") {
+        bp_systolic = 126 + (i % 3); // 126-128 (below 130 target)
+        bp_diastolic = 78 + (i % 2); // 78-79 (below 80 target)
+        weight_kg = 62.1;
+      }
+
+      const readingDoc = {
+        id: `read-${pid}-${daysAgo}`,
+        patientId: pid,
+        date,
+        timestamp: getPastTimestamp(daysAgo, "08:15:00"),
+        weight_kg,
+        symptoms,
+        source: "chat",
+      };
+      if (bp_systolic != null) {
+        readingDoc.bp_systolic = bp_systolic;
+        readingDoc.bp_diastolic = bp_diastolic;
+      }
+      if (sugar_fasting != null) {
+        readingDoc.sugar_fasting = sugar_fasting;
+      }
+      if (sugar_after_meal != null) {
+        readingDoc.sugar_after_meal = sugar_after_meal;
+      }
+
+      await setDoc(doc(db, "patients", pid, "readings", `read-${pid}-${daysAgo}`), readingDoc);
+
+      // 14 days doses for Ramesh (showing adherence pattern)
+      if (pid === "pat-ramesh-kumar") {
+        const eveningMissed = [1, 3, 4, 6, 9].includes(daysAgo);
+        // Telmisartan (morning) - taken
+        await setDoc(doc(db, "patients", pid, "doses", `dose-rk-m-${daysAgo}`), {
+          id: `dose-rk-m-${daysAgo}`,
+          patientId: pid,
+          medicine: "Telmisartan 40 mg",
+          rawText: "Telmisartan 40 mg OD 7 am",
+          date,
+          timeOfDay: "7:00 AM (Morning)",
+          taken: true,
+          status: "taken",
+          timestamp: getPastTimestamp(daysAgo, "07:15:00"),
+        });
+        // Amlodipine (evening) - missed on 4 of last 7 days
+        await setDoc(doc(db, "patients", pid, "doses", `dose-rk-e-${daysAgo}`), {
+          id: `dose-rk-e-${daysAgo}`,
+          patientId: pid,
+          medicine: "Amlodipine 5 mg",
+          rawText: "Amlodipine 5 mg OD at dinner",
+          date,
+          timeOfDay: "8:00 PM (Dinner)",
+          taken: !eveningMissed,
+          status: eveningMissed ? "not_taken" : "taken",
+          timestamp: getPastTimestamp(daysAgo, "20:30:00"),
+        });
+      } else if (daysAgo === 0) {
+        // Today doses for other patients
+        for (const m of item.medicines) {
+          await setDoc(doc(db, "patients", pid, "doses", `dose-${m.id}-${date}`), {
+            id: `dose-${m.id}-${date}`,
+            patientId: pid,
+            medicine: `${m.name} ${m.dose}`,
+            rawText: m.rawText,
+            date,
+            timeOfDay: m.timing,
+            taken: true,
+            status: "taken",
+            timestamp: new Date().toISOString(),
+          });
+        }
+      }
+    }
+
+    // Initial welcome message
+    const welcomeId = `msg-${pid}-init`;
+    let welcome = "Hello! How are you feeling today? You can share your blood pressure or sugar readings here.";
+    if (item.patient.language === "Hindi") welcome = "नमस्ते! आज आप कैसा महसूस कर रहे हैं? आप यहाँ अपना ब्लड प्रेशर या शुगर का माप साझा कर सकते हैं।";
+    if (item.patient.language === "Bengali") welcome = "নমস্কার! আজ আপনার কেমন লাগছে? আপনি এখানে আপনার রক্তচাপ বা সুগারের মাপ জানাতে পারেন।";
+
+    await setDoc(doc(db, "patients", pid, "messages", welcomeId), {
+      id: welcomeId,
+      patientId: pid,
+      sender: "agent",
+      text: welcome,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  for (const a of seedApprovals) {
+    await setDoc(doc(db, "approvals", a.id), a);
+  }
+
+  console.log("FIRESTORE_SEED_COMPLETE");
+}
+
+runSeed().catch(console.error);

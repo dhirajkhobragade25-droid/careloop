@@ -1,0 +1,150 @@
+"use client";
+
+import React, { useState } from "react";
+import { Patient } from "@/types/careloop";
+import { Stethoscope, User, RefreshCw, X, Sparkles } from "lucide-react";
+
+interface RoleSwitcherModalProps {
+  currentRole: "landing" | "doctor" | "patient";
+  currentPatientId?: string;
+  patients: Patient[];
+  onSelectDoctor: () => void;
+  onSelectPatient: (patientId: string) => void;
+  onResetData?: () => void;
+}
+
+export function RoleSwitcherModal({
+  currentRole,
+  currentPatientId,
+  patients,
+  onSelectDoctor,
+  onSelectPatient,
+  onResetData,
+}: RoleSwitcherModalProps) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  // Controlled by NEXT_PUBLIC_DEMO_MODE (default true if not explicitly "false")
+  const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
+
+  if (!isDemoMode) {
+    return null;
+  }
+
+  return (
+    <>
+      {/* Floating Demo Mode Switcher Button (Bottom Right) */}
+      <div className="fixed bottom-4 right-4 z-40">
+        <button
+          onClick={() => setIsOpen(true)}
+          className="px-3 py-2 bg-[#2A2119] text-[#F7F2E8] hover:bg-stone-800 rounded-full text-xs font-semibold shadow-xl border border-amber-400/40 flex items-center gap-2 cursor-pointer transition hover:scale-105"
+        >
+          <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>Demo Mode: Jump Role</span>
+        </button>
+      </div>
+
+      {/* Switcher Modal */}
+      {isOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#E3DACD] rounded-3xl max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
+            <button
+              onClick={() => setIsOpen(false)}
+              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-stone-100 text-stone-500 cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-2 mb-1">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                Demo Mode Active
+              </span>
+              <span className="text-[11px] text-stone-400 font-mono">NEXT_PUBLIC_DEMO_MODE</span>
+            </div>
+            <h2 className="text-xl font-bold text-[#2A2119] mb-1">Jump Role for Testing</h2>
+            <p className="text-xs text-stone-600 mb-5">
+              Jump instantly to the Doctor Portal or any of the 5 fictional patients.
+            </p>
+
+            {/* Doctor option */}
+            <div className="mb-4">
+              <button
+                onClick={() => {
+                  onSelectDoctor();
+                  setIsOpen(false);
+                }}
+                className={`w-full p-3.5 rounded-2xl border flex items-center justify-between text-left transition cursor-pointer ${
+                  currentRole === "doctor"
+                    ? "bg-[#0B7A68]/10 border-[#0B7A68] text-[#0B7A68]"
+                    : "bg-[#F7F2E8]/60 hover:bg-[#F7F2E8] border-[#E3DACD] text-[#2A2119]"
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#0B7A68] text-white flex items-center justify-center">
+                    <Stethoscope className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="font-bold text-sm">Doctor Portal</div>
+                    <div className="text-[11px] opacity-75">Triage queue &bull; Approvals &bull; New Patient</div>
+                  </div>
+                </div>
+                {currentRole === "doctor" && (
+                  <span className="text-xs bg-[#0B7A68] text-white px-2 py-0.5 rounded-full font-medium">
+                    Active
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Patients list */}
+            <div>
+              <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider block mb-2">
+                Jump to Demo Patient
+              </label>
+              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                {patients.map((p) => {
+                  const isSelected = currentRole === "patient" && currentPatientId === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => {
+                        onSelectPatient(p.id);
+                        setIsOpen(false);
+                      }}
+                      className={`w-full p-2.5 rounded-xl border flex items-center justify-between text-left transition cursor-pointer ${
+                        isSelected
+                          ? "bg-[#0B7A68]/10 border-[#0B7A68] text-[#0B7A68]"
+                          : "bg-white hover:bg-stone-50 border-[#E3DACD] text-[#2A2119]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-7 h-7 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center font-bold text-xs">
+                          {p.name
+                            .split(" ")
+                            .map((w) => w[0])
+                            .join("")}
+                        </div>
+                        <div>
+                          <div className="font-bold text-xs">{p.name}</div>
+                          <div className="text-[10px] text-stone-500">
+                            {p.conditions.join(", ")} &bull; Code: <strong>{p.joinCode}</strong>
+                          </div>
+                        </div>
+                      </div>
+                      {isSelected ? (
+                        <span className="text-[10px] bg-[#0B7A68] text-white px-2 py-0.5 rounded-full font-medium">
+                          Active
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-stone-400 font-medium">Open &rarr;</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
