@@ -218,6 +218,8 @@ export interface Patient {
   targets: Targets;
   familyContact: FamilyContact;
   patientConsented: boolean;
+  consentStatus?: ConsentStatus;
+  activeConsentId?: string;
   joinCode: string;
   doctorId?: string;
   demo?: boolean;
@@ -565,4 +567,74 @@ export interface VoiceCheckInSession {
   triageReason: string;
   ruleId?: string;
 }
+
+// ─── DPDP (Digital Personal Data Protection Act, 2023) Types ───────────────
+
+export type ConsentStatus = "active" | "withdrawn" | "pending";
+
+export interface ConsentChoices {
+  careProcessing?: boolean;      // Required: Care by own treating doctor only
+  researchUse?: boolean;         // Optional, default FALSE: Anonymised research use
+  anonymisedResearch?: boolean; // Alias for researchUse
+  familyContact: boolean;        // Optional, default FALSE: Notifications to family contact
+  isAdultOrGuardian?: boolean;   // Required: 18+ or guardian consenting
+  guardianName?: string;         // Required if guardian consented
+}
+
+export interface ConsentRecord {
+  id: string;
+  patientId: string;
+  version: string;               // e.g. "1.0"
+  noticeVersion?: string;        // Alias for version
+  timestamp: string;             // ISO string
+  language: string;              // "Hindi" | "Bengali" | "Marathi" | "English"
+  status: "active" | "withdrawn";
+  choices: ConsentChoices;
+  ageVerified?: boolean;
+  guardianConsented?: boolean;
+  noticeSummary?: {
+    whatData: string[];
+    purpose: string;
+    recipients: string[];
+    retention: string;
+    grievanceContact: string;
+  };
+}
+
+export type DataRequestType = "correction" | "deletion";
+export type DataRequestStatus = "pending" | "approved" | "rejected";
+
+export interface DataRequest {
+  id: string;
+  patientId: string;
+  patientName: string;
+  type: DataRequestType;
+  details: string;               // e.g. "Please correct BP reading on Monday" or "Requesting data deletion"
+  status: DataRequestStatus;
+  requestedAt: string;
+  createdAt?: string;            // Alias for requestedAt
+  resolvedAt?: string;
+  resolvedByDoctorId?: string;
+  resolvedBy?: string;
+  doctorResponseNote?: string;
+  retentionNoticeAcknowledged?: boolean; // Indicates understanding of statutory medical records retention
+}
+
+export interface PrivacyAuditLog {
+  id: string;
+  timestamp: string;
+  action:
+    | "consent_granted"
+    | "consent_withdrawn"
+    | "data_downloaded"
+    | "correction_requested"
+    | "deletion_requested"
+    | "data_deleted"
+    | "deletion_rejected";
+  patientId: string;
+  doctorId?: string;
+  summary: string;               // Operational record with zero confidential clinical content
+  ipOrOrigin?: string;
+}
+
 

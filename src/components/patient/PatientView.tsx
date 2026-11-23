@@ -71,6 +71,8 @@ import {
   Mic,
 } from "lucide-react";
 import { LiveVoiceModal } from "./LiveVoiceModal";
+import { ConsentModal } from "./ConsentModal";
+import { MyDataModal } from "./MyDataModal";
 
 interface PatientViewProps {
   patientId: string;
@@ -97,6 +99,10 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
   // Gemini Live Voice Check-in state
   const [showVoiceModal, setShowVoiceModal] = useState(false);
+
+  // DPDP Consent & My Data state
+  const [showConsentModal, setShowConsentModal] = useState(false);
+  const [showMyDataModal, setShowMyDataModal] = useState(false);
 
   // Today's Note to doctor input
   const [noteText, setNoteText] = useState("");
@@ -170,6 +176,13 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         return;
       }
       setPatient(p);
+
+      if (!p.patientConsented || p.consentStatus !== "active") {
+        const dismissedKey = `careloop_consent_shown_${p.id}`;
+        if (!sessionStorage.getItem(dismissedKey)) {
+          setShowConsentModal(true);
+        }
+      }
 
       unsubs = [
         subscribePatient(patientId, (updatedP) => {
@@ -527,21 +540,21 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
   const suggestionChips = isRamesh
     ? [
-        "आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया",
-        "बीपी 130/80 और शुगर 110 है",
-        "आज सुबह की दवा ले ली है",
-      ]
+      "आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया",
+      "बीपी 130/80 और शुगर 110 है",
+      "आज सुबह की दवा ले ली है",
+    ]
     : isAnjali
-    ? [
+      ? [
         "আজ সকালে সুগার ২৬০, মাথা ঘুরছে",
         "রক্তচাপ ১৩০/৮৫ এবং সুগার ১২০",
         "সকালের ওষুধ খেয়েছি",
       ]
-    : patient.language === "Hindi"
-    ? ["बीपी 130/80 और शुगर 110 है", "आज सुबह की दवा ले ली है", "आज हल्का सिरदर्द लग रहा है"]
-    : patient.language === "Bengali"
-    ? ["রক্তচাপ ১৩০/৮৫ এবং সুগার ১২০", "সকালের ওষুধ খেয়েছি", "আজ একটু দুর্বল লাগছে"]
-    : ["BP 125/82, fasting sugar 108", "Took my morning pills on time", "Mild fatigue today"];
+      : patient.language === "Hindi"
+        ? ["बीपी 130/80 और शुगर 110 है", "आज सुबह की दवा ले ली है", "आज हल्का सिरदर्द लग रहा है"]
+        : patient.language === "Bengali"
+          ? ["রক্তচাপ ১৩০/৮৫ এবং সুগার ১২০", "সকালের ওষুধ খেয়েছি", "আজ একটু দুর্বল লাগছে"]
+          : ["BP 125/82, fasting sugar 108", "Took my morning pills on time", "Mild fatigue today"];
 
   return (
     <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto p-3 sm:p-5">
@@ -575,6 +588,16 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             </a>
           )}
 
+          {/* DPDP My Data Button */}
+          <button
+            onClick={() => setShowMyDataModal(true)}
+            className="text-xs text-[#0B7A68] hover:bg-[#0B7A68]/10 border border-[#0B7A68]/30 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
+            title="My Data & Privacy Rights under DPDP Act, 2023"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">My Data</span>
+          </button>
+
           {onLogout && (
             <button
               onClick={onLogout}
@@ -596,13 +619,19 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           patient.triageReason?.toLowerCase().includes("tele-manas");
 
         return (
-          <div className="mb-4 bg-red-600 text-white rounded-2xl p-4 sm:p-5 shadow-lg border-2 border-red-700 animate-in fade-in">
+          <div
+            style={{
+              background: "linear-gradient(135deg, #EF4444, #B91C1C)",
+              boxShadow: "0 8px 24px rgba(185, 28, 28, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25)",
+            }}
+            className="mb-4 text-white rounded-2xl p-4 sm:p-6 border border-white/20 animate-in fade-in duration-200"
+          >
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
                 <AlertCircle className="w-6 h-6 text-white" />
               </div>
               <div className="flex-1">
-                <h3 className="text-base font-bold mb-1">
+                <h3 className="text-base sm:text-lg font-bold mb-1">
                   {isSelfHarm
                     ? patient.language === "Hindi"
                       ? "सहायता उपलब्ध है"
@@ -610,12 +639,12 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                         ? "সাহায্য পাওয়া যায়"
                         : "Immediate Support Available"
                     : patient.language === "Hindi"
-                    ? "आपातकालीन सूचना"
-                    : patient.language === "Bengali"
-                      ? "জরুরী বিজ্ঞপ্তি"
-                      : patient.language === "Marathi"
-                        ? "तातडीची वैद्यकीय सूचना"
-                        : "Emergency Medical Notice"}
+                      ? "आपातकालीन सूचना"
+                      : patient.language === "Bengali"
+                        ? "জরুরী বিজ্ঞপ্তি"
+                        : patient.language === "Marathi"
+                          ? "तातडीची वैद्यकीय सूचना"
+                          : "Emergency Medical Notice"}
                 </h3>
                 <p className="text-sm font-medium leading-relaxed opacity-95">
                   {isSelfHarm
@@ -628,16 +657,16 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                     <>
                       <a
                         href="tel:14416"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-white text-red-700 hover:bg-stone-100 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
+                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-[#B91C1C] hover:bg-stone-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
                       >
-                        <PhoneCall className="w-5 h-5" />
+                        <PhoneCall className="w-5 h-5 text-[#B91C1C]" />
                         <span>Call Tele-MANAS 14416 (24/7 Free)</span>
                       </a>
                       <a
                         href="tel:112"
-                        className="inline-flex items-center gap-2 px-5 py-3 bg-red-700 hover:bg-red-800 text-white font-bold text-sm rounded-xl border border-white/30"
+                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-white text-[#B91C1C] hover:bg-stone-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
                       >
-                        <PhoneCall className="w-4 h-4" />
+                        <PhoneCall className="w-4 h-4 text-[#B91C1C]" />
                         <span>Call 112 (National Help)</span>
                       </a>
                     </>
@@ -645,9 +674,9 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                     <>
                       <a
                         href="tel:108"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-white text-red-700 hover:bg-stone-100 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
+                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-[#B91C1C] hover:bg-stone-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
                       >
-                        <PhoneCall className="w-5 h-5" />
+                        <PhoneCall className="w-5 h-5 text-[#B91C1C]" />
                         <span>
                           {patient.language === "Hindi"
                             ? "108 पर कॉल करें (Call 108)"
@@ -661,9 +690,9 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
                       <a
                         href="tel:112"
-                        className="inline-flex items-center gap-2 px-5 py-3 bg-red-700 hover:bg-red-800 text-white font-bold text-sm rounded-xl border border-white/30"
+                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-white text-[#B91C1C] hover:bg-stone-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
                       >
-                        <PhoneCall className="w-4 h-4" />
+                        <PhoneCall className="w-4 h-4 text-[#B91C1C]" />
                         <span>Call 112 (National Help)</span>
                       </a>
                     </>
@@ -675,23 +704,23 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         );
       })()}
 
-      {/* AMBER ATTENTION NOTICE - Fixed wording only */}
+      {/* AMBER ATTENTION NOTICE - 4px left accent bar + calm tint */}
       {patient.triageColor === "amber" && (
-        <div className="mb-4 bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-start gap-3 text-amber-950 text-xs sm:text-sm">
-          <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+        <div className="mb-4 bg-[#FFFBEB] border border-[#FDE68A] border-l-4 border-l-[#D97706] rounded-2xl p-4 flex items-start gap-3 text-[#0F172A] text-xs sm:text-sm shadow-xs animate-in fade-in duration-200">
+          <AlertCircle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
           <div className="flex-1">
-            <span className="font-semibold leading-relaxed">
+            <span className="font-semibold text-[#0F172A] leading-relaxed">
               {FIXED_AMBER_MESSAGES[langKey(patient.language)]}
             </span>
           </div>
         </div>
       )}
 
-      {/* STABLE NOTICE (GREEN) - Fixed wording only */}
+      {/* STABLE NOTICE (GREEN) - 4px left accent bar + calm tint */}
       {patient.triageColor === "green" && (
-        <div className="mb-4 bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center gap-3 text-emerald-900 text-xs sm:text-sm">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          <span className="font-medium">{FIXED_STABLE_MESSAGES[langKey(patient.language)]}</span>
+        <div className="mb-4 bg-[#ECFDF5] border border-[#A7F3D0] border-l-4 border-l-[#059669] rounded-2xl p-3.5 flex items-center gap-3 text-[#0F172A] text-xs sm:text-sm shadow-xs animate-in fade-in duration-200">
+          <CheckCircle2 className="w-5 h-5 text-[#059669] shrink-0" />
+          <span className="font-medium text-[#0F172A]">{FIXED_STABLE_MESSAGES[langKey(patient.language)]}</span>
         </div>
       )}
 
@@ -729,8 +758,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         <button
           onClick={() => setActiveTab("today")}
           className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "today"
-              ? "bg-[#0B7A68] text-white shadow-xs"
-              : "text-stone-700 hover:text-[#2A2119]"
+            ? "bg-[#0B7A68] text-white shadow-xs"
+            : "text-stone-700 hover:text-[#2A2119]"
             }`}
         >
           <Pill className="w-3.5 h-3.5" />
@@ -740,8 +769,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         <button
           onClick={() => setActiveTab("chat")}
           className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "chat"
-              ? "bg-[#0B7A68] text-white shadow-xs"
-              : "text-stone-700 hover:text-[#2A2119]"
+            ? "bg-[#0B7A68] text-white shadow-xs"
+            : "text-stone-700 hover:text-[#2A2119]"
             }`}
         >
           <MessageCircle className="w-3.5 h-3.5" />
@@ -751,8 +780,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         <button
           onClick={() => setActiveTab("readings")}
           className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "readings"
-              ? "bg-[#0B7A68] text-white shadow-xs"
-              : "text-stone-700 hover:text-[#2A2119]"
+            ? "bg-[#0B7A68] text-white shadow-xs"
+            : "text-stone-700 hover:text-[#2A2119]"
             }`}
         >
           <Activity className="w-3.5 h-3.5" />
@@ -762,8 +791,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         <button
           onClick={() => setActiveTab("history")}
           className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "history"
-              ? "bg-[#0B7A68] text-white shadow-xs"
-              : "text-stone-700 hover:text-[#2A2119]"
+            ? "bg-[#0B7A68] text-white shadow-xs"
+            : "text-stone-700 hover:text-[#2A2119]"
             }`}
         >
           <History className="w-3.5 h-3.5" />
@@ -773,8 +802,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         <button
           onClick={() => setActiveTab("summary")}
           className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "summary"
-              ? "bg-[#0B7A68] text-white shadow-xs"
-              : "text-stone-700 hover:text-[#2A2119]"
+            ? "bg-[#0B7A68] text-white shadow-xs"
+            : "text-stone-700 hover:text-[#2A2119]"
             }`}
         >
           <FileText className="w-3.5 h-3.5" />
@@ -816,10 +845,10 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   <div
                     key={dose.id}
                     className={`p-4 sm:p-5 rounded-2xl border transition shadow-xs ${isTaken
-                        ? "bg-emerald-50/60 border-emerald-300"
-                        : isNotTaken
-                          ? "bg-red-50/60 border-red-300"
-                          : "bg-white border-[#E3DACD]"
+                      ? "bg-emerald-50/60 border-emerald-300"
+                      : isNotTaken
+                        ? "bg-red-50/60 border-red-300"
+                        : "bg-white border-[#E3DACD]"
                       }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -857,8 +886,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                         <button
                           onClick={() => handleToggleDose(dose.id, true)}
                           className={`px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 transition cursor-pointer shadow-xs ${isTaken
-                              ? "bg-emerald-700 text-white"
-                              : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                            ? "bg-emerald-700 text-white"
+                            : "bg-emerald-600 hover:bg-emerald-700 text-white"
                             }`}
                         >
                           <Check className="w-4 h-4 stroke-[3]" />
@@ -868,8 +897,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                         <button
                           onClick={() => handleToggleDose(dose.id, false)}
                           className={`px-3 py-2 rounded-xl font-semibold text-xs transition cursor-pointer border ${isNotTaken
-                              ? "bg-red-700 text-white border-red-700"
-                              : "bg-white text-stone-600 hover:bg-stone-100 border-[#E3DACD]"
+                            ? "bg-red-700 text-white border-red-700"
+                            : "bg-white text-stone-600 hover:bg-stone-100 border-[#E3DACD]"
                             }`}
                         >
                           <X className="w-3.5 h-3.5 inline mr-1" />
@@ -1047,15 +1076,14 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
                 >
                   <div
-                    className={`max-w-[85%] p-3.5 rounded-2xl text-sm ${
-                      isUser
-                        ? "bg-[#0B7A68] text-white rounded-br-xs"
-                        : isDoctor
+                    className={`max-w-[85%] p-3.5 rounded-2xl text-sm ${isUser
+                      ? "bg-[#0B7A68] text-white rounded-br-xs"
+                      : isDoctor
                         ? "bg-emerald-50 text-emerald-950 border border-emerald-300 rounded-bl-xs shadow-2xs"
                         : msg.isEmergency
-                        ? "bg-red-50 text-red-950 border border-red-300 font-semibold"
-                        : "bg-[#F7F2E8] text-[#2A2119] border border-[#E3DACD] rounded-bl-xs"
-                    }`}
+                          ? "bg-red-50 text-red-950 border border-red-300 font-semibold"
+                          : "bg-[#F7F2E8] text-[#2A2119] border border-[#E3DACD] rounded-bl-xs"
+                      }`}
                   >
                     {isDoctor ? (
                       <div className="space-y-1.5">
@@ -1525,11 +1553,10 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
               <button
                 type="button"
                 onClick={() => setSummaryMode("weekly")}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
-                  summaryMode === "weekly"
-                    ? "bg-[#0B7A68] text-white shadow-2xs"
-                    : "text-stone-700 hover:text-black"
-                }`}
+                className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${summaryMode === "weekly"
+                  ? "bg-[#0B7A68] text-white shadow-2xs"
+                  : "text-stone-700 hover:text-black"
+                  }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
                 <span>My Weekly Summary</span>
@@ -1537,11 +1564,10 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
               <button
                 type="button"
                 onClick={() => setSummaryMode("family")}
-                className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
-                  summaryMode === "family"
-                    ? "bg-[#0B7A68] text-white shadow-2xs"
-                    : "text-stone-700 hover:text-black"
-                }`}
+                className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${summaryMode === "family"
+                  ? "bg-[#0B7A68] text-white shadow-2xs"
+                  : "text-stone-700 hover:text-black"
+                  }`}
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>Family Visit Sheet</span>
@@ -1638,6 +1664,43 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           onFallbackToChat={() => {
             setShowVoiceModal(false);
             setActiveTab("chat");
+          }}
+        />
+      )}
+
+      {/* DPDP Consent Modal (Mandatory on First Sign-in) */}
+      {patient && showConsentModal && (
+        <ConsentModal
+          patient={patient}
+          onConsentSuccess={() => {
+            try {
+              sessionStorage.setItem(`careloop_consent_shown_${patient.id}`, "true");
+            } catch {}
+            setShowConsentModal(false);
+            setPatient((prev) =>
+              prev ? { ...prev, patientConsented: true, consentStatus: "active" } : null
+            );
+          }}
+          onDecline={() => {
+            try {
+              sessionStorage.setItem(`careloop_consent_shown_${patient.id}`, "true");
+            } catch {}
+            setShowConsentModal(false);
+            if (onLogout) onLogout();
+          }}
+        />
+      )}
+
+      {/* DPDP My Data & Privacy Management Modal */}
+      {patient && (
+        <MyDataModal
+          patient={patient}
+          isOpen={showMyDataModal}
+          onClose={() => setShowMyDataModal(false)}
+          onConsentWithdrawn={() => {
+            setPatient((prev) =>
+              prev ? { ...prev, patientConsented: false, consentStatus: "withdrawn" } : null
+            );
           }}
         />
       )}

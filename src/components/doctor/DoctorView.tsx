@@ -154,11 +154,11 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
     setSelectedPatient(p);
   };
 
-  // Unacknowledged RED patients (>15 minutes since triage/update without being reviewed)
+  // Unacknowledged RED patients (>15 minutes since triage/update without being reviewed, or unreviewed RED patient in demo)
   const unacknowledgedRedPatients = patients.filter((p) => {
     if (p.triageColor !== "red" || p.reviewed) return false;
     const updatedAtTime = p.updatedAt ? new Date(p.updatedAt).getTime() : 0;
-    return Date.now() - updatedAtTime > 15 * 60 * 1000;
+    return p.demo ? true : Date.now() - updatedAtTime > 15 * 60 * 1000;
   });
 
   // Live onSnapshot subscriptions for Patients & Approvals
@@ -659,7 +659,13 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
       {/* UNACKNOWLEDGED RED EMERGENCY ALERT BANNER */}
       {unacknowledgedRedPatients.length > 0 && (
-        <div className="my-4 p-4 rounded-2xl bg-red-600 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-2 border-red-700 animate-pulse">
+        <div
+          style={{
+            background: "linear-gradient(135deg, #EF4444, #B91C1C)",
+            boxShadow: "0 8px 24px rgba(185, 28, 28, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25)",
+          }}
+          className="my-4 p-4 sm:p-5 rounded-2xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-white/20 animate-in fade-in duration-200"
+        >
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
               <AlertTriangle className="w-6 h-6 text-white" />
@@ -668,7 +674,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
               <div className="font-extrabold text-sm tracking-wider uppercase flex items-center gap-2">
                 <span>⚠️ Unacknowledged RED Alert ({unacknowledgedRedPatients.length})</span>
               </div>
-              <div className="text-xs text-red-100 mt-0.5">
+              <div className="text-xs text-red-50 mt-0.5">
                 Critical emergency condition unacknowledged for &gt;15 minutes:{" "}
                 <strong className="underline text-white font-bold">
                   {unacknowledgedRedPatients.map((p) => p.name).join(", ")}
@@ -682,7 +688,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
               setSelectedPatient(unacknowledgedRedPatients[0]);
               setActiveTab("triage");
             }}
-            className="px-4 py-2 rounded-xl bg-white text-red-700 font-extrabold text-xs hover:bg-red-50 cursor-pointer shadow-md shrink-0 flex items-center gap-1.5"
+            className="min-h-[44px] px-5 py-2 rounded-xl bg-white text-[#B91C1C] font-extrabold text-xs sm:text-sm hover:bg-stone-50 cursor-pointer shadow-md shrink-0 flex items-center justify-center gap-1.5 transition active:scale-95"
           >
             <span>Review Patient</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -839,40 +845,65 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                     <div
                       key={p.id}
                       onClick={() => handleOpenPatientProfile(p)}
-                      className={`p-4 rounded-xl border transition shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:shadow-md ${
+                      className={`p-4 sm:p-5 rounded-2xl border transition shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:shadow-md ${
                         isRed
-                          ? "border-l-[3px] border-l-red-600 border-t border-r border-b border-stone-200 bg-white hover:bg-stone-50/40"
+                          ? "border-l-4 border-l-[#DC2626] border-[#FECACA] bg-[#FEF2F2] hover:bg-red-50/80"
                           : isAmber
-                          ? "border-l-[3px] border-l-amber-500 border-t border-r border-b border-stone-200 bg-white hover:bg-stone-50/40"
-                          : "border-l-[3px] border-l-emerald-600 border-t border-r border-b border-stone-200 bg-white hover:bg-stone-50/40"
+                          ? "border-l-4 border-l-[#D97706] border-[#FDE68A] bg-[#FFFBEB] hover:bg-amber-50/80"
+                          : "border-l-4 border-l-[#059669] border-[#A7F3D0] bg-[#ECFDF5] hover:bg-emerald-50/80"
                       }`}
                     >
                       <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div
-                          className={`w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 ${
-                            isRed ? "bg-red-600" : isAmber ? "bg-amber-500" : "bg-emerald-600"
+                          className={`w-2.5 h-2.5 rounded-full mt-2 shrink-0 ${
+                            isRed ? "bg-[#DC2626]" : isAmber ? "bg-[#D97706]" : "bg-[#059669]"
                           }`}
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-base text-[#2A2119]">{p.name}</span>
-                            <span className="text-xs text-stone-500">
+                            <span className="font-bold text-base sm:text-lg text-[#0F172A]">{p.name}</span>
+                            <span className="text-xs text-[#475569]">
                               {p.age}y &bull; {p.language} &bull; {p.conditions.join(", ")}
                             </span>
-                            <span className="text-[10px] font-mono bg-stone-200/80 text-stone-700 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] font-mono bg-white/80 border border-stone-200 text-stone-700 px-1.5 py-0.5 rounded">
                               {p.joinCode}
                             </span>
 
+                            {/* DPDP Consent Status Badge */}
+                            {p.consentStatus === "withdrawn" || !p.patientConsented ? (
+                              <span className="bg-rose-50 text-rose-700 border border-rose-200 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                <span>Consent: Withdrawn</span>
+                              </span>
+                            ) : (
+                              <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                <span>Consent: Active</span>
+                              </span>
+                            )}
+
                             {isRed && (
-                              <span className="bg-red-100 text-red-800 text-[10px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-red-600"></span>
+                              <span className="bg-white/90 text-[#DC2626] border border-[#FECACA] text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1 shadow-2xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]"></span>
                                 <span>Urgent</span>
+                              </span>
+                            )}
+                            {isAmber && (
+                              <span className="bg-white/90 text-[#D97706] border border-[#FDE68A] text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1 shadow-2xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]"></span>
+                                <span>Review</span>
+                              </span>
+                            )}
+                            {isGreen && (
+                              <span className="bg-white/90 text-[#059669] border border-[#A7F3D0] text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider flex items-center gap-1 shadow-2xs">
+                                <span className="w-1.5 h-1.5 rounded-full bg-[#059669]"></span>
+                                <span>Stable</span>
                               </span>
                             )}
 
                             {/* Live New Message Badge (Clears when doctor clicks row) */}
                             {hasUnreadPatientMessage && (
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-600 text-white uppercase tracking-wider animate-pulse shadow-2xs flex items-center gap-1">
+                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-600 text-white uppercase tracking-wider shadow-2xs flex items-center gap-1">
                                 <MessageSquare className="w-3 h-3" />
                                 <span>New</span>
                               </span>
@@ -880,15 +911,15 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                           </div>
 
                           {/* Line 1: What patient actually said (time, English, Show original toggle, never welcome or system reply) */}
-                          <div className="mt-2 text-xs text-[#2A2119] bg-white/95 p-2.5 rounded-xl border border-stone-200/90 shadow-2xs">
+                          <div className="mt-2 text-xs text-[#0F172A] bg-white p-3 rounded-xl border border-stone-200/80 shadow-2xs">
                             {latestStatement ? (
                               <div>
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                   <div>
-                                    <span className="font-semibold text-stone-600">
+                                    <span className="font-medium text-[#475569]">
                                       Patient said ({latestStatement.timeStr}):{" "}
                                     </span>
-                                    <span className="font-bold text-[#2A2119]">
+                                    <span className="font-semibold text-base text-[#0F172A]">
                                       &ldquo;
                                       {latestStatement.translationPending
                                         ? "Translating…"
@@ -913,8 +944,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                 </div>
                                 {showOriginalQueueRows[p.id] &&
                                   latestStatement.originalText && (
-                                    <div className="mt-1.5 p-2 bg-stone-50 rounded-lg border border-stone-200 text-xs italic text-stone-700 font-serif">
-                                      <span className="font-sans font-semibold text-stone-500 not-italic mr-1.5 text-[10px]">
+                                    <div className="mt-1.5 p-2 bg-stone-50 rounded-lg border border-stone-200 text-xs italic text-[#475569] font-serif">
+                                      <span className="font-sans font-semibold text-[#475569] not-italic mr-1.5 text-[10px]">
                                         Original ({latestStatement.originalLanguage || p.language}):
                                       </span>
                                       &ldquo;{latestStatement.originalText}&rdquo;
@@ -922,7 +953,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                   )}
                               </div>
                             ) : (
-                              <div className="text-stone-400 italic">No patient message or note yet</div>
+                              <div className="text-[#475569] italic">No patient message or note yet</div>
                             )}
                           </div>
 
@@ -932,7 +963,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                               <>
                                 {(expandedReasons[p.id] ? dedupReasons : dedupReasons.slice(0, 2)).map(
                                   (cleanReason, rIdx) => (
-                                    <div key={rIdx} className="text-[#2A2119] font-medium leading-snug">
+                                    <div key={rIdx} className="text-[#475569] font-medium leading-snug">
                                       {cleanReason}
                                     </div>
                                   )
@@ -953,7 +984,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                 )}
                               </>
                             ) : (
-                              <div className="text-stone-600 font-medium">
+                              <div className="text-[#475569] font-medium">
                                 {(p.triageReason || "Routine chronic care follow-up")
                                   .replace(/\s*\([A-Z0-9_-]+\)/g, "")
                                   .replace(/\b(?:RED|AMBER)-[A-Z0-9_-]+\b:?\s*/g, "")
@@ -964,8 +995,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
                           {/* Line 3 (only if sent): Automatic safety message sent to patient (small plain text with a small warning icon, no big red box) */}
                           {sentSafetyMsg && (
-                            <div className="mt-1.5 text-[11px] text-stone-600 flex items-center gap-1.5">
-                              <AlertTriangle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                            <div className="mt-1.5 text-[11px] text-[#475569] flex items-center gap-1.5">
+                              <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                               <span>
                                 Automatic safety message sent to patient (fixed text) (
                                 {new Date(sentSafetyMsg.timestamp).toLocaleTimeString([], {

@@ -298,4 +298,210 @@ describe("Firestore Security Rules Contract Verification", () => {
     // Real doctor cannot read demo patient data: FAILS
     await assertFails(realDoctor.doc("patients/pat-demo-fictional").get());
   });
+
+  it("TEST 8: DPDP Consent Ledger rules enforce append-only and patient isolation", async () => {
+    if (!testEnv) return;
+
+    await testEnv.withSecurityRulesDisabled(async (adminContext) => {
+      const adminDb = adminContext.firestore();
+      await adminDb.doc("patients/pat-consent-test").set({
+        id: "pat-consent-test",
+        name: "Consent Tester",
+        doctorId: "doc-sharma",
+        demo: true,
+      });
+      await adminDb.doc("patients/pat-consent-other").set({
+        id: "pat-consent-other",
+        name: "Other Tester",
+        doctorId: "doc-sharma",
+        demo: true,
+      });
+    });
+
+    const patientDb = testEnv
+      .authenticatedContext("pat-consent-test", {
+        role: "patient",
+        patientId: "pat-consent-test",
+        demo: true,
+      })
+      .firestore();
+
+    // 1. Patient creating own consent: SUCCEEDS
+    await assertSucceeds(
+      patientDb.doc("patients/pat-consent-test/consents/c-rec-1").set({
+        patientId: "pat-consent-test",
+        version: "1.0",
+        timestamp: new Date().toISOString(),
+        language: "Hindi",
+        status: "active",
+        ageVerified: true,
+        demo: true,
+      })
+    );
+
+    // 2. Patient attempting to edit existing consent: FAILS (append-only)
+    await assertFails(
+      patientDb.doc("patients/pat-consent-test/consents/c-rec-1").update({
+        status: "withdrawn",
+      })
+    );
+
+    // 3. Patient attempting to delete consent history: FAILS
+    await assertFails(
+      patientDb.doc("patients/pat-consent-test/consents/c-rec-1").delete()
+    );
+
+    // 4. Patient attempting to write to another patient's consent: FAILS
+    await assertFails(
+      patientDb.doc("patients/pat-consent-other/consents/c-rec-fake").set({
+        patientId: "pat-consent-other",
+        version: "1.0",
+        timestamp: new Date().toISOString(),
+        status: "active",
+        demo: true,
+      })
+    );
+
+    // 5. Patient attempting to read another patient's consent: FAILS
+    await assertFails(
+      patientDb.doc("patients/pat-consent-other/consents/c-rec-other").get()
+    );
+
+    // 6. Doctor cannot update or delete consent records (nobody edits history): FAILS
+    const doctorDb = testEnv
+      .authenticatedContext("doc-sharma", {
+        role: "doctor",
+        demo: true,
+      })
+      .firestore();
+
+    await assertFails(
+      doctorDb.doc("patients/pat-consent-test/consents/c-rec-1").update({
+        status: "withdrawn",
+      })
+    );
+    await assertFails(
+      doctorDb.doc("patients/pat-consent-test/consents/c-rec-1").delete()
+    );
+
+    // 7. Patient cannot write directly to privacy_audit root collection: FAILS
+    await assertFails(
+      patientDb.doc("privacy_audit/audit-fake").set({
+        action: "tamper",
+      })
+    );
+  });
+
+  it("TEST 9: DPDP Data Requests allow patient creation and doctor resolution", async () => {
+    if (!testEnv) return;
+
+    await testEnv.withSecurityRulesDisabled(async (adminContext) => {
+      const adminDb = adminContext.firestore();
+      await adminDb.doc("patients/pat-dpdp-req").set({
+        id: "pat-dpdp-req",
+        name: "DPDP Requester",
+        doctorId: "doc-sharma",
+        demo: true,
+      });
+    });
+
+    const patientDb = testEnv
+      .authenticatedContext("pat-dpdp-req", {
+        role: "patient",
+        patientId: "pat-dpdp-req",
+        demo: true,
+      })
+      .firestore();
+
+    const doctorDb = testEnv
+      .authenticatedContext("doc-sharma", {
+        role: "doctor",
+        demo: true,
+      })
+      .firestore();
+
+    // 1. Patient creates erasure request: SUCCEEDS
+    await assertSucceeds(
+      patientDb.doc("patients/pat-dpdp-req/data_requests/req-1").set({
+        patientId: "pat-dpdp-req",
+        type: "deletion",
+        details: "Requesting erasure of check-in transcripts",
+        createdAt: new Date().toISOString(),
+        status: "pending",
+        retentionNoticeAcknowledged: true,
+        demo: true,
+      })
+    );
+
+    // 2. Patient cannot unilaterally approve own request: FAILS
+    await assertFails(
+      patientDb.doc("patients/pat-dpdp-req/data_requests/req-1").update({
+        status: "approved",
+      })
+    );
+
+    // 3. Patient cannot delete data request: FAILS
+    await assertFails(
+      patientDb.doc("patients/pat-dpdp-req/data_requests/req-1").delete()
+    );
+
+    // 4. Doctor for this patient can read and update request status: SUCCEEDS
+    await assertSucceeds(
+      doctorDb.doc("patients/pat-dpdp-req/data_requests/req-1").get()
+    );
+    await assertSucceeds(
+      doctorDb.doc("patients/pat-dpdp-req/data_requests/req-1").update({
+        status: "approved",
+        resolvedBy: "Dr. A. Verma",
+        resolvedAt: new Date().toISOString(),
+      })
+    );
+
+    // 5. Patient cannot read another patient's data requests: FAILS
+    await assertFails(
+      patientDb.doc("patients/pat-consent-other/data_requests/req-other").get()
+    );
+  });
+
+  it("TEST 10: Privacy audit holds no clinical content and is strictly append-only", async () => {
+    if (!testEnv) return;
+
+    const doctorDb = testEnv
+      .authenticatedContext("doc-sharma", {
+        role: "doctor",
+        demo: true,
+      })
+      .firestore();
+
+    const patientDb = testEnv
+      .authenticatedContext("pat-dpdp-req", {
+        role: "patient",
+        patientId: "pat-dpdp-req",
+        demo: true,
+      })
+      .firestore();
+
+    // 1. Doctor creates operational privacy audit entry (zero clinical text): SUCCEEDS
+    await assertSucceeds(
+      doctorDb.doc("privacy_audit/audit-101").set({
+        id: "audit-101",
+        timestamp: new Date().toISOString(),
+        action: "data_deleted",
+        patientId: "pat-dpdp-req",
+        doctorId: "doc-sharma",
+        summary: "Purged records per approved DPDP erasure request",
+        demo: true,
+      })
+    );
+
+    // 2. Patient attempting to read privacy_audit: FAILS
+    await assertFails(doctorDb.doc("privacy_audit/audit-101").update({ summary: "tamper" }));
+    await assertFails(doctorDb.doc("privacy_audit/audit-101").delete());
+    await assertFails(patientDb.doc("privacy_audit/audit-101").get());
+    await assertFails(patientDb.doc("privacy_audit/audit-102").set({
+      action: "tamper",
+      summary: "Patient write",
+      demo: true,
+    }));
+  });
 });

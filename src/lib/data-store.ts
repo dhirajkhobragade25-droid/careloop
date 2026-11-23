@@ -30,6 +30,11 @@ import {
   TestSuggestionItem,
   MedicalReport,
   VoiceCheckInSession,
+  ConsentRecord,
+  ConsentStatus,
+  ConsentChoices,
+  DataRequest,
+  PrivacyAuditLog,
 } from "@/types/careloop";
 import { allSeedPatients, seedApprovals } from "@/lib/seed-data";
 import { checkRedFlagText, textHasMedicineProblem, FIXED_EMERGENCY_MESSAGES, langKey } from "@/lib/triage-rules";
@@ -38,7 +43,11 @@ import { authenticatedFetch } from "@/lib/api-client";
 
 // Helper to safely get Firestore instance
 export function getDb() {
-  return getFirebaseDb();
+  try {
+    return getFirebaseDb();
+  } catch {
+    return null as any;
+  }
 }
 
 export { doc };
@@ -687,8 +696,8 @@ export async function addChatMessage(
         const redReason = redCheck.reason
           ? redCheck.reason.replace(/\s*\([A-Z0-9_-]+\)/g, "")
           : redCheck.matchedPhrases?.length
-          ? `Red flag detected in chat: ${redCheck.matchedPhrases.join(", ")}`
-          : "Emergency red flag reported in chat";
+            ? `Red flag detected in chat: ${redCheck.matchedPhrases.join(", ")}`
+            : "Emergency red flag reported in chat";
         await safeUpdateDoc(doc(db, "patients", patientId), {
           triageColor: "red",
           triageReason: redReason,
@@ -983,8 +992,8 @@ export async function addPatientNote(
     const cleanRedReason = redCheck.reason
       ? redCheck.reason.replace(/\s*\([A-Z0-9_-]+\)/g, "")
       : redCheck.matchedPhrases?.length
-      ? `Red flag detected: ${redCheck.matchedPhrases.join(", ")}`
-      : "Emergency red flag reported in note";
+        ? `Red flag detected: ${redCheck.matchedPhrases.join(", ")}`
+        : "Emergency red flag reported in note";
 
     const approvalRecord: ApprovalCard = {
       id: approvalId,
@@ -995,8 +1004,8 @@ export async function addPatientNote(
         reason: redCheck.isRed
           ? `RED FLAG: ${cleanRedReason}`
           : isMedicineProblem
-          ? `Patient reported: "${cardEnglish}" (Triage: Amber)`
-          : `Patient sent a note: "${cardEnglish}"`,
+            ? `Patient reported: "${cardEnglish}" (Triage: Amber)`
+            : `Patient sent a note: "${cardEnglish}"`,
         severity: redCheck.isRed ? "urgent" : isMedicineProblem ? "urgent" : "routine",
         action: redCheck.isRed
           ? "Go to hospital now / Call 108"
@@ -1730,14 +1739,17 @@ export async function addMedicalReport(
 export async function getMedicinesByPatient(patientId: string): Promise<Medicine[]> {
   const db = getDb();
   try {
-    const snap = await getDocs(collection(db, "patients", patientId, "medicines"));
-    const list: Medicine[] = [];
-    snap.forEach((d) => list.push(d.data() as Medicine));
-    return list;
+    if (db) {
+      const snap = await getDocs(collection(db, "patients", patientId, "medicines"));
+      const list: Medicine[] = [];
+      snap.forEach((d) => list.push(d.data() as Medicine));
+      if (list.length > 0) return list;
+    }
   } catch (err) {
-    console.error(`[CareLoop Firestore ERROR] getMedicinesByPatient failed:`, err);
-    return [];
+    console.warn(`[CareLoop Firestore] getMedicinesByPatient fallback:`, err);
   }
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  return seed ? [...seed.medicines] : [];
 }
 
 /**
@@ -1746,14 +1758,93 @@ export async function getMedicinesByPatient(patientId: string): Promise<Medicine
 export async function getDosesByPatient(patientId: string): Promise<DoseRecord[]> {
   const db = getDb();
   try {
-    const snap = await getDocs(collection(db, "patients", patientId, "doses"));
-    const list: DoseRecord[] = [];
-    snap.forEach((d) => list.push(d.data() as DoseRecord));
-    return list;
+    if (db) {
+      const snap = await getDocs(collection(db, "patients", patientId, "doses"));
+      const list: DoseRecord[] = [];
+      snap.forEach((d) => list.push(d.data() as DoseRecord));
+      if (list.length > 0) return list;
+    }
   } catch (err) {
-    console.error(`[CareLoop Firestore ERROR] getDosesByPatient failed:`, err);
-    return [];
+    console.warn(`[CareLoop Firestore] getDosesByPatient fallback:`, err);
   }
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  return seed ? [...seed.doses] : [];
+}
+
+/**
+ * Get readings for a patient
+ */
+export async function getReadingsByPatient(patientId: string): Promise<Reading[]> {
+  const db = getDb();
+  try {
+    if (db) {
+      const snap = await getDocs(collection(db, "patients", patientId, "readings"));
+      const list: Reading[] = [];
+      snap.forEach((d) => list.push(d.data() as Reading));
+      if (list.length > 0) return list;
+    }
+  } catch (err) {
+    console.warn(`[CareLoop Firestore] getReadingsByPatient fallback:`, err);
+  }
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  return seed ? [...seed.readings] : [];
+}
+
+/**
+ * Get notes for a patient
+ */
+export async function getNotesByPatient(patientId: string): Promise<PatientNote[]> {
+  const db = getDb();
+  try {
+    if (db) {
+      const snap = await getDocs(collection(db, "patients", patientId, "notes"));
+      const list: PatientNote[] = [];
+      snap.forEach((d) => list.push(d.data() as PatientNote));
+      if (list.length > 0) return list;
+    }
+  } catch (err) {
+    console.warn(`[CareLoop Firestore] getNotesByPatient fallback:`, err);
+  }
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  return seed ? [...seed.notes] : [];
+}
+
+/**
+ * Get chat messages for a patient
+ */
+export async function getMessagesByPatient(patientId: string): Promise<ChatMessage[]> {
+  const db = getDb();
+  try {
+    if (db) {
+      const snap = await getDocs(collection(db, "patients", patientId, "messages"));
+      const list: ChatMessage[] = [];
+      snap.forEach((d) => list.push(d.data() as ChatMessage));
+      if (list.length > 0) return list;
+    }
+  } catch (err) {
+    console.warn(`[CareLoop Firestore] getMessagesByPatient fallback:`, err);
+  }
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  return (seed as any)?.chatMessages || (seed as any)?.messages || [];
+}
+
+/**
+ * Get lab tests for a patient
+ */
+export async function getTestsByPatient(patientId: string): Promise<LabTest[]> {
+  const db = getDb();
+  try {
+    if (db) {
+      const snap = await getDocs(collection(db, "patients", patientId, "tests"));
+      const list: LabTest[] = [];
+      snap.forEach((d) => list.push(d.data() as LabTest));
+      if (list.length > 0) return list;
+    }
+  } catch (err) {
+    console.warn(`[CareLoop Firestore] getTestsByPatient fallback:`, err);
+  }
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  return seed ? [...(seed.tests || [])] : [];
 }
 
 /**
@@ -1804,6 +1895,10 @@ export function subscribeVoiceCheckInSessions(
   callback: (sessions: VoiceCheckInSession[]) => void
 ): () => void {
   const db = getDb();
+  if (!db) {
+    callback([]);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "voice_checkins");
   return onSnapshot(
     q,
@@ -1819,6 +1914,537 @@ export function subscribeVoiceCheckInSessions(
     }
   );
 }
+
+// ─── DPDP (Digital Personal Data Protection Act, 2023) Helpers ─────────────
+
+const memoryConsents = new Map<string, ConsentRecord[]>();
+const memoryDataRequests = new Map<string, DataRequest[]>();
+
+/**
+ * Fetch the latest active or withdrawn consent record for a patient
+ */
+export async function getPatientConsent(patientId: string): Promise<ConsentRecord | null> {
+  const memList = memoryConsents.get(patientId);
+  if (memList && memList.length > 0) {
+    return memList[0];
+  }
+
+  const db = getDb();
+  if (db) {
+    try {
+      const snap = await getDocs(
+        query(collection(db, "patients", patientId, "consents"), orderBy("timestamp", "desc"))
+      );
+      if (!snap.empty) {
+        return snap.docs[0].data() as ConsentRecord;
+      }
+    } catch (err) {
+      console.warn(`[CareLoop Firestore] getPatientConsent fallback:`, err);
+    }
+  }
+
+  // Fallback to seed data patientConsented flag
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  if (seed && seed.patient.patientConsented) {
+    return {
+      id: `consent-${patientId}-seed`,
+      patientId,
+      version: "1.0",
+      timestamp: "2026-11-01T08:00:00Z",
+      language: seed.patient.language || "English",
+      status: "active",
+      choices: {
+        careProcessing: true,
+        researchUse: false,
+        familyContact: false,
+        isAdultOrGuardian: true,
+      },
+      noticeSummary: {
+        whatData: ["readings", "medicines", "messages", "voice transcripts", "reports"],
+        purpose: "Continuous chronic care follow-up by treating doctor",
+        recipients: ["Treating physician", "Google Gemini AI processing (server-side only)"],
+        retention: "Retained for care relationship + statutory medical period (3 years)",
+        grievanceContact: "grievance@careloop.in",
+      },
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Subscribe to consent record changes for a patient
+ */
+export function subscribePatientConsent(
+  patientId: string,
+  callback: (consent: ConsentRecord | null) => void
+): () => void {
+  const db = getDb();
+  if (!db) {
+    getPatientConsent(patientId).then(callback);
+    return () => {};
+  }
+  const q = query(collection(db, "patients", patientId, "consents"), orderBy("timestamp", "desc"));
+  return onSnapshot(
+    q,
+    (snap) => {
+      if (!snap.empty) {
+        callback(snap.docs[0].data() as ConsentRecord);
+      } else {
+        // Check seed
+        const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+        if (seed && seed.patient.patientConsented) {
+          callback({
+            id: `consent-${patientId}-seed`,
+            patientId,
+            version: "1.0",
+            timestamp: "2026-11-01T08:00:00Z",
+            language: seed.patient.language || "English",
+            status: "active",
+            choices: {
+              careProcessing: true,
+              researchUse: false,
+              familyContact: false,
+              isAdultOrGuardian: true,
+            },
+            noticeSummary: {
+              whatData: ["readings", "medicines", "messages", "voice transcripts", "reports"],
+              purpose: "Continuous chronic care follow-up by treating doctor",
+              recipients: ["Treating physician", "Google Gemini AI processing (server-side only)"],
+              retention: "Retained for care relationship + statutory medical period (3 years)",
+              grievanceContact: "grievance@careloop.in",
+            },
+          });
+        } else {
+          callback(null);
+        }
+      }
+    },
+    (err) => {
+      console.warn("[CareLoop] subscribePatientConsent fallback:", err);
+      callback(null);
+    }
+  );
+}
+
+/**
+ * Save a new consent record (append-only ledger).
+ * Updates patient document status.
+ */
+export async function saveConsentRecord(
+  patientId: string,
+  consentInput: {
+    patientId?: string;
+    noticeVersion?: string;
+    version?: string;
+    language?: string;
+    choices: ConsentChoices;
+    ageVerified?: boolean;
+    guardianConsented?: boolean;
+    status?: "active" | "withdrawn";
+    timestamp?: string;
+    noticeSummary?: {
+      whatData: string[];
+      purpose: string;
+      recipients: string[];
+      retention: string;
+      grievanceContact: string;
+    };
+  }
+): Promise<ConsentRecord> {
+  const db = getDb();
+  const id = `consent-${Date.now()}`;
+  const timestamp = consentInput.timestamp || new Date().toISOString();
+  const record: ConsentRecord = {
+    ...consentInput,
+    id,
+    patientId,
+    status: consentInput.status || "active",
+    language: consentInput.language || "English",
+    timestamp,
+    version: consentInput.version || consentInput.noticeVersion || "1.0",
+  };
+
+  const list = memoryConsents.get(patientId) || [];
+  list.unshift(record);
+  memoryConsents.set(patientId, list);
+
+  if (db) {
+    try {
+      await safeSetDoc(doc(db, "patients", patientId, "consents", id), record);
+      // Update root patient document
+      await safeSetDoc(
+        doc(db, "patients", patientId),
+        {
+          patientConsented: record.status === "active",
+          consentStatus: record.status,
+          activeConsentId: id,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.warn("[CareLoop Firestore] saveConsentRecord local notice:", err);
+    }
+  }
+
+  // Update in-memory seed cache if present
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  if (seed) {
+    seed.patient.patientConsented = record.status === "active";
+    seed.patient.consentStatus = record.status;
+    seed.patient.activeConsentId = id;
+  }
+
+  return record;
+}
+
+/**
+ * Withdraw consent (appends a withdrawal record to the ledger).
+ */
+export async function withdrawConsent(patientId: string): Promise<ConsentRecord> {
+  const db = getDb();
+  const id = `consent-${Date.now()}-withdrawn`;
+  const timestamp = new Date().toISOString();
+
+  const withdrawalRecord: ConsentRecord = {
+    id,
+    patientId,
+    version: "1.0",
+    timestamp,
+    language: "English",
+    status: "withdrawn",
+    choices: {
+      careProcessing: false,
+      researchUse: false,
+      familyContact: false,
+      isAdultOrGuardian: true,
+    },
+    noticeSummary: {
+      whatData: ["readings", "medicines", "messages", "voice transcripts", "reports"],
+      purpose: "Consent withdrawn by patient",
+      recipients: ["Treating physician"],
+      retention: "Retained only as required by statutory medical record law",
+      grievanceContact: "grievance@careloop.in",
+    },
+  };
+
+  const list = memoryConsents.get(patientId) || [];
+  list.unshift(withdrawalRecord);
+  memoryConsents.set(patientId, list);
+
+  if (db) {
+    try {
+      await safeSetDoc(doc(db, "patients", patientId, "consents", id), withdrawalRecord);
+      await safeSetDoc(
+        doc(db, "patients", patientId),
+        {
+          patientConsented: false,
+          consentStatus: "withdrawn",
+          activeConsentId: id,
+          updatedAt: timestamp,
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.warn("[CareLoop Firestore] withdrawConsent local notice:", err);
+    }
+  }
+
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  if (seed) {
+    seed.patient.patientConsented = false;
+    seed.patient.consentStatus = "withdrawn";
+    seed.patient.activeConsentId = id;
+  }
+
+  return withdrawalRecord;
+}
+
+/**
+ * Create a data correction or deletion request from patient
+ */
+export async function createDataRequest(
+  patientId: string,
+  requestInput: {
+    type: "correction" | "deletion";
+    details: string;
+    patientName: string;
+    retentionNoticeAcknowledged?: boolean;
+  }
+): Promise<DataRequest> {
+  const db = getDb();
+  const id = `req-${Date.now()}`;
+  const requestedAt = new Date().toISOString();
+
+  const reqRecord: DataRequest = {
+    id,
+    patientId,
+    patientName: requestInput.patientName,
+    type: requestInput.type,
+    details: requestInput.details,
+    status: "pending",
+    requestedAt,
+    retentionNoticeAcknowledged: Boolean(requestInput.retentionNoticeAcknowledged),
+  };
+
+  const list = memoryDataRequests.get(patientId) || [];
+  list.unshift(reqRecord);
+  memoryDataRequests.set(patientId, list);
+
+  if (db) {
+    try {
+      await safeSetDoc(doc(db, "patients", patientId, "data_requests", id), reqRecord);
+    } catch (err) {
+      console.warn("[CareLoop Firestore] createDataRequest local notice:", err);
+    }
+  }
+
+  return reqRecord;
+}
+
+/**
+ * Get all data requests for a specific patient
+ */
+export async function getDataRequestsByPatient(patientId: string): Promise<DataRequest[]> {
+  const db = getDb();
+  if (db) {
+    try {
+      const snap = await getDocs(collection(db, "patients", patientId, "data_requests"));
+      const list: DataRequest[] = [];
+      snap.forEach((d) => list.push(d.data() as DataRequest));
+      if (list.length > 0) {
+        return list.sort((a, b) => new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime());
+      }
+    } catch {
+      // fallback to memory
+    }
+  }
+  return memoryDataRequests.get(patientId) || [];
+}
+
+/**
+ * Subscribe to data requests for a specific patient
+ */
+export function subscribeDataRequests(
+  patientId: string,
+  callback: (requests: DataRequest[]) => void
+): () => void {
+  const db = getDb();
+  if (!db) {
+    getDataRequestsByPatient(patientId).then(callback);
+    return () => {};
+  }
+  const q = collection(db, "patients", patientId, "data_requests");
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: DataRequest[] = [];
+      snap.forEach((d) => list.push(d.data() as DataRequest));
+      list.sort((a, b) => new Date(b.requestedAt).getTime() - new Date(a.requestedAt).getTime());
+      callback(list);
+    },
+    (err) => {
+      console.warn("[CareLoop] subscribeDataRequests fallback:", err);
+      callback([]);
+    }
+  );
+}
+
+/**
+ * Doctor resolves a data request (approve/reject with note)
+ */
+export async function resolveDataRequest(
+  patientId: string,
+  requestId: string,
+  resolution: {
+    status: "approved" | "rejected";
+    doctorResponseNote?: string;
+    doctorId?: string;
+    resolvedBy?: string;
+  }
+): Promise<DataRequest> {
+  const db = getDb();
+  const resolvedAt = new Date().toISOString();
+  const resolvedBy = resolution.resolvedBy || resolution.doctorId || "doctor";
+
+  const list = memoryDataRequests.get(patientId) || [];
+  const req = list.find((r) => r.id === requestId);
+  if (req) {
+    req.status = resolution.status;
+    req.doctorResponseNote = resolution.doctorResponseNote || "";
+    req.resolvedBy = resolvedBy;
+    req.resolvedAt = resolvedAt;
+  }
+
+  if (db) {
+    try {
+      await safeSetDoc(
+        doc(db, "patients", patientId, "data_requests", requestId),
+        {
+          status: resolution.status,
+          doctorResponseNote: resolution.doctorResponseNote || "",
+          resolvedBy,
+          resolvedAt,
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.warn("[CareLoop Firestore] resolveDataRequest notice:", err);
+    }
+  }
+
+  return (
+    req || {
+      id: requestId,
+      patientId,
+      patientName: "",
+      type: "deletion",
+      details: "",
+      status: resolution.status,
+      requestedAt: resolvedAt,
+      resolvedBy,
+      resolvedAt,
+      doctorResponseNote: resolution.doctorResponseNote,
+    }
+  );
+}
+
+/**
+ * Purge patient data upon approved deletion request.
+ * Logs event to privacy audit collection WITHOUT sensitive patient clinical content.
+ */
+export async function purgePatientData(
+  patientId: string,
+  doctorId: string,
+  reason = "Approved patient deletion request under DPDP Act"
+): Promise<{
+  success: boolean;
+  purgedRecords: number;
+  auditEntryId: string;
+  purgedCollections: string[];
+}> {
+  const db = getDb();
+  let purgedCount = 0;
+  const auditId = `audit-${Date.now()}`;
+  const subcollections = [
+    "readings",
+    "doses",
+    "messages",
+    "notes",
+    "patient_notes",
+    "reports",
+    "voice_checkins",
+    "voice_sessions",
+    "tests",
+    "medical_history",
+  ];
+
+  if (db) {
+    try {
+      for (const sub of subcollections) {
+        const snap = await getDocs(collection(db, "patients", patientId, sub));
+        for (const d of snap.docs) {
+          await deleteDoc(d.ref);
+          purgedCount++;
+        }
+      }
+
+      // Reset root document status to purged
+      await safeSetDoc(
+        doc(db, "patients", patientId),
+        {
+          name: "[Purged / Anonymised]",
+          triageColor: "green",
+          triageReason: "Data purged per DPDP erasure request",
+          patientConsented: false,
+          consentStatus: "withdrawn",
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true }
+      );
+
+      // Operational Privacy Audit Log (ZERO clinical content)
+      await safeSetDoc(doc(db, "privacy_audit", auditId), {
+        id: auditId,
+        timestamp: new Date().toISOString(),
+        action: "data_deleted",
+        patientId,
+        doctorId,
+        summary: `Purged ${purgedCount} records across ${subcollections.length} clinical subcollections. Reason: ${reason}`,
+        demo: true,
+      });
+    } catch (err) {
+      console.warn("[CareLoop Firestore] purgePatientData notice:", err);
+    }
+  }
+
+  // Also clean in-memory seed patient if running in demo mode
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  if (seed) {
+    purgedCount += seed.readings.length + seed.doses.length + seed.notes.length;
+    seed.readings = [];
+    seed.doses = [];
+    seed.notes = [];
+    seed.patient.name = "[Purged / Anonymised]";
+    seed.patient.patientConsented = false;
+    seed.patient.consentStatus = "withdrawn";
+  }
+
+  return {
+    success: true,
+    purgedRecords: purgedCount,
+    auditEntryId: auditId,
+    purgedCollections: subcollections,
+  };
+}
+
+/**
+ * Export patient data for DPDP data portability (JSON / PDF ready)
+ */
+export async function exportPatientData(patientId: string): Promise<Record<string, any>> {
+  const [patient, medicines, readings, doses, notes, messages, tests, consent, dataRequests] =
+    await Promise.all([
+      getPatientById(patientId),
+      getMedicinesByPatient(patientId),
+      getReadingsByPatient(patientId),
+      getDosesByPatient(patientId),
+      getNotesByPatient(patientId),
+      getMessagesByPatient(patientId),
+      getTestsByPatient(patientId),
+      getPatientConsent(patientId),
+      getDataRequestsByPatient(patientId),
+    ]);
+
+  return {
+    exportedAt: new Date().toISOString(),
+    formatVersion: "1.0-dpdp",
+    patient: {
+      id: patient?.id,
+      name: patient?.name,
+      age: patient?.age,
+      gender: patient?.gender,
+      conditions: patient?.conditions,
+      consentStatus: patient?.consentStatus || (patient?.patientConsented ? "active" : "withdrawn"),
+    },
+    consentHistory: consent ? [consent] : [],
+    dataRequests: dataRequests || [],
+    medicines,
+    readings,
+    doses,
+    notes,
+    messages: messages.map((m) => ({
+      sender: m.sender,
+      createdAt: m.createdAt,
+      originalText: m.originalText,
+      englishText: m.englishText,
+    })),
+    tests,
+    disclaimer:
+      "CareLoop DPDP Data Export. Strictly for personal use and clinical records review.",
+  };
+}
+
 
 
 

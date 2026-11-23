@@ -14,6 +14,8 @@ import {
   LabTest,
   MedicalReport,
   VoiceCheckInSession,
+  DataRequest,
+  ConsentRecord,
 } from "@/types/careloop";
 import { authenticatedFetch } from "@/lib/api-client";
 import {
@@ -30,6 +32,8 @@ import {
   addMedicalHistoryEntry,
   verifyMedicalHistoryEntry,
   addChatMessage,
+  getDataRequestsByPatient,
+  getPatientConsent,
 } from "@/lib/data-store";
 import { formatCleanReason } from "@/lib/triage-rules";
 import {
@@ -53,6 +57,8 @@ import {
   Calendar,
   FlaskConical,
   Mic,
+  XCircle,
+  Trash2,
 } from "lucide-react";
 import { WeeklyReviewTab } from "./WeeklyReviewTab";
 import { TestsCard } from "./TestsCard";
@@ -62,12 +68,12 @@ import { VoiceCheckInCard } from "./VoiceCheckInCard";
 interface PatientProfileModalProps {
   patient: Patient;
   onClose: () => void;
-  initialTab?: "weekly_review" | "reports_brief" | "tests" | "voice" | "messages" | "history" | "readings" | "medicines" | "notes" | "logs";
+  initialTab?: "weekly_review" | "reports_brief" | "tests" | "voice" | "messages" | "history" | "readings" | "medicines" | "notes" | "logs" | "privacy_requests";
 }
 
 export function PatientProfileModal({ patient, onClose, initialTab = "weekly_review" }: PatientProfileModalProps) {
   const [activeTab, setActiveTab] = useState<
-    "weekly_review" | "reports_brief" | "tests" | "voice" | "messages" | "history" | "readings" | "medicines" | "notes" | "logs"
+    "weekly_review" | "reports_brief" | "tests" | "voice" | "messages" | "history" | "readings" | "medicines" | "notes" | "logs" | "privacy_requests"
   >(initialTab);
   const [readings, setReadings] = useState<Reading[]>([]);
   const [medicines, setMedicines] = useState<Medicine[]>([]);
@@ -79,6 +85,10 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
   const [reports, setReports] = useState<MedicalReport[]>([]);
   const [voiceSessions, setVoiceSessions] = useState<VoiceCheckInSession[]>([]);
   const [logs, setLogs] = useState<AgentLogEntry[]>([]);
+  const [dataRequests, setDataRequests] = useState<DataRequest[]>([]);
+  const [consentRecord, setConsentRecord] = useState<ConsentRecord | null>(null);
+  const [resolvingRequestId, setResolvingRequestId] = useState<string | null>(null);
+  const [doctorActionNote, setDoctorActionNote] = useState<string>("");
   const [loading, setLoading] = useState(true);
 
   // Doctor direct reply in Messages tab
@@ -230,10 +240,49 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
       subscribeAgentLogs(patient.id, (l) => setLogs(l)),
     ];
 
+    getDataRequestsByPatient(patient.id).then((r) => setDataRequests(r)).catch(console.error);
+    getPatientConsent(patient.id).then((c) => setConsentRecord(c)).catch(console.error);
+
     return () => {
       unsubs.forEach((unsub) => unsub());
     };
   }, [patient.id]);
+
+  const handleResolveDataRequest = async (requestId: string, status: "approved" | "rejected") => {
+    if (status === "approved") {
+      const confirmed = window.confirm(
+        "Are you sure you want to approve this request? For deletion requests, non-statutory records will be permanently purged while statutory records are preserved per NMC regulations."
+      );
+      if (!confirmed) return;
+    }
+    setResolvingRequestId(requestId);
+    try {
+      const res = await authenticatedFetch("/api/patient/data-request", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          patientId: patient.id,
+          requestId,
+          status,
+          doctorResponseNote: doctorActionNote.trim() || undefined,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to resolve request");
+      }
+      setDoctorActionNote("");
+      const updated = await getDataRequestsByPatient(patient.id);
+      setDataRequests(updated);
+      const updatedConsent = await getPatientConsent(patient.id);
+      setConsentRecord(updatedConsent);
+    } catch (err) {
+      console.error("Failed to resolve request:", err);
+      alert(err instanceof Error ? err.message : "Failed to resolve request");
+    } finally {
+      setResolvingRequestId(null);
+    }
+  };
 
   const handleDoctorAddEntry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -302,12 +351,13 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
                 Code: {patient.joinCode}
               </span>
               <span
-                className={`text-xs px-2.5 py-0.5 rounded-full font-semibold uppercase ${patient.triageColor === "red"
-                    ? "bg-red-100 text-red-800 border border-red-200"
+                className={`text-xs px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider bg-white/90 border shadow-2xs ${
+                  patient.triageColor === "red"
+                    ? "border-[#FECACA] text-[#DC2626]"
                     : patient.triageColor === "amber"
-                      ? "bg-amber-100 text-amber-800 border border-amber-200"
-                      : "bg-emerald-100 text-emerald-800 border border-emerald-200"
-                  }`}
+                    ? "border-[#FDE68A] text-[#D97706]"
+                    : "border-[#A7F3D0] text-[#059669]"
+                }`}
               >
                 Triage {patient.triageColor}
               </span>
@@ -446,49 +496,60 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
 
         {/* Scrollable Modal Body (max-height 90vh, overflow-y auto on laptop and phone) */}
         <div className="flex-1 overflow-y-auto min-h-0">
-          {/* Triage reason callout with rich breakdown */}
-          <div className="px-5 py-3 bg-[#FAF6F0] border-b border-[#E3DACD] text-xs text-[#2A2119] space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-xs flex items-center gap-2">
-                <span>Plain Code Triage Engine:</span>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${patient.triageColor === "red"
-                      ? "bg-red-100 text-red-800 border border-red-300"
-                      : patient.triageColor === "amber"
-                        ? "bg-amber-100 text-amber-800 border border-amber-300"
-                        : "bg-emerald-100 text-emerald-800 border border-emerald-300"
+          {/* Triage reason callout with calm base */}
+          <div className="p-4 sm:p-5 bg-white border-b border-stone-200">
+            <div
+              className={`p-4 rounded-xl border border-l-4 shadow-xs space-y-2.5 ${
+                patient.triageColor === "red"
+                  ? "border-l-[#DC2626] border-[#FECACA] bg-[#FEF2F2]"
+                  : patient.triageColor === "amber"
+                  ? "border-l-[#D97706] border-[#FDE68A] bg-[#FFFBEB]"
+                  : "border-l-[#059669] border-[#A7F3D0] bg-[#ECFDF5]"
+              }`}
+            >
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <span className="font-bold text-xs flex items-center gap-2 text-[#0F172A]">
+                  <span>Plain Code Triage Engine:</span>
+                  <span
+                    className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-white/95 border shadow-2xs ${
+                      patient.triageColor === "red"
+                        ? "border-[#FECACA] text-[#DC2626]"
+                        : patient.triageColor === "amber"
+                        ? "border-[#FDE68A] text-[#D97706]"
+                        : "border-[#A7F3D0] text-[#059669]"
                     }`}
-                >
-                  {patient.triageColor}
+                  >
+                    {patient.triageColor}
+                  </span>
                 </span>
-              </span>
-              <span className="text-stone-500 text-[11px]">14-Day compliance: {complianceRate}%</span>
-            </div>
-
-            {dedupReasons.length > 0 ? (
-              <div className="space-y-1.5 pt-0.5">
-                {dedupReasons.map((r, i) => (
-                  <div key={i} className="flex items-start gap-2 bg-white/90 p-2.5 rounded-lg border border-stone-200/80 shadow-2xs">
-                    <div className="flex-1">
-                      <span className="font-semibold text-stone-900 text-xs">
-                        {formatCleanReason({ ruleId: r.ruleId, text: r.mergedText, source: r.source })}
-                      </span>
-                      {r.source && (
-                        <span className="block text-[10px] text-stone-500 mt-0.5">Guideline Source: {r.source}</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                <span className="text-[#475569] text-[11px] font-medium">14-Day compliance: {complianceRate}%</span>
               </div>
-            ) : (
-              <p className="text-xs text-stone-700 font-medium">
-                <strong>Assessment:</strong>{" "}
-                {(patient.triageReason || "Routine chronic care follow-up")
-                  .replace(/\s*\([A-Z0-9_-]+\)/g, "")
-                  .replace(/\b(?:RED|AMBER)-[A-Z0-9_-]+\b:?\s*/g, "")
-                  .trim()}
-              </p>
-            )}
+
+              {dedupReasons.length > 0 ? (
+                <div className="space-y-1.5 pt-0.5">
+                  {dedupReasons.map((r, i) => (
+                    <div key={i} className="flex items-start gap-2 bg-white/95 p-3 rounded-lg border border-stone-200/80 shadow-2xs">
+                      <div className="flex-1">
+                        <span className="font-semibold text-[#0F172A] text-xs sm:text-sm">
+                          {formatCleanReason({ ruleId: r.ruleId, text: r.mergedText, source: r.source })}
+                        </span>
+                        {r.source && (
+                          <span className="block text-[11px] text-[#475569] mt-0.5">Guideline Source: {r.source}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-[#475569] font-medium">
+                  <strong className="text-[#0F172A]">Assessment:</strong>{" "}
+                  {(patient.triageReason || "Routine chronic care follow-up")
+                    .replace(/\s*\([A-Z0-9_-]+\)/g, "")
+                    .replace(/\b(?:RED|AMBER)-[A-Z0-9_-]+\b:?\s*/g, "")
+                    .trim()}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Tabs (sticky so they stay accessible when scrolling on laptop and phone) */}
@@ -602,6 +663,16 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
             >
               <ClipboardList className="w-4 h-4" />
               <span>Agent Log</span>
+            </button>
+            <button
+              onClick={() => setActiveTab("privacy_requests")}
+              className={`py-3 font-semibold border-b-2 flex items-center gap-1.5 cursor-pointer shrink-0 ${activeTab === "privacy_requests"
+                  ? "border-[#0B7A68] text-[#0B7A68]"
+                  : "border-transparent text-stone-500 hover:text-[#2A2119]"
+                }`}
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>DPDP & Requests ({dataRequests.filter((r) => r.status === "pending").length})</span>
             </button>
           </div>
 
@@ -1315,6 +1386,201 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
                         </div>
                       ))
                     )}
+                  </div>
+                )}
+
+                {/* DPDP & Data Requests Tab */}
+                {activeTab === "privacy_requests" && (
+                  <div className="space-y-5">
+                    {/* Consent Ledger Overview */}
+                    <div className="p-4 rounded-xl border border-[#E3DACD] bg-white shadow-2xs space-y-3">
+                      <div className="flex items-center justify-between pb-2 border-b border-stone-200">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="w-5 h-5 text-[#0B7A68]" />
+                          <h4 className="font-bold text-sm text-[#2A2119]">DPDP Consent Record</h4>
+                        </div>
+                        <span
+                          className={`text-xs px-2.5 py-0.5 rounded-full font-semibold uppercase ${
+                            consentRecord?.status === "active"
+                              ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                              : consentRecord?.status === "withdrawn"
+                              ? "bg-red-100 text-red-800 border border-red-300"
+                              : "bg-amber-100 text-amber-800 border border-amber-300"
+                          }`}
+                        >
+                          Consent: {consentRecord?.status || patient.consentStatus || "Not Set"}
+                        </span>
+                      </div>
+
+                      {consentRecord ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                          <div className="bg-stone-50 p-3 rounded-lg border border-stone-200 space-y-1">
+                            <p className="text-stone-500 font-medium">Consent Details</p>
+                            <p><strong className="text-stone-700">Notice Version:</strong> {consentRecord.noticeVersion}</p>
+                            <p><strong className="text-stone-700">Language:</strong> {consentRecord.language}</p>
+                            <p><strong className="text-stone-700">Timestamp:</strong> {new Date(consentRecord.timestamp).toLocaleString()}</p>
+                            <p><strong className="text-stone-700">Age Verification:</strong> {consentRecord.ageVerified ? "18+ Adult" : "Guardian Consented"}</p>
+                          </div>
+
+                          <div className="bg-stone-50 p-3 rounded-lg border border-stone-200 space-y-1">
+                            <p className="text-stone-500 font-medium">Optional Choices (Default OFF)</p>
+                            <div className="flex items-center gap-1.5">
+                              {consentRecord.choices?.anonymisedResearch ? (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <XCircle className="w-3.5 h-3.5 text-stone-400" />
+                              )}
+                              <span>Anonymised Research: {consentRecord.choices?.anonymisedResearch ? "Permitted (Opted-in)" : "Declined (Default)"}</span>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              {consentRecord.choices?.familyContact ? (
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <XCircle className="w-3.5 h-3.5 text-stone-400" />
+                              )}
+                              <span>Family Notification: {consentRecord.choices?.familyContact ? "Permitted (Opted-in)" : "Declined (Default)"}</span>
+                            </div>
+                            <p className="text-[11px] text-stone-500 pt-1">
+                              Record ID: <span className="font-mono">{consentRecord.id}</span> (Append-only ledger)
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-stone-500 italic">No formal consent record registered yet. Patient will be prompted upon next sign-in.</p>
+                      )}
+                    </div>
+
+                    {/* Statutory Medical Retention Notice */}
+                    <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 text-xs text-amber-900 space-y-1">
+                      <div className="flex items-center gap-1.5 font-bold">
+                        <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+                        <span>Statutory Medical Record Retention Advisory (NMC / Clinical Establishments Act)</span>
+                      </div>
+                      <p className="text-[11px] leading-relaxed text-amber-800">
+                        Under Indian National Medical Commission regulations and the Clinical Establishments Act, treating doctors are mandated to preserve patient medical records (clinical charts, prescriptions, and lab tests) for a minimum of 3 years. DPDP right to erasure requests cannot destroy legally mandated clinical history; approving erasure purges non-statutory records and logs an immutable audit event.
+                      </p>
+                    </div>
+
+                    {/* Patient Data Requests */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-bold text-xs text-[#2A2119] uppercase tracking-wider">
+                          Patient Data Rights Requests ({dataRequests.length})
+                        </h4>
+                        <span className="text-[11px] text-stone-500">
+                          {dataRequests.filter((r) => r.status === "pending").length} pending review
+                        </span>
+                      </div>
+
+                      {dataRequests.length === 0 ? (
+                        <div className="p-6 text-center text-stone-400 bg-white rounded-xl border border-dashed border-[#E3DACD] text-xs">
+                          No data access, correction, or erasure requests have been filed by this patient.
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {dataRequests.map((req) => (
+                            <div
+                              key={req.id}
+                              className="p-4 rounded-xl border border-[#E3DACD] bg-white shadow-2xs space-y-2.5 text-xs"
+                            >
+                              <div className="flex items-center justify-between flex-wrap gap-2">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full font-bold uppercase text-[10px] ${
+                                      req.type === "deletion"
+                                        ? "bg-red-100 text-red-800 border border-red-200"
+                                        : "bg-blue-100 text-blue-800 border border-blue-200"
+                                    }`}
+                                  >
+                                    {req.type === "deletion" ? "Erasure / Deletion Request" : "Correction Request"}
+                                  </span>
+                                  <span className="text-stone-400 font-mono text-[11px]">
+                                    {new Date(req.createdAt || req.requestedAt).toLocaleString()}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`px-2 py-0.5 rounded-full font-semibold text-[11px] uppercase ${
+                                    req.status === "approved"
+                                      ? "bg-emerald-100 text-emerald-800"
+                                      : req.status === "rejected"
+                                      ? "bg-stone-100 text-stone-800"
+                                      : "bg-amber-100 text-amber-800 font-bold"
+                                  }`}
+                                >
+                                  Status: {req.status}
+                                </span>
+                              </div>
+
+                              <div className="bg-stone-50 p-2.5 rounded-lg border border-stone-200">
+                                <p className="text-stone-500 text-[11px] font-semibold">Patient Note / Specifics:</p>
+                                <p className="text-stone-800 text-xs mt-0.5 whitespace-pre-wrap">{req.details}</p>
+                                {req.retentionNoticeAcknowledged && (
+                                  <p className="text-[10px] text-stone-500 mt-1 italic">
+                                    Patient acknowledged 3-year statutory medical record retention rule upon submission.
+                                  </p>
+                                )}
+                              </div>
+
+                              {req.status === "pending" ? (
+                                <div className="pt-2 border-t border-stone-100 space-y-2">
+                                  <div>
+                                    <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                                      Doctor Resolution Note (Optional)
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={doctorActionNote}
+                                      onChange={(e) => setDoctorActionNote(e.target.value)}
+                                      placeholder="e.g. Non-statutory logs purged. Prescriptions retained under NMC regulation."
+                                      className="w-full text-xs p-2 rounded-lg border border-stone-300 focus:outline-none focus:ring-1 focus:ring-[#0B7A68]"
+                                    />
+                                  </div>
+
+                                  <div className="flex items-center justify-end gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={resolvingRequestId === req.id}
+                                      onClick={() => handleResolveDataRequest(req.id, "rejected")}
+                                      className="px-3 py-1.5 rounded-lg border border-stone-300 text-stone-700 hover:bg-stone-100 font-semibold text-xs cursor-pointer disabled:opacity-50"
+                                    >
+                                      Reject Request
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={resolvingRequestId === req.id}
+                                      onClick={() => handleResolveDataRequest(req.id, "approved")}
+                                      className={`px-3 py-1.5 rounded-lg text-white font-semibold text-xs cursor-pointer disabled:opacity-50 ${
+                                        req.type === "deletion"
+                                          ? "bg-red-700 hover:bg-red-800"
+                                          : "bg-[#0B7A68] hover:bg-[#086153]"
+                                      }`}
+                                    >
+                                      {resolvingRequestId === req.id
+                                        ? "Processing..."
+                                        : req.type === "deletion"
+                                        ? "Approve & Purge Non-Statutory Data"
+                                        : "Approve Correction"}
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="text-[11px] text-stone-500 pt-1 border-t border-stone-100 flex items-center justify-between">
+                                  <span>
+                                    Resolved by: <strong>{req.resolvedBy || "Doctor"}</strong> on{" "}
+                                    {req.resolvedAt ? new Date(req.resolvedAt).toLocaleString() : "N/A"}
+                                  </span>
+                                  {req.doctorResponseNote && (
+                                    <span className="italic text-stone-600">
+                                      Note: &ldquo;{req.doctorResponseNote}&rdquo;
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </>

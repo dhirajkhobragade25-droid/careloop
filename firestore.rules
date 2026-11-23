@@ -230,6 +230,49 @@ service cloud.firestore {
         allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
         allow write: if isPatientDoctor(patientId);
       }
+
+      // -----------------------------------------------------------------------
+      // SUBCOLLECTION: consents (DPDP Patient Consent Records)
+      // Patient create-only (append-only ledger); Nobody can edit or delete history
+      // -----------------------------------------------------------------------
+      match /consents/{consentId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+
+        allow create: if isPatientDoctor(patientId) || (
+          isPatient(patientId) &&
+          patientMatchesDemo(patientId) &&
+          request.resource.data.timestamp is string &&
+          request.resource.data.status in ['active', 'withdrawn'] &&
+          request.resource.data.language is string &&
+          (!('choices' in request.resource.data) || request.resource.data.choices is map)
+        );
+
+        // Strict append-only ledger: nobody edits or deletes consent history
+        allow update, delete: if false;
+      }
+
+      // -----------------------------------------------------------------------
+      // SUBCOLLECTION: data_requests (DPDP Correction & Deletion Requests)
+      // Patient creates requests; Doctor reviews & updates status
+      // -----------------------------------------------------------------------
+      match /data_requests/{requestId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+
+        allow create: if isPatientDoctor(patientId) || (
+          isPatient(patientId) &&
+          patientMatchesDemo(patientId) &&
+          request.resource.data.type in ['correction', 'deletion'] &&
+          request.resource.data.details is string &&
+          request.resource.data.details.size() > 0 &&
+          request.resource.data.details.size() <= 4000 &&
+          request.resource.data.status == 'pending' &&
+          (('requestedAt' in request.resource.data && request.resource.data.requestedAt is string) ||
+           ('createdAt' in request.resource.data && request.resource.data.createdAt is string))
+        );
+
+        allow update: if isPatientDoctor(patientId);
+        allow delete: if isPatientDoctor(patientId);
+      }
     }
 
     // -------------------------------------------------------------------------
@@ -243,7 +286,20 @@ service cloud.firestore {
     }
 
     // -------------------------------------------------------------------------
-    // 3. DEFAULT DENY
+    // 3. PRIVACY AUDIT TRAIL (DOCTOR & SYSTEM AUDITING)
+    // Append-only operational audit log with zero clinical content.
+    // -------------------------------------------------------------------------
+    match /privacy_audit/{auditId} {
+      allow read: if isDoctor() && matchesDemo(resource.data);
+      allow create: if isDoctor() && matchesDemo(request.resource.data) &&
+                       request.resource.data.action is string &&
+                       request.resource.data.summary is string &&
+                       request.resource.data.timestamp is string;
+      allow update, delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. DEFAULT DENY
     // Any document or path not explicitly granted above is denied.
     // -------------------------------------------------------------------------
   }
