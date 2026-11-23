@@ -93,6 +93,7 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
 
   // Doctor direct reply in Messages tab
   const [doctorReplyInput, setDoctorReplyInput] = useState("");
+  const [doctorSendError, setDoctorSendError] = useState<string | null>(null);
   const [targetLanguage, setTargetLanguage] = useState<string>(
     patient.lastLanguage || patient.language || "Hindi"
   );
@@ -181,6 +182,7 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
 
     const text = doctorReplyInput.trim();
     setIsSendingReply(true);
+    setDoctorSendError(null);
 
     try {
       let translated = text;
@@ -201,7 +203,7 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
         }
       }
 
-      await addChatMessage(patient.id, {
+      const savedMsg = await addChatMessage(patient.id, {
         sender: "doctor",
         text: translated,
         originalText: text,
@@ -213,9 +215,12 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
         timestamp: new Date().toISOString(),
       });
 
+      // Optimistically update messages list
+      setMessages((prev) => [savedMsg, ...prev.filter((m) => m.id !== savedMsg.id)]);
       setDoctorReplyInput("");
     } catch (err) {
       console.error("Failed to send doctor message:", err);
+      setDoctorSendError("Could not send, try again");
     } finally {
       setIsSendingReply(false);
     }
@@ -1186,6 +1191,13 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
                           <option value="English">English</option>
                         </select>
                       </div>
+
+                      {doctorSendError && (
+                        <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                          <span>{doctorSendError}</span>
+                        </div>
+                      )}
                     </form>
 
                     <div className="flex items-center justify-between text-xs text-stone-500">

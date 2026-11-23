@@ -272,7 +272,11 @@ export async function POST(req: NextRequest) {
           : "All reported readings and doses verified",
       };
 
-      await saveVoiceCheckInSession(patientId, sessionRecord);
+      try {
+        await saveVoiceCheckInSession(patientId, sessionRecord);
+      } catch (e) {
+        console.warn("[Live Tool] saveVoiceCheckInSession notice:", e);
+      }
 
       return NextResponse.json({ status: "done" });
     }

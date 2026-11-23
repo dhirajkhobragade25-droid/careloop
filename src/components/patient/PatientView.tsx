@@ -118,6 +118,34 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   // Chat tab state
   const [chatInput, setChatInput] = useState("");
   const [isChatSending, setIsChatSending] = useState(false);
+  const [chatSendError, setChatSendError] = useState<string | null>(null);
+  const [micError, setMicError] = useState<string | null>(null);
+
+  const handleChatMicClick = async () => {
+    setMicError(null);
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      const isHi = (patient?.language || "").toLowerCase().includes("hi");
+      setMicError(
+        isHi
+          ? "माइक उपलब्ध नहीं है, कृपया लिखकर संदेश भेजें (Microphone not available, please type)"
+          : "Microphone not available, please type"
+      );
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      setShowVoiceModal(true);
+    } catch (err) {
+      console.warn("Microphone access check failed:", err);
+      const isHi = (patient?.language || "").toLowerCase().includes("hi");
+      setMicError(
+        isHi
+          ? "माइक उपलब्ध नहीं है, कृपया लिखकर संदेश भेजें (Microphone not available, please type)"
+          : "Microphone not available, please type"
+      );
+    }
+  };
 
   // Medical Report & Prescription Chat Upload state
   const [uploadPreview, setUploadPreview] = useState<string | null>(null);
@@ -423,6 +451,12 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       })();
     } catch (saveErr) {
       console.error("[PatientView ERROR] addChatMessage failed:", saveErr);
+      const isHi = (patient.language || "").toLowerCase().includes("hi");
+      setChatSendError(
+        isHi
+          ? "संदेश भेजा नहीं जा सका, कृपया पुनः प्रयास करें (Could not send, try again)"
+          : "Could not send, try again"
+      );
     }
   };
 
@@ -430,6 +464,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
     if ((!chatInput.trim() && !uploadPreview) || !patient || isChatSending) return;
+    setChatSendError(null);
 
     const userText = chatInput.trim();
     const attachedPreview = uploadPreview;
@@ -745,7 +780,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
         <button
           type="button"
-          onClick={() => setShowVoiceModal(true)}
+          onClick={handleChatMicClick}
           className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white text-teal-900 font-extrabold text-xs sm:text-sm shadow-md hover:bg-teal-50 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
         >
           <Mic className="w-4 h-4 text-teal-700" />
@@ -1272,10 +1307,42 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             ))}
           </div>
 
+          {chatSendError && (
+            <div className="mx-3 mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>{chatSendError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setChatSendError(null)}
+                className="text-rose-500 hover:text-rose-700"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {micError && (
+            <div className="mx-3 mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>{micError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMicError(null)}
+                className="text-amber-500 hover:text-amber-700"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           <form onSubmit={handleSendChat} className="p-3 bg-white border-t border-[#E3DACD] flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setShowVoiceModal(true)}
+              onClick={handleChatMicClick}
               className="p-2.5 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 cursor-pointer flex items-center justify-center transition shrink-0"
               title="Talk to CareLoop (Voice Check-in)"
             >

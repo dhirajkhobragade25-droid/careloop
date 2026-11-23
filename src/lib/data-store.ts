@@ -97,7 +97,7 @@ export function subscribePatients(
   const db = getDb();
   if (!db) {
     callback(allSeedPatients.map((p) => p.patient));
-    return () => {};
+    return () => { };
   }
   let q: any;
   try {
@@ -138,7 +138,7 @@ export function subscribePatient(
   if (!db) {
     const seed = allSeedPatients.find((p) => p.patient.id === patientId)?.patient || null;
     callback(seed);
-    return () => {};
+    return () => { };
   }
   const dRef = doc(db, "patients", patientId);
 
@@ -168,10 +168,6 @@ export function subscribePatient(
  */
 export function subscribeApprovals(callback: (approvals: ApprovalCard[]) => void): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    callback(seedApprovals);
-    return () => {};
-  }
   const q = collection(db, "approvals");
 
   return onSnapshot(
@@ -240,11 +236,6 @@ export function subscribeReadings(
   callback: (readings: Reading[]) => void
 ): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-    callback(seed ? [...seed.readings] : []);
-    return () => {};
-  }
   const q = collection(db, "patients", patientId, "readings");
 
   return onSnapshot(
@@ -259,8 +250,6 @@ export function subscribeReadings(
     },
     (error) => {
       console.error(`[CareLoop] subscribeReadings (${patientId}) error:`, error);
-      const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-      callback(seed ? [...seed.readings] : []);
     }
   );
 }
@@ -273,11 +262,6 @@ export function subscribePatientNotes(
   callback: (notes: PatientNote[]) => void
 ): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-    callback(seed ? [...seed.notes] : []);
-    return () => {};
-  }
   const q = collection(db, "patients", patientId, "notes");
 
   return onSnapshot(
@@ -292,10 +276,21 @@ export function subscribePatientNotes(
     },
     (error) => {
       console.error(`[CareLoop] subscribePatientNotes (${patientId}) error:`, error);
-      const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-      callback(seed ? [...seed.notes] : []);
     }
   );
+}
+
+// In-memory message store for offline / preview synchronization
+const inMemoryMessages = new Map<string, ChatMessage[]>();
+const messageListeners = new Map<string, Set<(messages: ChatMessage[]) => void>>();
+
+export function getInMemoryMessages(patientId: string): ChatMessage[] {
+  const existing = inMemoryMessages.get(patientId);
+  if (existing) return [...existing];
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  const seedList = (((seed as any)?.chatMessages || (seed as any)?.messages || []) as ChatMessage[]).map(m => ({ ...m }));
+  inMemoryMessages.set(patientId, [...seedList]);
+  return [...seedList];
 }
 
 /**
@@ -307,16 +302,27 @@ export function subscribePatientMessages(
 ): Unsubscribe {
   const db = getDb();
   if (!db) {
-    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-    callback((seed as any)?.chatMessages || (seed as any)?.messages || []);
-    return () => {};
+    let set = messageListeners.get(patientId);
+    if (!set) {
+      set = new Set();
+      messageListeners.set(patientId, set);
+    }
+    set.add(callback);
+    callback(getInMemoryMessages(patientId));
+    return () => {
+      set?.delete(callback);
+    };
   }
   let sharedMsgs: Record<string, ChatMessage> = {};
   let subMsgs: Record<string, ChatMessage> = {};
 
   const emit = () => {
     const map = new Map<string, ChatMessage>();
+    // Seed and memory messages first
+    for (const m of getInMemoryMessages(patientId)) map.set(m.id, m);
+    // Overwrite with Firestore subcollection messages
     for (const m of Object.values(subMsgs)) map.set(m.id, m);
+    // Overwrite with Firestore shared messages
     for (const m of Object.values(sharedMsgs)) map.set(m.id, m);
     const list = Array.from(map.values());
     list.sort(
@@ -326,6 +332,14 @@ export function subscribePatientMessages(
     );
     callback(list);
   };
+
+  let memSet = messageListeners.get(patientId);
+  if (!memSet) {
+    memSet = new Set();
+    messageListeners.set(patientId, memSet);
+  }
+  memSet.add(emit);
+  emit();
 
   // 1. Shared root messages collection
   const qShared = query(collection(db, "messages"), where("patientId", "==", patientId));
@@ -428,6 +442,7 @@ export function subscribePatientMessages(
   );
 
   return () => {
+    memSet?.delete(emit);
     unsubShared();
     unsubSub();
   };
@@ -442,11 +457,6 @@ export function subscribePatientDoses(
   callback: (doses: DoseRecord[]) => void
 ): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-    callback(seed ? [...seed.doses] : []);
-    return () => {};
-  }
   const q = collection(db, "patients", patientId, "doses");
 
   return onSnapshot(
@@ -463,8 +473,6 @@ export function subscribePatientDoses(
     },
     (error) => {
       console.error(`[CareLoop] subscribePatientDoses (${patientId}) error:`, error);
-      const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-      callback(seed ? [...seed.doses] : []);
     }
   );
 }
@@ -477,11 +485,6 @@ export function subscribePatientMedicines(
   callback: (medicines: Medicine[]) => void
 ): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    const seedMeds = allSeedPatients.find((p) => p.patient.id === patientId)?.medicines || [];
-    callback(seedMeds);
-    return () => {};
-  }
   const q = collection(db, "patients", patientId, "medicines");
 
   return onSnapshot(
@@ -514,11 +517,6 @@ export function subscribeAgentLogs(
   callback: (logs: AgentLogEntry[]) => void
 ): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-    callback(seed ? [...seed.agentLogs] : []);
-    return () => {};
-  }
   const q = collection(db, "patients", patientId, "agentLog");
 
   return onSnapshot(
@@ -533,8 +531,6 @@ export function subscribeAgentLogs(
     },
     (error) => {
       console.error(`[CareLoop] subscribeAgentLogs (${patientId}) error:`, error);
-      const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-      callback(seed ? [...seed.agentLogs] : []);
     }
   );
 }
@@ -547,10 +543,6 @@ export function subscribeScheduledChecks(
   callback: (checks: ScheduledCheck[]) => void
 ): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    callback([]);
-    return () => {};
-  }
   const q = collection(db, "patients", patientId, "scheduledChecks");
 
   return onSnapshot(
@@ -726,34 +718,80 @@ export async function addChatMessage(
     text: patientText,
   };
 
+  // Update in-memory cache and notify listeners immediately
+  const list = getInMemoryMessages(patientId);
+  const existingIdx = list.findIndex((m) => m.id === id);
+  if (existingIdx >= 0) {
+    list[existingIdx] = record;
+  } else {
+    list.push(record);
+  }
+  list.sort(
+    (a, b) =>
+      new Date(a.createdAt || a.timestamp || 0).getTime() -
+      new Date(b.createdAt || b.timestamp || 0).getTime()
+  );
+  inMemoryMessages.set(patientId, list);
+
+  // Sync to seed data if present
+  const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+  if (seed) {
+    (seed as any).chatMessages = list;
+    (seed as any).messages = list;
+  }
+
+  // Notify any active subscribers
+  const listeners = messageListeners.get(patientId);
+  if (listeners) {
+    listeners.forEach((fn) => {
+      try { fn(list); } catch {}
+    });
+  }
+
   try {
-    // 1. Save to shared collection: messages/{id}
-    await safeSetDoc(doc(db, "messages", id), record);
-    // 2. Save to subcollection: patients/{patientId}/messages/{id}
-    await safeSetDoc(doc(db, "patients", patientId, "messages", id), record);
-    console.log(`[CareLoop Firestore] Saved chat message ${id} in shared messages & subcollection`);
+    if (db) {
+      // 1. Save to subcollection: patients/{patientId}/messages/{id} (Allowed by firestore.rules)
+      await safeSetDoc(doc(db, "patients", patientId, "messages", id), record);
+      // 2. Attempt save to shared messages/{id} without failing if restricted
+      try {
+        await safeSetDoc(doc(db, "messages", id), record);
+      } catch (sharedErr) {
+        // Shared collection may be restricted by firestore.rules
+      }
+      console.log(`[CareLoop Firestore] Saved chat message ${id} in subcollection`);
+    }
 
     // Fetch patient for condition check (e.g. heart failure, diabetes)
     let isHF = false;
     let isDiabetic = false;
     let patientLang = "English";
-    try {
-      const pSnap = await getDoc(doc(db, "patients", patientId));
-      if (pSnap.exists()) {
-        const pData = pSnap.data() as Patient;
-        isHF = (pData.conditions || []).some((c) => /heart failure|hfref|hfpef/i.test(c));
-        isDiabetic = (pData.conditions || []).some((c) => /diabetes|diabetic|t2dm|t1dm/i.test(c));
-        patientLang = pData.language || "English";
+    if (db) {
+      try {
+        const pSnap = await getDoc(doc(db, "patients", patientId));
+        if (pSnap.exists()) {
+          const pData = pSnap.data() as Patient;
+          isHF = (pData.conditions || []).some((c) => /heart failure|hfref|hfpef/i.test(c));
+          isDiabetic = (pData.conditions || []).some((c) => /diabetes|diabetic|t2dm|t1dm/i.test(c));
+          patientLang = pData.language || "English";
+        }
+      } catch (e) {
+        console.warn("Could not fetch patient conditions for chat check:", e);
       }
-    } catch (e) {
-      console.warn("Could not fetch patient conditions for chat check:", e);
+    } else if (seed) {
+      isHF = (seed.patient.conditions || []).some((c) => /heart failure|hfref|hfpef/i.test(c));
+      isDiabetic = (seed.patient.conditions || []).some((c) => /diabetes|diabetic|t2dm|t1dm/i.test(c));
+      patientLang = seed.patient.language || "English";
     }
 
     // Update patient lastLanguage if patient sent non-English
     if (normalizedSender === "patient" && detectedLanguage && detectedLanguage !== "English") {
-      await safeUpdateDoc(doc(db, "patients", patientId), {
-        lastLanguage: detectedLanguage,
-      }).catch((e) => console.warn("Could not update lastLanguage on patient:", e));
+      if (db) {
+        await safeUpdateDoc(doc(db, "patients", patientId), {
+          lastLanguage: detectedLanguage,
+        }).catch((e) => console.warn("Could not update lastLanguage on patient:", e));
+      } else if (seed) {
+        seed.patient.lastLanguage = detectedLanguage;
+      }
     }
 
     // Layer 1 safety check immediately upon chat message (original and English)
@@ -768,13 +806,23 @@ export async function addChatMessage(
           : redCheck.matchedPhrases?.length
             ? `Red flag detected in chat: ${redCheck.matchedPhrases.join(", ")}`
             : "Emergency red flag reported in chat";
-        await safeUpdateDoc(doc(db, "patients", patientId), {
-          triageColor: "red",
-          triageReason: redReason,
-          reviewed: false,
-          updatedAt: record.timestamp,
-        });
-        console.log(`[CareLoop Firestore] Patient ${patientId} triage set to RED via chat check`);
+        if (db) {
+          try {
+            await safeUpdateDoc(doc(db, "patients", patientId), {
+              triageColor: "red",
+              triageReason: redReason,
+              reviewed: false,
+              updatedAt: record.timestamp,
+            });
+            console.log(`[CareLoop Firestore] Patient ${patientId} triage set to RED via chat check`);
+          } catch (e) {
+            console.warn("Could not update patient triage status:", e);
+          }
+        } else if (seed) {
+          seed.patient.triageColor = "red";
+          seed.patient.triageReason = redReason;
+          seed.patient.reviewed = false;
+        }
 
         // Send automatic safety message (fixed text) immediately in patient's language
         const emergencyText =
@@ -797,8 +845,19 @@ export async function addChatMessage(
           isEmergency: true,
           type: "safety",
         };
-        await safeSetDoc(doc(db, "messages", autoMsgId), autoMsg);
-        await safeSetDoc(doc(db, "patients", patientId, "messages", autoMsgId), autoMsg);
+
+        if (db) {
+          try {
+            await safeSetDoc(doc(db, "patients", patientId, "messages", autoMsgId), autoMsg);
+            try { await safeSetDoc(doc(db, "messages", autoMsgId), autoMsg); } catch {}
+          } catch (e) {
+            console.warn("Could not save auto emergency message to Firestore:", e);
+          }
+        }
+        // Also save to in-memory list
+        const mList = getInMemoryMessages(patientId);
+        mList.push(autoMsg);
+        inMemoryMessages.set(patientId, mList);
 
         // Resolve clean English translation for approval card immediately
         let cardEnglish = record.englishText;
@@ -828,34 +887,46 @@ export async function addChatMessage(
           status: "pending",
           createdAt: Date.now(),
         };
-        try {
-          await safeSetDoc(doc(db, "approvals", approvalId), apprRecord);
-        } catch {
-          // Handled on server
+        if (db) {
+          try {
+            await safeSetDoc(doc(db, "approvals", approvalId), apprRecord);
+          } catch {
+            // Handled on server
+          }
         }
       } else if (redCheck.isAmberNegation) {
-        try {
-          await safeUpdateDoc(doc(db, "patients", patientId), {
-            triageColor: "amber",
-            triageReason: redCheck.reason || "Red-flag word with negation — please check.",
-            reviewed: false,
-            updatedAt: record.timestamp,
-          });
-          console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER via chat negation`);
-        } catch {
-          // Patient cannot update patient root doc per firestore.rules
+        if (db) {
+          try {
+            await safeUpdateDoc(doc(db, "patients", patientId), {
+              triageColor: "amber",
+              triageReason: redCheck.reason || "Red-flag word with negation — please check.",
+              reviewed: false,
+              updatedAt: record.timestamp,
+            });
+            console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER via chat negation`);
+          } catch {
+            // Patient cannot update patient root doc per firestore.rules
+          }
+        } else if (seed) {
+          seed.patient.triageColor = "amber";
+          seed.patient.triageReason = redCheck.reason || "Red-flag word with negation — please check.";
         }
       } else if (textHasMedicineProblem(record.originalText || record.text)) {
-        try {
-          await safeUpdateDoc(doc(db, "patients", patientId), {
-            triageColor: "amber",
-            triageReason: "Patient reported medicine problem in chat",
-            reviewed: false,
-            updatedAt: record.timestamp,
-          });
-          console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER via chat medicine problem`);
-        } catch {
-          // Patient cannot update patient root doc per firestore.rules
+        if (db) {
+          try {
+            await safeUpdateDoc(doc(db, "patients", patientId), {
+              triageColor: "amber",
+              triageReason: "Patient reported medicine problem in chat",
+              reviewed: false,
+              updatedAt: record.timestamp,
+            });
+            console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER via chat medicine problem`);
+          } catch {
+            // Patient cannot update patient root doc per firestore.rules
+          }
+        } else if (seed) {
+          seed.patient.triageColor = "amber";
+          seed.patient.triageReason = "Patient reported medicine problem in chat";
         }
       }
 
@@ -1452,10 +1523,6 @@ export function subscribeMedicalHistory(
   callback: (entries: MedicalHistoryEntry[]) => void
 ): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    callback([]);
-    return () => {};
-  }
   const q = collection(db, "patients", patientId, "medicalHistory");
 
   return onSnapshot(
@@ -1470,7 +1537,6 @@ export function subscribeMedicalHistory(
     },
     (error) => {
       console.error(`[CareLoop] subscribeMedicalHistory (${patientId}) error:`, error);
-      callback([]);
     }
   );
 }
@@ -1483,11 +1549,6 @@ export function subscribeLabTests(
   callback: (tests: LabTest[]) => void
 ): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-    callback(seed ? [...(seed.tests || [])] : []);
-    return () => {};
-  }
   const q = collection(db, "patients", patientId, "tests");
 
   return onSnapshot(
@@ -1502,8 +1563,7 @@ export function subscribeLabTests(
     },
     (error) => {
       console.warn(`[CareLoop] subscribeLabTests (${patientId}) error:`, error);
-      const seed = allSeedPatients.find((p) => p.patient.id === patientId);
-      callback(seed ? [...(seed.tests || [])] : []);
+      callback([]);
     }
   );
 }
@@ -1744,10 +1804,6 @@ export function subscribeMedicalReports(
   callback: (reports: MedicalReport[]) => void
 ): Unsubscribe {
   const db = getDb();
-  if (!db) {
-    callback([]);
-    return () => {};
-  }
   const q = collection(db, "patients", patientId, "reports");
 
   return onSnapshot(
@@ -1762,7 +1818,6 @@ export function subscribeMedicalReports(
     },
     (error) => {
       console.warn(`[CareLoop] subscribeMedicalReports (${patientId}) error:`, error);
-      callback([]);
     }
   );
 }
@@ -1773,7 +1828,6 @@ export function subscribeMedicalReports(
 export async function getMedicalReports(patientId: string): Promise<MedicalReport[]> {
   try {
     const db = getDb();
-    if (!db) return [];
     const snap = await getDocs(collection(db, "patients", patientId, "reports"));
     const list: MedicalReport[] = [];
     snap.forEach((d) => list.push(d.data() as MedicalReport));
@@ -1934,6 +1988,10 @@ export async function getTestsByPatient(patientId: string): Promise<LabTest[]> {
   return seed ? [...(seed.tests || [])] : [];
 }
 
+// In-memory voice check-in sessions store for offline / preview synchronization
+const inMemoryVoiceSessions = new Map<string, VoiceCheckInSession[]>();
+const voiceSessionListeners = new Map<string, Set<(sessions: VoiceCheckInSession[]) => void>>();
+
 /**
  * Save or update voice check-in session to patients/{patientId}/voice_checkins/{sessionId}
  */
@@ -1948,14 +2006,34 @@ export async function saveVoiceCheckInSession(
     id,
     patientId,
   };
-  try {
-    await safeSetDoc(doc(db, "patients", patientId, "voice_checkins", id), record);
-    console.log(`[CareLoop Firestore] Saved voice check-in session ${id} for patient ${patientId}`);
-    return record;
-  } catch (err) {
-    console.error(`[CareLoop Firestore ERROR] saveVoiceCheckInSession failed:`, err);
-    throw err;
+
+  const list = inMemoryVoiceSessions.get(patientId) || [];
+  const idx = list.findIndex((s) => s.id === id);
+  if (idx >= 0) {
+    list[idx] = record;
+  } else {
+    list.unshift(record);
   }
+  inMemoryVoiceSessions.set(patientId, list);
+
+  // Notify listeners
+  const listeners = voiceSessionListeners.get(patientId);
+  if (listeners) {
+    listeners.forEach((fn) => {
+      try { fn([...list]); } catch {}
+    });
+  }
+
+  if (db) {
+    try {
+      await safeSetDoc(doc(db, "patients", patientId, "voice_checkins", id), record);
+      console.log(`[CareLoop Firestore] Saved voice check-in session ${id} for patient ${patientId}`);
+    } catch (err) {
+      console.warn(`[CareLoop Firestore] saveVoiceCheckInSession notice:`, err);
+    }
+  }
+
+  return record;
 }
 
 /**
@@ -1963,15 +2041,19 @@ export async function saveVoiceCheckInSession(
  */
 export async function getVoiceCheckInSessions(patientId: string): Promise<VoiceCheckInSession[]> {
   const db = getDb();
-  if (!db) return [];
+  const memoryList = inMemoryVoiceSessions.get(patientId) || [];
+  if (!db) return memoryList;
   try {
     const snap = await getDocs(collection(db, "patients", patientId, "voice_checkins"));
     const list: VoiceCheckInSession[] = [];
     snap.forEach((d) => list.push(d.data() as VoiceCheckInSession));
+    for (const m of memoryList) {
+      if (!list.some((s) => s.id === m.id)) list.push(m);
+    }
     return list.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
   } catch (err) {
-    console.error(`[CareLoop Firestore ERROR] getVoiceCheckInSessions failed:`, err);
-    return [];
+    console.warn(`[CareLoop Firestore] getVoiceCheckInSessions warning:`, err);
+    return memoryList;
   }
 }
 
@@ -1982,27 +2064,45 @@ export function subscribeVoiceCheckInSessions(
   patientId: string,
   callback: (sessions: VoiceCheckInSession[]) => void
 ): Unsubscribe {
+  let set = voiceSessionListeners.get(patientId);
+  if (!set) {
+    set = new Set();
+    voiceSessionListeners.set(patientId, set);
+  }
+  set.add(callback);
+  callback(inMemoryVoiceSessions.get(patientId) || []);
+
   const db = getDb();
   if (!db) {
-    getVoiceCheckInSessions(patientId).then(callback);
-    return () => {};
+    return () => {
+      set?.delete(callback);
+    };
   }
+
   const q = collection(db, "patients", patientId, "voice_checkins");
-  return onSnapshot(
+  const unsubFirestore = onSnapshot(
     q,
     (snapshot) => {
       const list: VoiceCheckInSession[] = [];
       snapshot.forEach((docSnap) => {
         list.push(docSnap.data() as VoiceCheckInSession);
       });
+      const memoryList = inMemoryVoiceSessions.get(patientId) || [];
+      for (const m of memoryList) {
+        if (!list.some((s) => s.id === m.id)) list.push(m);
+      }
       list.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
       callback(list);
     },
     (err) => {
-      console.warn(`[CareLoop Firestore] subscribeVoiceCheckInSessions error:`, err);
-      getVoiceCheckInSessions(patientId).then(callback);
+      console.warn(`[CareLoop Firestore] subscribeVoiceCheckInSessions fallback:`, err);
     }
   );
+
+  return () => {
+    set?.delete(callback);
+    unsubFirestore();
+  };
 }
 
 // ─── DPDP (Digital Personal Data Protection Act, 2023) Helpers ─────────────
@@ -2123,24 +2223,21 @@ export function subscribePatientConsent(
  */
 export async function saveConsentRecord(
   patientId: string,
-  consentInput: Partial<ConsentRecord> & {
-    language: string;
-    choices: ConsentChoices;
-  }
+  consentInput: Partial<ConsentRecord> & { choices: ConsentChoices }
 ): Promise<ConsentRecord> {
   const db = getDb();
   const id = `consent-${Date.now()}`;
   const timestamp = consentInput.timestamp || new Date().toISOString();
-  const version = consentInput.version || consentInput.noticeVersion || "1.0";
-  const status: "active" | "withdrawn" = consentInput.status || "active";
   const record: ConsentRecord = {
+    patientId,
+    status: consentInput.status || "active",
+    timestamp,
+    version: String(consentInput.version || consentInput.noticeVersion || "1.0"),
+    noticeVersion: consentInput.noticeVersion || "v1.0-2026-04",
+    language: consentInput.language || "Hindi",
+    ageVerified: consentInput.ageVerified ?? true,
     ...consentInput,
     id,
-    patientId,
-    timestamp,
-    version,
-    noticeVersion: version,
-    status,
   };
 
   const list = memoryConsents.get(patientId) || [];

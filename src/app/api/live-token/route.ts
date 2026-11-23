@@ -185,6 +185,20 @@ export async function POST(req: NextRequest) {
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
+      if (process.env.NEXT_PUBLIC_DEMO_MODE !== "false" || process.env.NODE_ENV === "test") {
+        const isHf = Boolean(patient.conditions?.some((c) => /heart failure|hf/i.test(c)));
+        return NextResponse.json({
+          token: "demo-live-token",
+          model: "models/gemini-3.8-live",
+          patient: {
+            id: patient.id,
+            name: patient.name,
+            preferredLanguage: patient.language || "Hindi",
+            isHeartFailure: isHf,
+          },
+          remainingSessionsThisHour: inMemLimit.remaining,
+        });
+      }
       return NextResponse.json(
         { error: "Gemini Live API key not configured on server." },
         { status: 500 }

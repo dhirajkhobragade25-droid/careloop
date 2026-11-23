@@ -265,6 +265,11 @@ export function LiveVoiceModal({
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 <span className="text-emerald-800 font-semibold">Check-in finished.</span>
               </>
+            ) : status === "error" ? (
+              <>
+                <AlertTriangle className="w-4 h-4 text-rose-600" />
+                <span className="text-rose-700 font-semibold">Microphone or Voice Issue</span>
+              </>
             ) : (
               <span className="text-slate-600">Voice Assistant Ready</span>
             )}
@@ -374,13 +379,23 @@ export function LiveVoiceModal({
 
           <div className="flex items-center gap-3 w-full sm:w-auto">
             <button
+              onClick={async () => {
+                await stopSession(false);
+                onClose();
+              }}
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md active:scale-95 transition-all cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              Save &amp; Send Check-in
+            </button>
+            <button
               onClick={() => {
                 stopSession(false);
                 onClose();
               }}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-base shadow-lg hover:shadow-rose-600/25 active:scale-95 transition-all"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md hover:shadow-rose-600/25 active:scale-95 transition-all cursor-pointer"
             >
-              <MicOff className="w-5 h-5" />
+              <MicOff className="w-4 h-4" />
               End check-in
             </button>
           </div>

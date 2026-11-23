@@ -96,14 +96,15 @@ export async function verifyCallerToken(
 
   // In test or demo mode, resolve known demo and mock tokens instantly without network roundtrip
   if (process.env.NEXT_PUBLIC_DEMO_MODE !== "false" || process.env.NODE_ENV === "test") {
-    if (token === "demo-doctor-token" || token === "mock-token-doctor") {
-      return { uid: "demo-doctor", role: "doctor", demo: true };
+    if (token === "demo-doctor-token" || token === "mock-token-doctor" || token.startsWith("custom-token-doctor-")) {
+      const docId = token.startsWith("custom-token-doctor-") ? token.replace("custom-token-doctor-", "") : "demo-doctor";
+      return { uid: docId, role: "doctor", demo: true };
     }
     if (token === "mock-token-doctor-nondemo") {
       return { uid: "doc-real", role: "doctor", demo: false };
     }
-    if (token.startsWith("demo-patient-") || token.startsWith("mock-token-patient-")) {
-      const pid = token.replace("demo-patient-", "").replace("mock-token-patient-", "");
+    if (token.startsWith("demo-patient-") || token.startsWith("mock-token-patient-") || token.startsWith("custom-token-patient-")) {
+      const pid = token.replace("demo-patient-", "").replace("mock-token-patient-", "").replace("custom-token-patient-", "");
       return { uid: pid, role: "patient", patientId: pid, demo: true };
     }
   }
