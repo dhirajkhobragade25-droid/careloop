@@ -473,6 +473,12 @@ export function subscribePatientDoses(
   callback: (doses: DoseRecord[]) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+    const list = seed ? [...seed.doses] : [];
+    callback(dateStr ? list.filter((d) => d.date === dateStr) : list);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "doses");
 
   return onSnapshot(
