@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Patient, ApprovalCard, ChatMessage, PatientNote } from "@/types/careloop";
+import { Patient, ApprovalCard, ChatMessage, PatientNote, Reading, DoseRecord, Medicine } from "@/types/careloop";
+import { authenticatedFetch } from "@/lib/api-client";
 import {
   subscribePatients,
   subscribeApprovals,
   subscribePatientMessages,
   subscribePatientNotes,
+  subscribeReadings,
+  subscribePatientDoses,
+  subscribePatientMedicines,
   resolveApproval,
   markPatientReviewed,
   markAllGreenReviewed,
@@ -15,6 +19,9 @@ import {
 } from "@/lib/data-store";
 import { FIXED_EMERGENCY_MESSAGES, formatCleanReason } from "@/lib/triage-rules";
 import { PatientProfileModal } from "./PatientProfileModal";
+import { WeeklyReviewsList } from "./WeeklyReviewsList";
+import { MorningSummaryModal, MorningSummaryData } from "./MorningSummaryModal";
+import { AboutModal } from "@/components/AboutModal";
 import {
   Stethoscope,
   AlertTriangle,
@@ -36,6 +43,8 @@ import {
   MessageCircle,
   RefreshCw,
   PhoneCall,
+  RotateCcw,
+  Info,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { signInWithGoogle, logOut } from "@/lib/firebase";
@@ -45,7 +54,7 @@ interface DoctorViewProps {
 }
 
 export function DoctorView({ onLogout }: DoctorViewProps) {
-  const [activeTab, setActiveTab] = useState<"triage" | "approvals" | "new_patient">("triage");
+  const [activeTab, setActiveTab] = useState<"triage" | "weekly_reviews" | "approvals" | "new_patient">("triage");
   const [patients, setPatients] = useState<Patient[]>([]);
   const [approvals, setApprovals] = useState<ApprovalCard[]>([]);
   const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
@@ -102,6 +111,11 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
   // Live notes across patients for real-time queue & triage
   const [patientNotes, setPatientNotes] = useState<Record<string, PatientNote[]>>({});
+
+  // Live readings, doses, medicines across patients for Weekly Reviews
+  const [patientReadings, setPatientReadings] = useState<Record<string, Reading[]>>({});
+  const [patientDoses, setPatientDoses] = useState<Record<string, DoseRecord[]>>({});
+  const [patientMedicines, setPatientMedicines] = useState<Record<string, Medicine[]>>({});
 
   // Opened profiles tracking to show/clear "New" message badge
   const [openedProfiles, setOpenedProfiles] = useState<Record<string, number>>({});
@@ -182,9 +196,30 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
       })
     );
 
+    const unsubsReadings = patients.map((p) =>
+      subscribeReadings(p.id, (reads) => {
+        setPatientReadings((prev) => ({ ...prev, [p.id]: reads }));
+      })
+    );
+
+    const unsubsDoses = patients.map((p) =>
+      subscribePatientDoses(p.id, "", (doses) => {
+        setPatientDoses((prev) => ({ ...prev, [p.id]: doses }));
+      })
+    );
+
+    const unsubsMeds = patients.map((p) =>
+      subscribePatientMedicines(p.id, (meds) => {
+        setPatientMedicines((prev) => ({ ...prev, [p.id]: meds }));
+      })
+    );
+
     return () => {
       unsubsMsgs.forEach((u) => u());
       unsubsNotes.forEach((u) => u());
+      unsubsReadings.forEach((u) => u());
+      unsubsDoses.forEach((u) => u());
+      unsubsMeds.forEach((u) => u());
     };
   }, [patients]);
 
@@ -210,10 +245,59 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
   const [isRerunningTriage, setIsRerunningTriage] = useState(false);
   const [isRunningAgent, setIsRunningAgent] = useState(false);
 
+  // Daily Round & Morning Summary state (Scheduled at 8 AM IST via Cloud Scheduler)
+  const [isRunningDailyRound, setIsRunningDailyRound] = useState(false);
+  const [morningSummary, setMorningSummary] = useState<MorningSummaryData | null>(null);
+  const [showDailyRoundModal, setShowDailyRoundModal] = useState(false);
+  const [isResettingDemo, setIsResettingDemo] = useState(false);
+  const [showAboutModal, setShowAboutModal] = useState(false);
+
+  const handleRunDailyRound = async () => {
+    setIsRunningDailyRound(true);
+    try {
+      const res = await authenticatedFetch("/api/daily-round", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) throw new Error("Daily round failed");
+      const data = await res.json();
+      setMorningSummary(data.morningSummary || data);
+      setShowDailyRoundModal(true);
+    } catch (err) {
+      console.error("Daily round failed:", err);
+      alert("Daily round error. Please check server logs.");
+    } finally {
+      setIsRunningDailyRound(false);
+    }
+  };
+
+  const handleResetDemo = async () => {
+    if (!window.confirm("Reset all patients, vitals, doses, notes, and tests back to initial demo seed state?")) {
+      return;
+    }
+    setIsResettingDemo(true);
+    try {
+      const res = await authenticatedFetch("/api/demo/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      if (!res.ok) throw new Error("Reset failed");
+      alert("Demo data has been successfully restored to initial seed state!");
+      window.location.reload();
+    } catch (err) {
+      console.error("Demo reset failed:", err);
+      alert("Failed to reset demo data.");
+    } finally {
+      setIsResettingDemo(false);
+    }
+  };
+
   const handleRunAgent = async () => {
     setIsRunningAgent(true);
     try {
-      const res = await fetch("/api/agent/run", {
+      const res = await authenticatedFetch("/api/agent/run", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
@@ -229,7 +313,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
   const handleRerunTriage = async () => {
     setIsRerunningTriage(true);
     try {
-      const res = await fetch("/api/triage", {
+      const res = await authenticatedFetch("/api/triage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),
@@ -259,7 +343,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
     let translatedReply = replyText;
     if (targetLang && targetLang !== "English") {
       try {
-        const res = await fetch("/api/translate/doctor-reply", {
+        const res = await authenticatedFetch("/api/translate/doctor-reply", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text: replyText, targetLanguage: targetLang }),
@@ -296,7 +380,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
     if (!newPatientForm.prescriptionText.trim()) return;
     setIsParsing(true);
     try {
-      const res = await fetch("/api/prescription/parse", {
+      const res = await authenticatedFetch("/api/prescription/parse", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prescriptionText: newPatientForm.prescriptionText }),
@@ -418,6 +502,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
       englishText: string;
       originalText?: string;
       originalLanguage?: string;
+      translationPending?: boolean;
+      translationError?: boolean;
     }> = [];
 
     for (const m of msgs) {
@@ -427,6 +513,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
         englishText: m.englishText || m.text,
         originalText: m.originalText || m.text,
         originalLanguage: m.originalLanguage,
+        translationPending: Boolean(m.translationPending),
+        translationError: Boolean(m.translationError),
       });
     }
 
@@ -437,6 +525,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
         englishText: n.englishText || n.text,
         originalText: n.originalText || n.text,
         originalLanguage: n.originalLanguage,
+        translationPending: Boolean((n as any).translationPending),
+        translationError: Boolean(n.translationError),
       });
     }
 
@@ -503,11 +593,50 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
         </div>
 
         {/* Doctor Identity & Controls */}
-        <div className="flex items-center gap-2.5">
-          <div className="text-right hidden sm:block">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* RUN DAILY ROUND (8 AM IST Cloud Scheduler) */}
+          <button
+            type="button"
+            onClick={handleRunDailyRound}
+            disabled={isRunningDailyRound}
+            className="px-3.5 py-1.5 rounded-xl bg-[#0B7A68] hover:bg-[#086153] text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition disabled:opacity-50"
+            title="Execute rules & agent across all patients (Cloud Scheduler 8:00 AM IST)"
+          >
+            <Sparkles className={`w-3.5 h-3.5 text-amber-300 ${isRunningDailyRound ? "animate-spin" : ""}`} />
+            <span>{isRunningDailyRound ? "Running Round..." : "Run Daily Round"}</span>
+            <span className="hidden sm:inline text-[10px] bg-white/20 px-1 py-0.2 rounded font-mono">
+              8 AM IST
+            </span>
+          </button>
+
+          {/* RESET DEMO DATA */}
+          <button
+            type="button"
+            onClick={handleResetDemo}
+            disabled={isResettingDemo}
+            className="px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold flex items-center gap-1 cursor-pointer shadow-2xs transition disabled:opacity-50"
+            title="Restore seed data for live demo"
+          >
+            <RotateCcw className={`w-3.5 h-3.5 text-amber-600 ${isResettingDemo ? "animate-spin" : ""}`} />
+            <span>{isResettingDemo ? "Resetting..." : "Reset Demo"}</span>
+          </button>
+
+          {/* ABOUT CARELOOP */}
+          <button
+            type="button"
+            onClick={() => setShowAboutModal(true)}
+            className="px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold flex items-center gap-1 cursor-pointer shadow-2xs transition"
+            title="CareLoop Safety Architecture & Fictional Data Policy"
+          >
+            <Info className="w-3.5 h-3.5 text-[#0B7A68]" />
+            <span>About</span>
+          </button>
+
+          <div className="text-right hidden md:block ml-1">
             <div className="text-sm font-semibold text-[#2A2119]">{doctorUser?.name}</div>
             <div className="text-xs text-stone-500">Treating Physician</div>
           </div>
+
           <button
             onClick={handleGoogleSignIn}
             className="px-3 py-1.5 rounded-xl border border-[#E3DACD] bg-white text-xs font-semibold text-[#2A2119] hover:bg-stone-50 flex items-center gap-1 shadow-2xs cursor-pointer"
@@ -583,6 +712,18 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
           </button>
 
           <button
+            onClick={() => setActiveTab("weekly_reviews")}
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer ${
+              activeTab === "weekly_reviews"
+                ? "bg-[#0B7A68] text-white shadow-xs"
+                : "text-stone-700 hover:text-[#2A2119]"
+            }`}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>Weekly Reviews</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab("approvals")}
             className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer ${
               activeTab === "approvals"
@@ -613,7 +754,16 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
         </div>
 
         {activeTab === "triage" && (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={handleRunDailyRound}
+              disabled={isRunningDailyRound}
+              className="px-3.5 py-2 rounded-xl bg-[#0B7A68] hover:bg-[#086153] text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+              title="Runs plain code rules & agent loop across all patients (8:00 AM IST Cloud Scheduler)"
+            >
+              <Sparkles className={`w-3.5 h-3.5 text-amber-300 ${isRunningDailyRound ? "animate-spin" : ""}`} />
+              <span>{isRunningDailyRound ? "Running..." : "Run Daily Round (8 AM)"}</span>
+            </button>
             <button
               onClick={handleRunAgent}
               disabled={isRunningAgent}
@@ -739,11 +889,16 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                       Patient said ({latestStatement.timeStr}):{" "}
                                     </span>
                                     <span className="font-bold text-[#2A2119]">
-                                      &ldquo;{latestStatement.englishText}&rdquo;
+                                      &ldquo;
+                                      {latestStatement.translationPending
+                                        ? "Translating…"
+                                        : latestStatement.translationError && (!latestStatement.englishText || latestStatement.englishText === latestStatement.originalText)
+                                        ? "Untranslated message, doctor to review"
+                                        : latestStatement.englishText}
+                                      &rdquo;
                                     </span>
                                   </div>
-                                  {(latestStatement.originalText &&
-                                    latestStatement.originalText !== latestStatement.englishText) && (
+                                  {latestStatement.originalText && (
                                     <button
                                       type="button"
                                       onClick={(e) => {
@@ -757,8 +912,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                   )}
                                 </div>
                                 {showOriginalQueueRows[p.id] &&
-                                  latestStatement.originalText &&
-                                  latestStatement.originalText !== latestStatement.englishText && (
+                                  latestStatement.originalText && (
                                     <div className="mt-1.5 p-2 bg-stone-50 rounded-lg border border-stone-200 text-xs italic text-stone-700 font-serif">
                                       <span className="font-sans font-semibold text-stone-500 not-italic mr-1.5 text-[10px]">
                                         Original ({latestStatement.originalLanguage || p.language}):
@@ -800,7 +954,10 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                               </>
                             ) : (
                               <div className="text-stone-600 font-medium">
-                                {p.triageReason || "Routine chronic care follow-up"}
+                                {(p.triageReason || "Routine chronic care follow-up")
+                                  .replace(/\s*\([A-Z0-9_-]+\)/g, "")
+                                  .replace(/\b(?:RED|AMBER)-[A-Z0-9_-]+\b:?\s*/g, "")
+                                  .trim()}
                               </div>
                             )}
                           </div>
@@ -869,6 +1026,18 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                 })}
               </div>
             </div>
+          )}
+
+          {/* TAB: WEEKLY REVIEWS */}
+          {activeTab === "weekly_reviews" && (
+            <WeeklyReviewsList
+              patients={patients}
+              patientReadings={patientReadings}
+              patientDoses={patientDoses}
+              patientNotes={patientNotes}
+              patientMedicines={patientMedicines}
+              onSelectPatientReview={(p) => setSelectedPatient(p)}
+            />
           )}
 
           {/* TAB 2: DOCTOR APPROVALS */}
@@ -948,10 +1117,16 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                             </div>
 
                             <blockquote className="text-sm font-bold text-[#2A2119] leading-relaxed">
-                              &ldquo;{card.englishText || card.patientWords}&rdquo;
+                              &ldquo;
+                              {card.translationPending
+                                ? "Translating…"
+                                : card.translationError && (!card.englishText || card.englishText === card.patientWordsOriginal)
+                                ? "Untranslated message, doctor to review"
+                                : card.englishText || card.patientWords}
+                              &rdquo;
                             </blockquote>
 
-                            {(card.patientWordsOriginal || (card.originalLanguage && card.originalLanguage !== "English")) && (
+                            {(card.patientWordsOriginal || card.patientWords) && (
                               <div className="pt-0.5">
                                 <button
                                   type="button"
@@ -1525,6 +1700,29 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
         <PatientProfileModal
           patient={selectedPatient}
           onClose={() => setSelectedPatient(null)}
+        />
+      )}
+
+      {/* Morning Summary Modal from Daily Round */}
+      {showDailyRoundModal && morningSummary && (
+        <MorningSummaryModal
+          summary={morningSummary}
+          onClose={() => setShowDailyRoundModal(false)}
+          onSelectPatient={(patientId) => {
+            const p = patients.find((pt) => pt.id === patientId);
+            if (p) {
+              handleOpenPatientProfile(p);
+            }
+          }}
+        />
+      )}
+
+      {/* About CareLoop Modal */}
+      {showAboutModal && (
+        <AboutModal
+          isOpen={showAboutModal}
+          onClose={() => setShowAboutModal(false)}
+          onResetDemo={handleResetDemo}
         />
       )}
     </div>

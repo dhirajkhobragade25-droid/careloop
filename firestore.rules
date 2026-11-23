@@ -2,92 +2,249 @@ rules_version = '2';
 
 /**
  * =========================================================================
- * CARELOOP CLOUD FIRESTORE SECURITY RULES
+ * CARELOOP CLOUD FIRESTORE SECURITY RULES (PRODUCTION HARDENED)
  * =========================================================================
  * 
- * IMPORTANT PRODUCTION NOTICE:
- * In this demo environment, test mode / relaxed access was used for prototyping.
- * Before deploying to clinical production, deploy these strict rules to protect
- * patient privacy and enforce doctor-patient boundaries.
- * 
- * ROLE ACCESS MATRIX:
- * 
- * 1. DOCTORS (Authenticated via Firebase Auth, request.auth != null):
- *    - /patients/{patientId}: READ & WRITE all patient records.
- *    - /patients/{patientId}/medicines/{medId}: READ & WRITE (only doctors prescribe).
- *    - /patients/{patientId}/medChanges/{id}: READ & WRITE (audit trail of prescription edits).
- *    - /patients/{patientId}/doses/{doseId}: READ (to view compliance).
- *    - /patients/{patientId}/readings/{id}: READ & WRITE.
- *    - /patients/{patientId}/notes/{id}: READ & WRITE (to record doctorReply).
- *    - /patients/{patientId}/messages/{id}: READ.
- *    - /patients/{patientId}/agentLog/{id}: READ (clinical trace of AI agent loop).
- *    - /approvals/{approvalId}: READ & WRITE (approving, rejecting, and replying to cards).
- * 
- * 2. PATIENTS (Access verified via Join Code / custom patient token):
- *    - /patients/{patientId}: READ own document ONLY (never other patients).
- *    - /patients/{patientId}/medicines/{medId}: READ ONLY (patient cannot add/edit meds).
- *    - /patients/{patientId}/doses/{doseId}: READ & UPDATE 'taken' / 'status' for own doses today.
- *    - /patients/{patientId}/notes/{id}: CREATE own notes, READ own notes & doctor replies.
- *    - /patients/{patientId}/messages/{id}: CREATE & READ own chat messages.
- *    - /patients/{patientId}/readings/{id}: CREATE & READ own readings.
- *    - /approvals/{approvalId}: NO ACCESS (approvals are strictly doctor-facing).
- *    - /patients/{patientId}/agentLog/{id}: NO ACCESS (internal reasoning is doctor-facing only).
+ * CORE PRINCIPLE: DEFAULT DENY WITH STRICT CLAIMS & ISOLATION BOUNDARIES
+ * 1. Nobody can read or write patient data without signing in.
+ * 2. Role checks rely exclusively on token custom claims (no hardcoded UIDs).
+ * 3. isDoctor() is strictly request.auth.token.role == 'doctor'.
+ *    token.demo == true never escalates to doctor; demo patients stay patients.
+ * 4. isDemo() keeps demo users strictly inside documents with demo == true.
+ *    Demo users cannot touch non-demo data; non-demo users never see demo data.
+ * 5. A doctor can access a patient ONLY if resource.data.doctorId == request.auth.uid.
+ * 6. Patients see only their own data and can only create messages, readings,
+ *    doses and notes with field validation. Patients can never write triage,
+ *    medicines, medChanges, or approvals, and can never update or delete.
  */
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper: is authenticated doctor
-    function isDoctor() {
+    // -------------------------------------------------------------------------
+    // AUTHENTICATION & ROLE HELPERS (CLAIMS ONLY, NO HARDCODED UIDS)
+    // -------------------------------------------------------------------------
+    function isAuthenticated() {
       return request.auth != null;
     }
 
-    // Top-level Patients Collection
+    // Strict role check: custom claim role == 'doctor' ONLY
+    function isDoctor() {
+      return isAuthenticated() &&
+             ('role' in request.auth.token) &&
+             request.auth.token.role == 'doctor';
+    }
+
+    // Strict role check: custom claim role == 'patient' owning this patientId
+    function isPatient(patientId) {
+      return isAuthenticated() &&
+             ('role' in request.auth.token) &&
+             request.auth.token.role == 'patient' &&
+             ((('patientId' in request.auth.token) && request.auth.token.patientId == patientId) || request.auth.uid == patientId);
+    }
+
+    // Demo token check: claim demo == true
+    function isDemo() {
+      return isAuthenticated() &&
+             ('demo' in request.auth.token) &&
+             request.auth.token.demo == true;
+    }
+
+    // Strict Demo Data Isolation Boundary:
+    // If user is demo: document demo field MUST be true.
+    // If user is non-demo: document demo field MUST NOT be true.
+    function matchesDemo(data) {
+      return isDemo()
+        ? (('demo' in data) && data.demo == true)
+        : (!('demo' in data) || data.demo != true);
+    }
+
+    // Check doctor ownership and demo boundary for a patient's subcollections
+    function isPatientDoctor(patientId) {
+      return isDoctor() &&
+             exists(/databases/$(database)/documents/patients/$(patientId)) &&
+             (('doctorId' in get(/databases/$(database)/documents/patients/$(patientId)).data) &&
+              get(/databases/$(database)/documents/patients/$(patientId)).data.doctorId == request.auth.uid) &&
+             matchesDemo(get(/databases/$(database)/documents/patients/$(patientId)).data);
+    }
+
+    // Check parent patient doc demo boundary for patient subcollection access
+    function patientMatchesDemo(patientId) {
+      return exists(/databases/$(database)/documents/patients/$(patientId)) &&
+             matchesDemo(get(/databases/$(database)/documents/patients/$(patientId)).data);
+    }
+
+    // -------------------------------------------------------------------------
+    // 1. PATIENTS ROOT COLLECTION
+    // -------------------------------------------------------------------------
     match /patients/{patientId} {
-      // Doctor can read and write all patients in their clinic
-      allow read, write: if isDoctor();
+      // READ:
+      // - Patient: reads own doc only, within their demo boundary
+      // - Doctor: reads only assigned patients (doctorId == request.auth.uid), within demo boundary
+      allow read: if (isPatient(patientId) && matchesDemo(resource.data)) ||
+                     (isDoctor() && ('doctorId' in resource.data) && resource.data.doctorId == request.auth.uid && matchesDemo(resource.data));
 
-      // Subcollection: medicines (read-only for patient, write for doctor)
-      match /medicines/{medicineId} {
-        allow read: if true; // In production: if isDoctor() || request.auth.uid == patientId
-        allow write: if isDoctor();
-      }
+      // CREATE:
+      // - Doctor only, sets doctorId == request.auth.uid, within demo boundary
+      allow create: if isDoctor() &&
+                       ('doctorId' in request.resource.data) &&
+                       request.resource.data.doctorId == request.auth.uid &&
+                       matchesDemo(request.resource.data);
 
-      // Subcollection: doses (patient can update taken status)
-      match /doses/{doseId} {
-        allow read, write: if true; // In production: patient or doctor
-      }
+      // UPDATE & DELETE:
+      // - Doctor only, assigned doctor (doctorId == request.auth.uid), within demo boundary
+      allow update: if isDoctor() &&
+                       ('doctorId' in resource.data) &&
+                       resource.data.doctorId == request.auth.uid &&
+                       matchesDemo(resource.data) &&
+                       matchesDemo(request.resource.data) &&
+                       ('doctorId' in request.resource.data) &&
+                       request.resource.data.doctorId == request.auth.uid;
 
-      // Subcollection: readings (patient and doctor can read and add)
-      match /readings/{readingId} {
-        allow read, write: if true;
-      }
+      allow delete: if isDoctor() &&
+                       ('doctorId' in resource.data) &&
+                       resource.data.doctorId == request.auth.uid &&
+                       matchesDemo(resource.data);
 
-      // Subcollection: notes (patient creates notes, doctor writes replies)
-      match /notes/{noteId} {
-        allow read, write: if true;
-      }
-
-      // Subcollection: messages (chat history)
+      // -----------------------------------------------------------------------
+      // SUBCOLLECTION: messages (Patient & Doctor Chat)
+      // Patient create-only with strict validation; Doctor full management
+      // -----------------------------------------------------------------------
       match /messages/{messageId} {
-        allow read, write: if true;
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+
+        allow create: if isPatientDoctor(patientId) || (
+          isPatient(patientId) &&
+          patientMatchesDemo(patientId) &&
+          request.resource.data.sender == 'patient' &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 4000 &&
+          request.resource.data.timestamp is string
+        );
+
+        allow update, delete: if isPatientDoctor(patientId);
       }
 
-      // Subcollection: agentLog (doctor only)
-      match /agentLog/{logId} {
-        allow read, write: if isDoctor();
+      // -----------------------------------------------------------------------
+      // SUBCOLLECTION: readings (Vitals: Blood Pressure, Sugar, Weight)
+      // Patient create-only with field validation; Doctor full management
+      // -----------------------------------------------------------------------
+      match /readings/{readingId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+
+        allow create: if isPatientDoctor(patientId) || (
+          isPatient(patientId) &&
+          patientMatchesDemo(patientId) &&
+          request.resource.data.date is string &&
+          request.resource.data.timestamp is string &&
+          (!('bp_systolic' in request.resource.data) || request.resource.data.bp_systolic == null || request.resource.data.bp_systolic is number) &&
+          (!('bp_diastolic' in request.resource.data) || request.resource.data.bp_diastolic == null || request.resource.data.bp_diastolic is number) &&
+          (!('sugar_fasting' in request.resource.data) || request.resource.data.sugar_fasting == null || request.resource.data.sugar_fasting is number) &&
+          (!('sugar_after_meal' in request.resource.data) || request.resource.data.sugar_after_meal == null || request.resource.data.sugar_after_meal is number)
+        );
+
+        allow update, delete: if isPatientDoctor(patientId);
       }
 
-      // Subcollection: medChanges (doctor only)
+      // -----------------------------------------------------------------------
+      // SUBCOLLECTION: doses (Medication Adherence Ticks)
+      // Patient create-only; Patient can never update or delete doses
+      // -----------------------------------------------------------------------
+      match /doses/{doseId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+
+        allow create: if isPatientDoctor(patientId) || (
+          isPatient(patientId) &&
+          patientMatchesDemo(patientId) &&
+          request.resource.data.date is string &&
+          request.resource.data.medicineId is string &&
+          request.resource.data.taken is bool
+        );
+
+        allow update, delete: if isPatientDoctor(patientId);
+      }
+
+      // -----------------------------------------------------------------------
+      // SUBCOLLECTION: notes (Patient Check-in Notes)
+      // Patient create-only with field validation; Doctor full management
+      // -----------------------------------------------------------------------
+      match /notes/{noteId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+
+        allow create: if isPatientDoctor(patientId) || (
+          isPatient(patientId) &&
+          patientMatchesDemo(patientId) &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 4000 &&
+          request.resource.data.timestamp is string
+        );
+
+        allow update, delete: if isPatientDoctor(patientId);
+      }
+
+      // -----------------------------------------------------------------------
+      // SUBCOLLECTION: medicines (Prescription List)
+      // Patient READ-ONLY. ONLY Doctor can create, update, or remove medicines.
+      // -----------------------------------------------------------------------
+      match /medicines/{medicineId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+        allow write: if isPatientDoctor(patientId);
+      }
+
+      // -----------------------------------------------------------------------
+      // SUBCOLLECTIONS: Doctor-Only Clinical Audit Trails
+      // MedChanges, AgentLog, Test Suggestions, Reports, Voice, Tests, History
+      // Patients have ZERO write access to these clinical collections.
+      // -----------------------------------------------------------------------
       match /medChanges/{changeId} {
-        allow read: if true;
-        allow write: if isDoctor();
+        allow read, write: if isPatientDoctor(patientId);
+      }
+
+      match /agentLog/{logId} {
+        allow read, write: if isPatientDoctor(patientId);
+      }
+
+      match /reports/{reportId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+        allow write: if isPatientDoctor(patientId);
+      }
+
+      match /voice_sessions/{sessionId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+        allow write: if isPatientDoctor(patientId);
+      }
+
+      match /voice_checkins/{sessionId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+        allow write: if isPatientDoctor(patientId);
+      }
+
+      match /tests/{testId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+        allow write: if isPatientDoctor(patientId);
+      }
+
+      match /medical_history/{historyId} {
+        allow read: if (isPatient(patientId) && patientMatchesDemo(patientId)) || isPatientDoctor(patientId);
+        allow write: if isPatientDoctor(patientId);
       }
     }
 
-    // Top-level Doctor Approvals Queue
+    // -------------------------------------------------------------------------
+    // 2. APPROVALS ROOT COLLECTION (DOCTOR FACING ONLY)
+    // Patients have ZERO read or write access. Doctor isolated by demo boundary.
+    // -------------------------------------------------------------------------
     match /approvals/{approvalId} {
-      allow read, write: if true; // In production: if isDoctor()
+      allow read: if isDoctor() && matchesDemo(resource.data);
+      allow create: if isDoctor() && matchesDemo(request.resource.data);
+      allow update, delete: if isDoctor() && matchesDemo(resource.data);
     }
+
+    // -------------------------------------------------------------------------
+    // 3. DEFAULT DENY
+    // Any document or path not explicitly granted above is denied.
+    // -------------------------------------------------------------------------
   }
 }

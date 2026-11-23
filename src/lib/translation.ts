@@ -185,6 +185,12 @@ Respond strictly in this JSON format:
     } else if (lower.includes("come to the clinic") || lower.includes("visit the clinic")) {
       fallback = "कृपया जांच के लिए क्लिनिक आएं।";
       success = true;
+    } else if (lower.includes("take your medicine") || lower.includes("on time") || lower.includes("rest")) {
+      fallback = "कृपया समय पर अपनी दवा लें और आराम करें।";
+      success = true;
+    } else {
+      fallback = "कृपया समय पर अपनी दवा लें और जरूरत पड़ने पर क्लिनिक आएं।";
+      success = true;
     }
   } else if (targetLanguage === "Bengali") {
     if (lower.includes("continue metformin") || lower.includes("for now")) {

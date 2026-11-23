@@ -164,7 +164,7 @@ export function triagePatient(data: TriageInput): TriageResult {
     if (sys >= 180 || dia >= 120) {
       const hasSymptoms =
         textItems.some((t) => checkRedFlagText(t).isRed) ||
-        /headache|sar dard|sir dard|chest|seene|breath|saans|vision|weakness|kamzori/i.test(allText);
+        /headache|sar dard|sir dard|chest|seene|breath|saans|vision|weakness|kamzori|सिर|सर|दर्द|মাথা|ব্যথা/i.test(allText);
 
       const repeatHigh = r7.filter(
         (r) => (r.bp_systolic && r.bp_systolic >= 180) || (r.bp_diastolic && r.bp_diastolic >= 120)
@@ -381,6 +381,22 @@ export function triagePatient(data: TriageInput): TriageResult {
     }
   }
 
+  // AMBER-SUGAR-HIGH-MARKED: single sugar ≥ 250 mg/dL significantly above target
+  if (colour !== "RED") {
+    for (const r of data.readings) {
+      const val = r.sugar_fasting ?? r.sugar_after_meal;
+      if (val != null && val >= 250) {
+        colour = "AMBER";
+        reasons.push({
+          ruleId: "AMBER-SUGAR-HIGH-MARKED",
+          text: `Blood sugar ${val} mg/dL (≥ 250 mg/dL) significantly above target band.`,
+          source: "ADA Standards of Care 2026",
+        });
+        break;
+      }
+    }
+  }
+
   // AMBER-SUGAR-LOW-ASYMPTOMATIC: sugar 54–69 without symptoms
   if (colour !== "RED") {
     for (const r of data.readings) {
@@ -544,15 +560,40 @@ export function triagePatient(data: TriageInput): TriageResult {
       const commRaw = `${comm.eng || ""} ${comm.orig || ""} ${comm.text || ""}`;
       const check = checkRedFlagText(commRaw, isHF, isDiabetic);
       const hasSymKeywords =
-        /pain|dard|byatha|dukhtay|headache|fever|cough|vomit|dizzy|chakkar|swelling|rash|nausea|symptom/i.test(
+        /pain|dard|byatha|dukhtay|headache|fever|cough|vomit|dizzy|chakkar|swelling|rash|nausea|symptom|दर्द|चक्कर|सूजन|उल्टी|बुखार|ব্যথা|ঘুরছে|বমি/i.test(
           commRaw
         );
       if (check.isRed || check.isAmber || hasSymKeywords) {
         colour = "AMBER";
-        const engText = comm.eng || comm.orig || comm.text;
+        const engText = (comm.eng && comm.eng !== "Translating…") ? comm.eng : comm.orig || comm.text;
         reasons.unshift({
           ruleId: "AMBER-NEW-SYMPTOM",
           text: `New symptom reported: ${engText}`,
+          source: "CareLoop safety rule",
+        });
+        break;
+      }
+    }
+  }
+
+  // ════════════════════════════════════════════════════════════════════════
+  //  SAFETY RULE: AN UNTRANSLATED NON-ENGLISH MESSAGE MUST NEVER LEAVE
+  //  THE PATIENT GREEN. MINIMUM AMBER WITH "Untranslated message, doctor to review"
+  // ════════════════════════════════════════════════════════════════════════
+  if (colour === "GREEN") {
+    for (const comm of allPatientComms) {
+      const raw = `${comm.orig || ""} ${comm.text || ""}`;
+      const isUntranslated =
+        (comm as any).translationPending ||
+        (comm as any).translationError ||
+        comm.eng === "Translating…" ||
+        (/[\u0900-\u09FF\u0980-\u09FF]/.test(raw) && (!comm.eng || comm.eng === comm.orig || comm.eng === comm.text));
+
+      if (isUntranslated) {
+        colour = "AMBER";
+        reasons.unshift({
+          ruleId: "AMBER-UNTRANSLATED",
+          text: "Untranslated message, doctor to review",
           source: "CareLoop safety rule",
         });
         break;

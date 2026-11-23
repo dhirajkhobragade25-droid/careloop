@@ -10,7 +10,10 @@ import {
   ChatMessage,
   MedicalHistoryEntry,
   HistoryEntryType,
+  ScheduledCheck,
+  LabTest,
 } from "@/types/careloop";
+import { authenticatedFetch } from "@/lib/api-client";
 import {
   getPatientById,
   subscribePatientMessages,
@@ -19,7 +22,9 @@ import {
   subscribeReadings,
   subscribePatientMedicines,
   subscribeMedicalHistory,
+  subscribeScheduledChecks,
   subscribePatient,
+  subscribeLabTests,
   addChatMessage,
   addPatientNote,
   addReading,
@@ -28,6 +33,9 @@ import {
   updateChatMessageTranslation,
   updatePatientNoteTranslation,
 } from "@/lib/data-store";
+import { AdherenceCard } from "./AdherenceCard";
+import { FamilyVisitSheet, LatestDoctorMessage, NextCheckInInfo } from "./FamilyVisitSheet";
+import { WeeklySummarySheet } from "./WeeklySummarySheet";
 import {
   checkRedFlagText,
   FIXED_EMERGENCY_MESSAGES,
@@ -36,6 +44,8 @@ import {
   FIXED_STABLE_MESSAGES,
   langKey,
 } from "@/lib/triage-rules";
+import { translateOfflineFallback } from "@/lib/translation-offline";
+import { compressImageClient, ensureUnder200Kb } from "@/lib/image-compression";
 import {
   Pill,
   Check,
@@ -54,7 +64,13 @@ import {
   Plus,
   Upload,
   PhoneCall,
+  Calendar,
+  RefreshCw,
+  Paperclip,
+  Image as ImageIcon,
+  Mic,
 } from "lucide-react";
+import { LiveVoiceModal } from "./LiveVoiceModal";
 
 interface PatientViewProps {
   patientId: string;
@@ -65,14 +81,22 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [medicines, setMedicines] = useState<Medicine[]>([]);
   const [doses, setDoses] = useState<DoseRecord[]>([]);
+  const [allDoses, setAllDoses] = useState<DoseRecord[]>([]);
+  const [scheduledChecks, setScheduledChecks] = useState<ScheduledCheck[]>([]);
   const [readings, setReadings] = useState<Reading[]>([]);
   const [notes, setNotes] = useState<PatientNote[]>([]);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [medicalHistory, setMedicalHistory] = useState<MedicalHistoryEntry[]>([]);
+  const [labTests, setLabTests] = useState<LabTest[]>([]);
+  const [summaryMode, setSummaryMode] = useState<"weekly" | "family">("weekly");
+  const [isGeneratingWeeklySummary, setIsGeneratingWeeklySummary] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Tabs: "today" | "chat" | "readings" | "history" | "summary"
   const [activeTab, setActiveTab] = useState<"today" | "chat" | "readings" | "history" | "summary">("today");
+
+  // Gemini Live Voice Check-in state
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
 
   // Today's Note to doctor input
   const [noteText, setNoteText] = useState("");
@@ -88,6 +112,39 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   // Chat tab state
   const [chatInput, setChatInput] = useState("");
   const [isChatSending, setIsChatSending] = useState(false);
+
+  // Medical Report & Prescription Chat Upload state
+  const [uploadPreview, setUploadPreview] = useState<string | null>(null);
+  const [uploadFileName, setUploadFileName] = useState<string | null>(null);
+  const [uploadMimeType, setUploadMimeType] = useState<string | null>(null);
+  const [isProcessingUpload, setIsProcessingUpload] = useState(false);
+  const [uploadSuccessFeedback, setUploadSuccessFeedback] = useState<string | null>(null);
+
+  const handleReportFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.type.startsWith("image/")) {
+      try {
+        const { dataUrl } = await compressImageClient(file);
+        setUploadPreview(dataUrl);
+        setUploadFileName(file.name);
+        setUploadMimeType("image/jpeg");
+      } catch (err) {
+        console.error("Image compression error:", err);
+      }
+    } else {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = reader.result as string;
+        const { safeDataUrl } = ensureUnder200Kb(raw, file.type || "application/pdf");
+        setUploadPreview(safeDataUrl);
+        setUploadFileName(file.name);
+        setUploadMimeType(file.type || "application/pdf");
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   // Medical History form state
   const [showAddHistoryForm, setShowAddHistoryForm] = useState(false);
@@ -120,10 +177,15 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         }),
         subscribePatientMessages(patientId, (msgs) => setChatMessages(msgs)),
         subscribePatientNotes(patientId, (nList) => setNotes(nList)),
-        subscribePatientDoses(patientId, todayStr, (dList) => setDoses(dList)),
+        subscribePatientDoses(patientId, "", (dList) => {
+          setAllDoses(dList);
+          setDoses(dList.filter((d) => d.date === todayStr));
+        }),
         subscribeReadings(patientId, (rList) => setReadings(rList)),
         subscribePatientMedicines(patientId, (mList) => setMedicines(mList)),
         subscribeMedicalHistory(patientId, (hList) => setMedicalHistory(hList)),
+        subscribeScheduledChecks(patientId, (checks) => setScheduledChecks(checks)),
+        subscribeLabTests(patientId, (tList) => setLabTests(tList)),
       ];
 
       setLoading(false);
@@ -147,11 +209,9 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   };
 
   // Submit Patient Note to Doctor ("Anything to tell your doctor?")
-  const handleSendNoteToDoctor = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!noteText.trim() || !patient || isSendingNote) return;
+  const submitNote = async (userText: string) => {
+    if (!userText.trim() || !patient || isSendingNote) return;
 
-    const userText = noteText.trim();
     const isHF = (patient.conditions || []).some((c) => /heart failure|hfref|hfpef/i.test(c));
     const redCheck = checkRedFlagText(userText, isHF);
     const isMedProblem =
@@ -160,21 +220,26 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       userText.toLowerCase().includes("not working") ||
       userText.toLowerCase().includes("kaaj korchhe na") ||
       userText.toLowerCase().includes("chhakkar") ||
-      userText.toLowerCase().includes("side effect");
+      userText.toLowerCase().includes("side effect") ||
+      userText.toLowerCase().includes("double") ||
+      userText.toLowerCase().includes("डबल");
 
     setIsSendingNote(true);
     setNoteStatusFeedback(null);
 
     try {
       // 1. SAVE TO FIRESTORE & RUN CODE TRIAGE IMMEDIATELY (< 1 second)
+      const offline = translateOfflineFallback(userText, patient.lastLanguage || patient.language);
       const savedNotePromise = addPatientNote(
         patient.id,
         userText,
         { medicine_not_working: isMedProblem },
         {
           originalText: userText,
-          originalLanguage: patient.lastLanguage || patient.language,
-          englishText: userText,
+          originalLanguage: offline.detectedLanguage || patient.lastLanguage || patient.language,
+          englishText: offline.englishText || userText,
+          translationPending: offline.translationPending,
+          translationError: offline.translationError,
         }
       );
 
@@ -196,7 +261,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       (async () => {
         try {
           const savedNote = await savedNotePromise;
-          const res = await fetch("/api/note", {
+          const res = await authenticatedFetch("/api/note", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -226,6 +291,11 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       console.error("Failed to send note to doctor:", err);
       setIsSendingNote(false);
     }
+  };
+
+  const handleSendNoteToDoctor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitNote(noteText);
   };
 
   // Submit Patient Medical History Entry
@@ -258,23 +328,21 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
     }
   };
 
-  // Send message in Chat tab
-  const handleSendChat = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!chatInput.trim() || !patient || isChatSending) return;
-
-    const userText = chatInput.trim();
-    setChatInput("");
-    setIsChatSending(false);
+  const submitChatMessage = async (userText: string) => {
+    if (!userText.trim() || !patient || isChatSending) return;
 
     try {
       // 1. SAVE TO FIRESTORE & RUN CODE TRIAGE IMMEDIATELY (Zero network waiting, under 1 second)
+      const offline = translateOfflineFallback(userText, patient.lastLanguage || patient.language);
       const savedMsg = await addChatMessage(patient.id, {
         sender: "patient",
         text: userText,
         originalText: userText,
-        originalLanguage: patient.lastLanguage || patient.language,
-        englishText: userText,
+        originalLanguage: offline.detectedLanguage || patient.lastLanguage || patient.language,
+        detectedLanguage: offline.detectedLanguage || patient.lastLanguage || patient.language,
+        englishText: offline.englishText || userText,
+        translationPending: offline.translationPending,
+        translationError: offline.translationError,
         timestamp: new Date().toISOString(),
         language: patient.language,
       });
@@ -283,7 +351,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       (async () => {
         try {
           const isHF = (patient.conditions || []).some((c) => /heart failure|hfref|hfpef/i.test(c));
-          const res = await fetch("/api/chat", {
+          const res = await authenticatedFetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -345,6 +413,65 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
     }
   };
 
+  // Send message in Chat tab
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if ((!chatInput.trim() && !uploadPreview) || !patient || isChatSending) return;
+
+    const userText = chatInput.trim();
+    const attachedPreview = uploadPreview;
+    const attachedFileName = uploadFileName;
+    const attachedMime = uploadMimeType;
+
+    setChatInput("");
+    setUploadPreview(null);
+    setUploadFileName(null);
+    setUploadMimeType(null);
+    setIsChatSending(false);
+
+    if (attachedPreview) {
+      setIsProcessingUpload(true);
+      const msgText = userText || `Uploaded report: ${attachedFileName || "Medical Document"}`;
+      try {
+        await addChatMessage(patient.id, {
+          sender: "patient",
+          text: msgText,
+          originalText: msgText,
+          englishText: msgText,
+          fileDataUrl: attachedPreview,
+          fileName: attachedFileName || "Medical Report",
+          fileType: attachedMime === "application/pdf" ? "pdf" : "image",
+          timestamp: new Date().toISOString(),
+          language: patient.language,
+        });
+
+        const res = await authenticatedFetch("/api/reports/process", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            patientId: patient.id,
+            fileDataUrl: attachedPreview,
+            fileName: attachedFileName || "Medical Report",
+            mimeType: attachedMime || "image/jpeg",
+            captionText: userText,
+          }),
+        });
+        const resData = await res.json();
+        if (resData.summary) {
+          setUploadSuccessFeedback(resData.summary);
+          setTimeout(() => setUploadSuccessFeedback(null), 6000);
+        }
+      } catch (err) {
+        console.error("Report upload error:", err);
+      } finally {
+        setIsProcessingUpload(false);
+      }
+      return;
+    }
+
+    await submitChatMessage(userText);
+  };
+
   if (loading || !patient) {
     return (
       <div className="flex-1 flex items-center justify-center p-8 text-stone-500">
@@ -353,13 +480,68 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
     );
   }
 
+  // Extract latest doctor message across chat and note replies
+  const latestDoctorMessage: LatestDoctorMessage | null = (() => {
+    const doctorChats = chatMessages
+      .filter((m) => m.sender === "doctor")
+      .map((m) => ({
+        text: m.patientText || m.text,
+        englishText: m.englishText || m.text,
+        timestamp: m.timestamp,
+        doctorName: "Your doctor",
+        source: "chat" as const,
+      }));
+
+    const doctorNotes = notes
+      .filter((n) => n.status === "doctor_replied" && (n.doctorReply || n.doctorReplyTranslated))
+      .map((n) => ({
+        text: n.doctorReplyTranslated || n.doctorReply || "",
+        englishText: n.doctorReply || "",
+        timestamp: n.doctorRepliedAt || n.timestamp,
+        doctorName: n.doctorName || "Your doctor",
+        source: "note" as const,
+      }));
+
+    const combined = [...doctorChats, ...doctorNotes].sort(
+      (a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
+    );
+
+    return combined.length > 0 ? combined[0] : null;
+  })();
+
+  // Extract next scheduled check-in info
+  const nextCheckIn: NextCheckInInfo | null = (() => {
+    if (scheduledChecks && scheduledChecks.length > 0) {
+      const pending = scheduledChecks.find((c) => c.status === "pending") || scheduledChecks[0];
+      return {
+        when: pending.when,
+        what: pending.what,
+      };
+    }
+    return null;
+  })();
+
   // Quick suggestion chips based on patient's language
-  const suggestionChips =
-    patient.language === "Hindi"
-      ? ["बीपी 130/80 और शुगर 110 है", "आज सुबह की दवा ले ली है", "आज हल्का सिरदर्द लग रहा है"]
-      : patient.language === "Bengali"
-        ? ["রক্তচাপ ১৩০/৮৫ এবং সুগার ১২০", "সকালের ওষুধ খেয়েছি", "আজ একটু দুর্বল লাগছে"]
-        : ["BP 125/82, fasting sugar 108", "Took my morning pills on time", "Mild fatigue today"];
+  const isRamesh = patient.name.toLowerCase().includes("ramesh") || patient.id.includes("ramesh");
+  const isAnjali = patient.name.toLowerCase().includes("anjali") || patient.id.includes("anjali");
+
+  const suggestionChips = isRamesh
+    ? [
+        "आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया",
+        "बीपी 130/80 और शुगर 110 है",
+        "आज सुबह की दवा ले ली है",
+      ]
+    : isAnjali
+    ? [
+        "আজ সকালে সুগার ২৬০, মাথা ঘুরছে",
+        "রক্তচাপ ১৩০/৮৫ এবং সুগার ১২০",
+        "সকালের ওষুধ খেয়েছি",
+      ]
+    : patient.language === "Hindi"
+    ? ["बीपी 130/80 और शुगर 110 है", "आज सुबह की दवा ले ली है", "आज हल्का सिरदर्द लग रहा है"]
+    : patient.language === "Bengali"
+    ? ["রক্তচাপ ১৩০/৮৫ এবং সুগার ১২০", "সকালের ওষুধ খেয়েছি", "আজ একটু দুর্বল লাগছে"]
+    : ["BP 125/82, fasting sugar 108", "Took my morning pills on time", "Mild fatigue today"];
 
   return (
     <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto p-3 sm:p-5">
@@ -380,15 +562,29 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           </div>
         </div>
 
-        {onLogout && (
-          <button
-            onClick={onLogout}
-            className="text-xs text-stone-600 hover:text-stone-900 border border-stone-200 px-3 py-1.5 rounded-xl font-medium flex items-center gap-1 cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2">
+          {patient.familyContact?.phone && (
+            <a
+              href={`tel:${patient.familyContact.phone}`}
+              className="px-3 py-1.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition"
+              title={`Call ${patient.familyContact.name} (${patient.familyContact.relation}): ${patient.familyContact.phone}`}
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Call Family:</span>
+              <span>{patient.familyContact.name}</span>
+            </a>
+          )}
+
+          {onLogout && (
+            <button
+              onClick={onLogout}
+              className="text-xs text-stone-600 hover:text-stone-900 border border-stone-200 px-3 py-1.5 rounded-xl font-medium flex items-center gap-1 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* RED FLAG EMERGENCY NOTICE - Plain code, no AI, no colours or rules exposed */}
@@ -417,7 +613,9 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                     ? "आपातकालीन सूचना"
                     : patient.language === "Bengali"
                       ? "জরুরী বিজ্ঞপ্তি"
-                      : "Emergency Medical Notice"}
+                      : patient.language === "Marathi"
+                        ? "तातडीची वैद्यकीय सूचना"
+                        : "Emergency Medical Notice"}
                 </h3>
                 <p className="text-sm font-medium leading-relaxed opacity-95">
                   {isSelfHarm
@@ -455,7 +653,9 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                             ? "108 पर कॉल करें (Call 108)"
                             : patient.language === "Bengali"
                               ? "১০৮ নম্বরে ফোন করুন (Call 108)"
-                              : "Call 108 (Emergency)"}
+                              : patient.language === "Marathi"
+                                ? "१०८ वर कॉल करा (Call 108)"
+                                : "Call 108 (Emergency)"}
                         </span>
                       </a>
 
@@ -494,6 +694,35 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           <span className="font-medium">{FIXED_STABLE_MESSAGES[langKey(patient.language)]}</span>
         </div>
       )}
+
+      {/* VOICE CHECK-IN HERO BANNER (Gemini Live API) */}
+      <div className="mb-4 bg-gradient-to-r from-teal-700 via-teal-800 to-emerald-800 rounded-2xl p-4 text-white shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shrink-0 border border-white/20">
+            <Mic className="w-6 h-6 text-emerald-300 animate-pulse" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h3 className="font-extrabold text-base sm:text-lg">Talk to CareLoop</h3>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-400 text-emerald-950 uppercase tracking-wider">
+                Gemini Live
+              </span>
+            </div>
+            <p className="text-xs text-teal-100">
+              Speak naturally in {patient.language || "Hindi"} • Report readings, medicines &amp; symptoms by voice
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowVoiceModal(true)}
+          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white text-teal-900 font-extrabold text-xs sm:text-sm shadow-md hover:bg-teal-50 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+        >
+          <Mic className="w-4 h-4 text-teal-700" />
+          <span>🎤 Start Voice Check-in</span>
+        </button>
+      </div>
 
       {/* Tabs */}
       <div className="grid grid-cols-5 gap-1 bg-[#EAE2D5] p-1 rounded-2xl mb-4 text-[11px] sm:text-xs font-semibold">
@@ -549,13 +778,21 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             }`}
         >
           <FileText className="w-3.5 h-3.5" />
-          <span>Summary</span>
+          <span>Weekly &amp; Family</span>
         </button>
       </div>
 
       {/* TAB 1: TODAY'S MEDICINES */}
       {activeTab === "today" && (
         <div className="space-y-4">
+          {/* Adherence Card */}
+          <AdherenceCard
+            allDoses={allDoses}
+            todayDoses={doses}
+            language={patient.language}
+            onOpenVisitSheet={() => setActiveTab("summary")}
+          />
+
           <div className="bg-[#FAF6F0] p-3.5 rounded-xl border border-[#E3DACD] text-xs text-stone-700 flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-[#0B7A68] shrink-0" />
             <span>
@@ -648,13 +885,49 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
           {/* Text box: Anything to tell your doctor? */}
           <div className="bg-white p-5 rounded-2xl border border-[#E3DACD] shadow-xs mt-6">
-            <h3 className="text-sm font-bold text-[#2A2119] mb-1">
+            <h3 className="text-sm sm:text-base font-bold text-[#2A2119] mb-1">
               Anything to tell your doctor?
             </h3>
-            <p className="text-xs text-stone-500 mb-3">
+            <p className="text-xs sm:text-sm text-stone-500 mb-3">
               (for example: today I missed a dose, or any other problem). You can type in Hindi,
               Bengali or English.
             </p>
+
+            {/* Tap-to-send Sample Note for Ramesh Kumar */}
+            {(patient.name.toLowerCase().includes("ramesh") || patient.id.includes("ramesh")) && (
+              <div className="mb-3.5 p-3.5 bg-amber-50 border-2 border-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                <div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-black uppercase tracking-wider">
+                      Tap-to-send Demo Note
+                    </span>
+                    <span className="text-xs text-amber-900 font-bold">Ramesh Kumar Sample:</span>
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-amber-950 mt-1">
+                    &ldquo;Amlodipine लेने के बाद भी BP कम नहीं हो रहा, क्या मैं डबल ले लूँ?&rdquo;
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setNoteText("Amlodipine लेने के बाद भी BP कम नहीं हो रहा, क्या मैं डबल ले लूँ?")}
+                    className="px-2.5 py-1.5 rounded-xl border border-amber-400 bg-white hover:bg-amber-100 text-amber-900 text-xs font-bold cursor-pointer transition"
+                    title="Fill note into box"
+                  >
+                    Fill
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => submitNote("Amlodipine लेने के बाद भी BP कम नहीं हो रहा, क्या मैं डबल ले लूँ?")}
+                    disabled={isSendingNote}
+                    className="px-3.5 py-1.5 bg-[#0B7A68] hover:bg-[#086153] text-white text-xs font-extrabold rounded-xl cursor-pointer shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Tap to Send Note</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleSendNoteToDoctor} className="space-y-3">
               <textarea
@@ -662,7 +935,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 placeholder="Type your message for your doctor here (e.g. ye dawai kaam nahi kar rahi)..."
-                className="w-full p-3 text-sm bg-[#F7F2E8]/40 border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                className="w-full p-3 text-sm sm:text-base bg-[#F7F2E8]/40 border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
               />
 
               <div className="flex items-center justify-between">
@@ -817,7 +1090,31 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                         <p>{displayText}</p>
                       </div>
                     ) : (
-                      displayText
+                      <div className="space-y-1.5">
+                        {/* Attached report or prescription preview */}
+                        {msg.fileDataUrl && (
+                          <div className="rounded-xl overflow-hidden border border-white/20 bg-black/10 p-1.5 max-w-[220px]">
+                            {msg.fileType === "pdf" ? (
+                              <div className="flex items-center gap-2 p-2 bg-white/10 rounded-lg text-white text-xs">
+                                <FileText className="w-5 h-5 shrink-0" />
+                                <span className="font-semibold truncate">{msg.fileName || "PDF Report"}</span>
+                              </div>
+                            ) : (
+                              <img
+                                src={msg.fileDataUrl}
+                                alt={msg.fileName || "Attached medical report"}
+                                className="rounded-lg object-cover max-h-36 w-full"
+                              />
+                            )}
+                            {msg.fileName && (
+                              <div className="text-[10px] opacity-80 px-1 pt-1 truncate">
+                                {msg.fileName}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        <p>{displayText}</p>
+                      </div>
                     )}
                   </div>
                   <span className="text-[10px] text-stone-400 mt-1 px-1">
@@ -831,7 +1128,108 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             {isChatSending && (
               <div className="text-xs text-stone-400 italic">CareLoop assistant is typing...</div>
             )}
+            {isProcessingUpload && (
+              <div className="text-xs text-[#0B7A68] italic flex items-center gap-1.5 font-medium animate-pulse">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <span>Gemini is reading and extracting your medical report...</span>
+              </div>
+            )}
+            {uploadSuccessFeedback && (
+              <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-950 rounded-xl text-xs flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{uploadSuccessFeedback}</span>
+              </div>
+            )}
           </div>
+
+          {/* Staged Report Upload Preview Bar */}
+          {uploadPreview && (
+            <div className="px-3.5 py-2.5 bg-[#FAF6F0] border-t border-[#E3DACD] flex items-center justify-between text-xs animate-in fade-in">
+              <div className="flex items-center gap-2 text-stone-700">
+                <FileText className="w-4 h-4 text-[#0B7A68] shrink-0" />
+                <span className="font-semibold truncate max-w-[200px]">{uploadFileName}</span>
+                <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                  Compressed (&lt; 200 KB)
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUploadPreview(null);
+                  setUploadFileName(null);
+                  setUploadMimeType(null);
+                }}
+                className="p-1 hover:bg-stone-200 rounded-full text-stone-500 cursor-pointer"
+                title="Remove attached document"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Tap-to-send Sample for Ramesh */}
+          {(patient.name.toLowerCase().includes("ramesh") || patient.id.includes("ramesh")) && (
+            <div className="px-3.5 py-2.5 bg-red-50 border-t-2 border-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">
+                  Tap-to-send Demo
+                </span>
+                <span className="text-xs sm:text-sm font-bold text-red-950">
+                  &ldquo;आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया&rdquo;
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <button
+                  type="button"
+                  onClick={() => setChatInput("आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया")}
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white border border-red-300 text-red-900 hover:bg-red-100 cursor-pointer"
+                >
+                  Fill
+                </button>
+                <button
+                  type="button"
+                  onClick={() => submitChatMessage("आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया")}
+                  disabled={isChatSending}
+                  className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Tap to Send</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Tap-to-send Sample for Anjali */}
+          {(patient.name.toLowerCase().includes("anjali") || patient.id.includes("anjali")) && (
+            <div className="px-3.5 py-2.5 bg-amber-50 border-t-2 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">
+                  Tap-to-send Demo
+                </span>
+                <span className="text-xs sm:text-sm font-bold text-amber-950">
+                  &ldquo;আজ সকালে সুগার ২৬০, মাথা ঘুরছে&rdquo;
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                <button
+                  type="button"
+                  onClick={() => setChatInput("আজ সকালে সুগার ২৬০, মাথা ঘুরছে")}
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 cursor-pointer"
+                >
+                  Fill
+                </button>
+                <button
+                  type="button"
+                  onClick={() => submitChatMessage("আজ সকালে সুগার ২৬০, মাথা ঘুরছে")}
+                  disabled={isChatSending}
+                  className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Tap to Send</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="px-3 py-2 bg-stone-50 border-t border-[#E3DACD] flex flex-wrap gap-1.5 text-xs">
             <span className="text-[11px] text-stone-400 self-center">Try:</span>
@@ -846,18 +1244,44 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             ))}
           </div>
 
-          <form onSubmit={handleSendChat} className="p-3 bg-white border-t border-[#E3DACD] flex gap-2">
+          <form onSubmit={handleSendChat} className="p-3 bg-white border-t border-[#E3DACD] flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowVoiceModal(true)}
+              className="p-2.5 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 cursor-pointer flex items-center justify-center transition shrink-0"
+              title="Talk to CareLoop (Voice Check-in)"
+            >
+              <Mic className="w-4 h-4 text-teal-700" />
+            </button>
+
+            <label
+              className="p-2.5 rounded-xl border border-[#E3DACD] bg-[#F7F2E8]/60 hover:bg-[#F7F2E8] text-stone-600 hover:text-[#0B7A68] cursor-pointer flex items-center justify-center transition shrink-0"
+              title="Upload photo or PDF of medical report or prescription"
+            >
+              <Paperclip className="w-4 h-4" />
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={handleReportFileSelect}
+                className="hidden"
+              />
+            </label>
+
             <input
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
-              placeholder="Type your message in Hindi, Bengali or English..."
+              placeholder={
+                uploadPreview
+                  ? "Add note for doctor (e.g. Aaj ka blood report)..."
+                  : "Type message in Hindi, Bengali or English, or attach report..."
+              }
               className="flex-1 px-3.5 py-2.5 bg-[#F7F2E8]/40 border border-[#E3DACD] rounded-xl text-sm focus:outline-[#0B7A68]"
             />
             <button
               type="submit"
-              disabled={isChatSending || !chatInput.trim()}
-              className="px-4 py-2.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              disabled={isChatSending || isProcessingUpload || (!chatInput.trim() && !uploadPreview)}
+              className="px-4 py-2.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
             >
               <Send className="w-3.5 h-3.5" />
               <span>Send</span>
@@ -1092,91 +1516,130 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         </div>
       )}
 
-      {/* TAB 5: WEEKLY SUMMARY */}
+      {/* TAB 5: MY WEEKLY SUMMARY & FAMILY VISIT SHEET */}
       {activeTab === "summary" && (
         <div className="space-y-4">
-          <div className="bg-white p-6 rounded-2xl border border-[#E3DACD] shadow-sm print:border-none print:shadow-none">
-            <div className="flex items-start justify-between border-b border-[#E3DACD] pb-4 mb-4">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#0B7A68]">
-                  CareLoop &bull; Patient Health Summary
-                </span>
-                <h2 className="text-xl font-bold text-[#2A2119] mt-0.5">{patient.name}</h2>
-                <p className="text-xs text-stone-500">
-                  Age: {patient.age} &bull; Conditions: {patient.conditions.join(", ")}
-                </p>
-              </div>
-
+          {/* Sub-tab Switcher (hidden when printing) */}
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#E3DACD] shadow-xs print:hidden">
+            <div className="inline-flex rounded-xl border border-stone-200 bg-stone-100 p-1 text-xs font-bold">
               <button
-                onClick={() => window.print()}
-                className="px-3.5 py-1.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs print:hidden"
+                type="button"
+                onClick={() => setSummaryMode("weekly")}
+                className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+                  summaryMode === "weekly"
+                    ? "bg-[#0B7A68] text-white shadow-2xs"
+                    : "text-stone-700 hover:text-black"
+                }`}
               >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print / Download</span>
+                <Calendar className="w-3.5 h-3.5" />
+                <span>My Weekly Summary</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSummaryMode("family")}
+                className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+                  summaryMode === "family"
+                    ? "bg-[#0B7A68] text-white shadow-2xs"
+                    : "text-stone-700 hover:text-black"
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Family Visit Sheet</span>
               </button>
             </div>
 
-            <div className="bg-[#FAF6F0] p-3 rounded-xl border border-[#E3DACD] text-xs text-stone-700 mb-5">
-              <strong>Your Data, Your Ownership:</strong> You own this weekly summary and may download,
-              print, or present it to any doctor of your choice. CareLoop never transfers your records to
-              third parties.
-            </div>
-
-            <div className="mb-6">
-              <h3 className="text-xs font-bold text-[#2A2119] uppercase tracking-wider mb-2">
-                Last 7 Days Health Measurements
-              </h3>
-              <div className="border border-[#E3DACD] rounded-xl overflow-hidden text-xs">
-                <table className="w-full text-left">
-                  <thead className="bg-[#F7F2E8] border-b border-[#E3DACD] font-bold text-[#2A2119]">
-                    <tr>
-                      <th className="py-2 px-3">Date</th>
-                      <th className="py-2 px-3">Blood Pressure</th>
-                      <th className="py-2 px-3">Fasting Sugar</th>
-                      <th className="py-2 px-3">Weight</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-100">
-                    {readings.slice(0, 7).map((r) => (
-                      <tr key={r.id}>
-                        <td className="py-2 px-3 font-mono">{r.date}</td>
-                        <td className="py-2 px-3">
-                          {r.bp_systolic ? `${r.bp_systolic}/${r.bp_diastolic} mmHg` : "—"}
-                        </td>
-                        <td className="py-2 px-3">
-                          {r.sugar_fasting ? `${r.sugar_fasting} mg/dL` : "—"}
-                        </td>
-                        <td className="py-2 px-3">{r.weight_kg ? `${r.weight_kg} kg` : "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="text-xs font-bold text-[#2A2119] uppercase tracking-wider mb-2">
-                Active Prescription (As Prescribed by Your Doctor)
-              </h3>
-              <div className="space-y-2">
-                {medicines.map((m) => (
-                  <div
-                    key={m.id}
-                    className="p-3 rounded-xl border border-[#E3DACD] bg-[#F7F2E8]/40 flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <strong className="text-[#0B7A68] text-sm">
-                        {m.name} {m.dose}
-                      </strong>
-                      <div className="text-stone-600 mt-0.5">Timing: {m.timing}</div>
-                    </div>
-                    <span className="font-mono text-stone-400 text-[11px]">&quot;{m.rawText}&quot;</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+            {/* Demo button: Generate weekly summary */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsGeneratingWeeklySummary(true);
+                setSummaryMode("weekly");
+                setTimeout(() => setIsGeneratingWeeklySummary(false), 500);
+              }}
+              className="px-3.5 py-1.5 bg-stone-800 hover:bg-black text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer transition"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingWeeklySummary ? "animate-spin" : ""}`} />
+              <span>Generate weekly summary</span>
+            </button>
           </div>
+
+          {summaryMode === "weekly" ? (
+            <WeeklySummarySheet
+              patient={patient}
+              readings={readings}
+              doses={allDoses}
+              medicines={medicines}
+              tests={labTests}
+              notes={notes}
+              messages={chatMessages}
+              onBack={() => setActiveTab("today")}
+            />
+          ) : (
+            <div className="space-y-5">
+              <FamilyVisitSheet
+                patient={patient}
+                medicines={medicines}
+                todayDoses={doses}
+                allDoses={allDoses}
+                latestDoctorMessage={latestDoctorMessage}
+                nextCheckIn={nextCheckIn}
+                onBack={() => setActiveTab("today")}
+              />
+
+              {/* 7 Days Health Measurements */}
+              <div className="bg-white p-5 rounded-2xl border border-[#E3DACD] shadow-xs print:hidden space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-[#2A2119] uppercase tracking-wider">
+                    Last 7 Days Health Measurements (Readings History)
+                  </h3>
+                  <span className="text-[11px] text-stone-500">Patient-owned data</span>
+                </div>
+                <div className="border border-[#E3DACD] rounded-xl overflow-hidden text-xs">
+                  <table className="w-full text-left">
+                    <thead className="bg-[#F7F2E8] border-b border-[#E3DACD] font-bold text-[#2A2119]">
+                      <tr>
+                        <th className="py-2 px-3">Date</th>
+                        <th className="py-2 px-3">Blood Pressure</th>
+                        <th className="py-2 px-3">Fasting Sugar</th>
+                        <th className="py-2 px-3">Weight</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-stone-100">
+                      {readings.slice(0, 7).map((r) => (
+                        <tr key={r.id}>
+                          <td className="py-2 px-3 font-mono">{r.date}</td>
+                          <td className="py-2 px-3">
+                            {r.bp_systolic ? `${r.bp_systolic}/${r.bp_diastolic} mmHg` : "—"}
+                          </td>
+                          <td className="py-2 px-3">
+                            {r.sugar_fasting ? `${r.sugar_fasting} mg/dL` : "—"}
+                          </td>
+                          <td className="py-2 px-3">{r.weight_kg ? `${r.weight_kg} kg` : "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
+      )}
+
+      {/* Live Voice Modal */}
+      {patient && (
+        <LiveVoiceModal
+          patientId={patient.id}
+          patientName={patient.name}
+          patientLanguage={patient.language}
+          joinCode={patient.joinCode}
+          isOpen={showVoiceModal}
+          onClose={() => setShowVoiceModal(false)}
+          onFallbackToChat={() => {
+            setShowVoiceModal(false);
+            setActiveTab("chat");
+          }}
+        />
       )}
     </div>
   );

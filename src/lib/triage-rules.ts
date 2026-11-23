@@ -35,29 +35,34 @@ export const FIXED_EMERGENCY_MESSAGES: Record<string, string> = {
   en: "Please go to the nearest hospital or doctor immediately, or call 108 / 112. Your doctor has also been informed.",
   hi: "कृपया तुरंत नज़दीकी अस्पताल या डॉक्टर के पास जाएँ, या 108 / 112 पर कॉल करें। आपके डॉक्टर को भी सूचित कर दिया गया है।",
   bn: "অনুগ্রহ করে এখনই নিকটতম হাসপাতাল বা ডাক্তারের কাছে যান, অথবা 108 / 112 নম্বরে ফোন করুন। আপনার ডাক্তারকেও জানানো হয়েছে।",
+  mr: "कृपया त्वरित जवळच्या रुग्णालयात किंवा डॉक्टरांकडे जा, किंवा 108 / 112 वर कॉल करा. तुमच्या डॉक्टरांनाही कळवले आहे.",
 };
 
 export const FIXED_SELF_HARM_MESSAGES: Record<string, string> = {
   en: "Please talk to someone right now. Call Tele-MANAS 14416 or 112. Your doctor has also been informed.",
   hi: "कृपया अभी किसी से बात करें। टेली-मानस 14416 या 112 पर कॉल करें। आपके डॉक्टर को भी सूचित कर दिया गया है।",
   bn: "অনুগ্রহ করে এখনই কারো সাথে কথা বলুন। টেলি-মানস 14416 বা 112 নম্বরে ফোন করুন। আপনার ডাক্তারকেও জানানো হয়েছে।",
+  mr: "कृपया आत्ताच कोणाशी तरी बोला. टेली-मानस 14416 किंवा 112 वर कॉल करा. तुमच्या डॉक्टरांनाही कळवले आहे.",
 };
 
 export const FIXED_AMBER_MESSAGES: Record<string, string> = {
   en: "I have informed your doctor. They will reply to you. If you feel worse, go to the nearest doctor or call 108 immediately.",
   hi: "मैंने आपके डॉक्टर को सूचित कर दिया है। वे आपको उत्तर देंगे। अगर आपकी तबीयत ज्यादा खराब लगे, तो तुरंत नजदीकी डॉक्टर के पास जाएं या 108 पर कॉल करें।",
   bn: "আমি আপনার ডাক্তারকে জানিয়েছি। তিনি আপনাকে উত্তর দেবেন। যদি আপনার অবস্থা খারাপ হয়, তবে অবিলম্বে নিকটতম ডাক্তারের কাছে যান বা ১০৮ নম্বরে ফোন করুন।",
+  mr: "मी तुमच्या डॉक्टरांना कळवले आहे. ते तुम्हाला उत्तर देतील. तुमची तब्येत जास्त बिघडल्यास ताबडतोब जवळच्या डॉक्टरांकडे जा किंवा 108 वर कॉल करा.",
 };
 
 export const FIXED_STABLE_MESSAGES: Record<string, string> = {
   en: "Your readings look stable. Keep taking your medicines as your doctor advised.",
   hi: "आपकी रीडिंग ठीक लग रही है। डॉक्टर के बताए अनुसार दवाइयाँ लेते रहें।",
   bn: "আপনার রিডিং স্থিতিশীল আছে। ডাক্তারের পরামর্শ মতো ওষুধ খেতে থাকুন।",
+  mr: "तुमचे रीडिंग स्थिर दिसत आहेत. डॉक्टरांच्या सल्ल्यानुसार औषधे घेत राहा.",
 };
 
 export function langKey(language?: string): string {
   if (language === "Hindi") return "hi";
   if (language === "Bengali") return "bn";
+  if (language === "Marathi") return "mr";
   return "en";
 }
 
@@ -85,14 +90,17 @@ export const RED_FLAG_CATEGORIES: RedFlagPattern[] = [
       "orthopnea", "orthopnoea", /\bpnd\b/i, "paroxysmal nocturnal dyspnea",
       /\bnyha\s*(?:class\s*)?(?:3|4|iii|iv)\b/i,
       // Hindi / Hinglish
+      "सांस फूल रही", "सांस फूल रहा", "सांस फूलना", "सांस नहीं आ रही", "सांस लेने में दिक्कत",
+      "सांस नहीं ले पा रहा", "सांस नहीं ले पा रही", "दम घुट रहा", "सांस की तकलीफ",
       "saans phool rahi", "saans fool rahi", "saans nahi aa rahi", "saans phool",
-      "saans nahi le pa raha", "saans nahi le pa rahi", "saans lene mein dikkat",
+      "saans nahi le pa raha", "saans nahi le pa rahi", "saans lene mein दिक्कत", "saans lene mein dikkat",
       "lete hue saans nahi aati", "lete huye saans nahi aati",
       "dam ghut raha", "dum ghut raha", "saans atki",
       // Bengali
       "শ্বাসকষ্ট", "shwas kosto", "shash kosto", "shwaskosto", "shashkosto",
       "nishwas nite parchhi na", "nishash nite parchhi na", "dom bondho",
       // Marathi
+      "श्वास घ्यायला त्रास", "दम लागतो", "दम लागत आहे",
       "dham lagte", "dham lagat ahe", "shwas ghyayla tras", "shwas lagto",
       // Severe respiratory
       "asthma attack", "choking",
@@ -108,6 +116,7 @@ export const RED_FLAG_CATEGORIES: RedFlagPattern[] = [
       "chest pain", "chest tightness", "chest pressure", "chest heaviness",
       "crushing chest pain", "heavy chest", "angina", "heart attack", "cardiac arrest",
       // Hindi / Hinglish
+      "सीने में दर्द", "सीने में भारीपन", "सीने में जलन", "छाती में दर्द", "छाती में जलन",
       "seene mein dard", "seene me dard", "sine mein dard",
       "seene mein bhaaripan", "seene me bharipan", "seene mein jalan",
       "chhati mein dard", "chhati me dard", "chhati dard", "chhati mein jalan",
@@ -116,6 +125,7 @@ export const RED_FLAG_CATEGORIES: RedFlagPattern[] = [
       /\bbuke\s+(?:kono\s+)?(?:byatha|byetha)\b/i,
       "buke chap", "buke bharipan",
       // Marathi
+      "छातीत दुखतंय", "छातीत दुखणे",
       "chhatit dukhtay", "chhatit dukhane", "chhatit tras",
     ],
   },
@@ -129,11 +139,12 @@ export const RED_FLAG_CATEGORIES: RedFlagPattern[] = [
       // Fainting / Syncope
       "fainting", "fainted", "syncope", /\bloc\b/i, "loss of consciousness",
       "lost consciousness", "passed out", "blacked out", "unconscious",
-      "behosh", "behosh ho gaya", "behosh ho gayi",
+      "behosh", "behosh ho gaya", "behosh ho gayi", "बेहोश",
       "chakkar aake gir gaya", "chakkar aake gir gayi", "chakkar aa ke gir gaya",
+      "चक्कर खाकर गिर गया", "चक्कर खाकर गिर गई", "चक्कर आकर गिर गया",
       "অজ্ঞান", "ogyan", "agyan", "gyan hariye gechhi", "jnan hariye gechhi",
-      // Marathi
-      "chakkar yeun padlo", "chakkar yeun padli", "chakkar yete",
+      // Marathi Syncope (fainting / falling from dizziness)
+      "chakkar yeun padlo", "chakkar yeun padli", "चक्कर येऊन पडलो", "चक्कर येऊन पडली",
       // Stroke signs
       "one-sided weakness", "one sided weakness", "weakness in arm", "weakness in leg",
       "face droop", "face drooping", "facial droop", "slurred speech",
@@ -204,8 +215,12 @@ export const RED_FLAG_CATEGORIES: RedFlagPattern[] = [
     ruleId: "RED-SELF-HARM",
     source: "Tele-MANAS & National Mental Health Programme",
     patterns: [
-      "wants to die", "want to die", "end my life", "kill myself",
-      "suicide", "suicidal", "better off dead",
+      "wants to die", "want to die", "end my life", "ending my life", "ended my life",
+      "kill myself", "killing myself", "take my own life", "take my life", "taking my life",
+      "end it all", "ending it all", "suicide", "suicidal", "better off dead",
+      /\bend(ing)?\s+(my|one's|this)\s+life\b/i,
+      /\b(feel\s+like|thinking\s+of|want\s+to|wishing\s+to)\s+(die|dying|ending\s+my\s+life)\b/i,
+      /\b(kill|killing)\s+(my\s*self|me)\b/i,
       // Hindi
       "marna chahta hoon", "marna chahti hoon", "jaan dena chahta hoon",
       "zindagi khatam", "marne ka man",
@@ -321,20 +336,24 @@ export interface TextCheckResult {
 export const SWELLING_PATTERNS = [
   "pedal edema", "pedal oedema", "leg swelling", "ankle swelling", "feet swelling",
   // Hindi / Hinglish
+  "pair mein bahut sujan", "pair me bahut sujan", "paon mein bahut sujan", "paaon mein bahut sujan",
   "pair mein sujan", "pair me sujan", "paaon mein sujan", "paon mein sujan",
+  "पैर में बहुत सूजन", "पैर में सूजन", "पाँवों में सूजन", "पांवों में सूजन",
   // Marathi
-  "payala suj", "payat suj", "payaver suj",
+  "payala suj", "payat suj", "payaver suj", "पायाला सूज", "पायात सूज",
   // Bengali
-  "pa fule geche", "pa fula", "paye fula",
+  "pa fule geche", "pa fula", "paye fula", "পায়ে ফুলা", "পা ফুলে গেছে",
 ];
 
 export const ABDOMINAL_PAIN_PATTERNS = [
   "severe abdominal pain", "severe stomach pain", "severe belly pain", "abdominal pain",
   // Hindi / Hinglish
-  "bahut pet dard", "bahot pet dard", "pet mein tez dard", "pet me tez dard", "pet dard",
+  "bahut pet dard", "bahot pet dard", "pet mein tez dard", "pet me tez dard", "pet mein bahut dard", "pet dard",
+  "बहुत पेट दर्द", "पेट में तेज दर्द", "पेट में बहुत दर्द", "पेट दर्द",
   // Marathi
-  "pot dukhtay", "potat dukhtay", "potaat khup dukhtay",
+  "pot dukhtay", "potat dukhtay", "potaat khup dukhtay", "पोट दुखतंय", "पोटात खूप दुखतंय",
   // Bengali
+  "পেটে খুব ব্যথা", "পেটে তীব্র ব্যথা", "আমার পেটে খুব ব্যথা", "পেটে ব্যথা",
   "pete byatha", "pete khup byatha", "pet byatha",
 ];
 
@@ -406,97 +425,131 @@ export function checkRedFlagText(
 
   // 1.5. Heart failure swelling: pedal edema, leg swelling, etc.
   // RED in heart-failure patients, AMBER in others
-  for (const spat of SWELLING_PATTERNS) {
-    if (text.includes(spat)) {
-      if (isNegated(text, spat)) {
-        return {
-          isRed: false,
-          isAmberNegation: true,
-          isSelfHarm: false,
-          ruleId: "AMBER-NEGATION",
-          matchedWord: spat,
-          category: "swelling",
-          reason: `Swelling word "${spat}" mentioned with negation — please check.`,
-          source: "CareLoop safety rule",
-        };
-      }
+  const swellingRegex = /\b(?:pair|paon|paaon|leg|legs|feet)\s+(?:mein\s+|me\s+)?(?:bahut\s+|bohot\s+|khup\s+)?(?:sujan|soojan|swelling)\b/i;
+  const isDirectSwellingMatch = SWELLING_PATTERNS.some((spat) => text.includes(spat)) || swellingRegex.test(text);
 
-      if (isHeartFailure) {
-        return {
-          isRed: true,
-          isAmberNegation: false,
-          isSelfHarm: false,
-          ruleId: "RED-HF-PEDAL-EDEMA",
-          matchedWord: spat,
-          matchedPhrases: [spat],
-          category: "hf_swelling",
-          reason: `Severe pedal edema / leg swelling in heart failure — acute decompensation risk.`,
-          source: "ESC 2021 Heart Failure + 2023 update",
-        };
-      } else {
-        return {
-          isRed: false,
-          isAmber: true,
-          isAmberNegation: false,
-          isSelfHarm: false,
-          ruleId: "AMBER-SWELLING",
-          matchedWord: spat,
-          category: "swelling",
-          reason: `Leg swelling / edema reported without heart failure history — requires clinical review.`,
-          source: "CareLoop safety rule",
-        };
-      }
+  if (isDirectSwellingMatch) {
+    const matchedSpat = SWELLING_PATTERNS.find((spat) => text.includes(spat)) || "leg swelling / sujan";
+    if (isNegated(text, matchedSpat)) {
+      return {
+        isRed: false,
+        isAmberNegation: true,
+        isSelfHarm: false,
+        ruleId: "AMBER-NEGATION",
+        matchedWord: matchedSpat,
+        category: "swelling",
+        reason: `Swelling word "${matchedSpat}" mentioned with negation — please check.`,
+        source: "CareLoop safety rule",
+      };
+    }
+
+    if (isHeartFailure) {
+      return {
+        isRed: true,
+        isAmberNegation: false,
+        isSelfHarm: false,
+        ruleId: "RED-HF-PEDAL-EDEMA",
+        matchedWord: matchedSpat,
+        matchedPhrases: [matchedSpat],
+        category: "hf_swelling",
+        reason: `Severe pedal edema / leg swelling in heart failure — acute decompensation risk.`,
+        source: "ESC 2021 Heart Failure + 2023 update",
+      };
+    } else {
+      return {
+        isRed: false,
+        isAmber: true,
+        isAmberNegation: false,
+        isSelfHarm: false,
+        ruleId: "AMBER-SWELLING",
+        matchedWord: matchedSpat,
+        category: "swelling",
+        reason: `Leg swelling / edema reported — requires clinical review.`,
+        source: "CareLoop safety rule",
+      };
     }
   }
 
   // 1.6. Severe abdominal pain (CareLoop safety rule):
   // AMBER by default; RED in a diabetic patient if accompanied by vomiting, drowsiness or breathlessness (possible DKA)
-  for (const apat of ABDOMINAL_PAIN_PATTERNS) {
-    if (text.includes(apat)) {
-      if (isNegated(text, apat)) {
-        return {
-          isRed: false,
-          isAmberNegation: true,
-          isSelfHarm: false,
-          ruleId: "AMBER-NEGATION",
-          matchedWord: apat,
-          category: "abdominal_pain",
-          reason: `Abdominal pain word "${apat}" mentioned with negation — please check.`,
-          source: "CareLoop safety rule",
-        };
-      }
+  const abdominalRegex = /(?:আমার\s+)?পেটে\s+(?:খুব\s+|তীব্র\s+)?ব্যথা|পেটে\s+ব্যথা|पेट\s+(?:में\s+)?(?:बहुत\s+|तेज\s+)?दर्द/i;
+  const isDirectAbdominalMatch = ABDOMINAL_PAIN_PATTERNS.some((apat) => text.includes(apat)) || abdominalRegex.test(text);
 
-      const hasDkaCoSymptoms =
-        /vomit|vomiting|ulti|bomi|drowsy|drowsiness|neend|behosh|sleepy|confusion|breath|breathlessness|saans|shwas/i.test(
-          text
-        );
-
-      if (isDiabetic && hasDkaCoSymptoms) {
-        return {
-          isRed: true,
-          isAmberNegation: false,
-          isSelfHarm: false,
-          ruleId: "RED-DKA-ABDOMINAL-PAIN",
-          matchedWord: apat,
-          matchedPhrases: [apat],
-          category: "dka_abdominal_pain",
-          reason: `Severe abdominal pain with vomiting/drowsiness/breathlessness in diabetic patient — possible DKA.`,
-          source: "CareLoop safety rule",
-        };
-      } else {
-        return {
-          isRed: false,
-          isAmber: true,
-          isAmberNegation: false,
-          isSelfHarm: false,
-          ruleId: "AMBER-ABDOMINAL-PAIN",
-          matchedWord: apat,
-          category: "abdominal_pain",
-          reason: `Severe abdominal pain reported ("${apat}").`,
-          source: "CareLoop safety rule",
-        };
-      }
+  if (isDirectAbdominalMatch) {
+    const matchedApat = ABDOMINAL_PAIN_PATTERNS.find((apat) => text.includes(apat)) || "severe abdominal pain";
+    if (isNegated(text, matchedApat)) {
+      return {
+        isRed: false,
+        isAmberNegation: true,
+        isSelfHarm: false,
+        ruleId: "AMBER-NEGATION",
+        matchedWord: matchedApat,
+        category: "abdominal_pain",
+        reason: `Abdominal pain word "${matchedApat}" mentioned with negation — please check.`,
+        source: "CareLoop safety rule",
+      };
     }
+
+    const hasDkaCoSymptoms =
+      /vomit|vomiting|ulti|bomi|drowsy|drowsiness|neend|behosh|sleepy|confusion|breath|breathlessness|saans|shwas/i.test(
+        text
+      );
+
+    if (isDiabetic && hasDkaCoSymptoms) {
+      return {
+        isRed: true,
+        isAmberNegation: false,
+        isSelfHarm: false,
+        ruleId: "RED-DKA-ABDOMINAL-PAIN",
+        matchedWord: matchedApat,
+        matchedPhrases: [matchedApat],
+        category: "dka_abdominal_pain",
+        reason: `Severe abdominal pain with vomiting/drowsiness/breathlessness in diabetic patient — possible DKA.`,
+        source: "CareLoop safety rule",
+      };
+    } else {
+      return {
+        isRed: false,
+        isAmber: true,
+        isAmberNegation: false,
+        isSelfHarm: false,
+        ruleId: "AMBER-ABDOMINAL-PAIN",
+        matchedWord: matchedApat,
+        category: "abdominal_pain",
+        reason: `Severe abdominal pain reported ("${matchedApat}").`,
+        source: "CareLoop safety rule",
+      };
+    }
+  }
+
+  // 1.7. Dizziness without syncope/falling -> AMBER
+  if (
+    /मला चक्कर|चक्कर येते|चक्कर येत आहे|chakkar yete|chakkar aa raha|chakkar aana|chakkar|dizziness|feeling dizzy|মাথা ঘুরছে|মাথা ঘোরা|matha ghurchhe|matha ghora/i.test(text) &&
+    !/gir gaya|gir gayi|padlo|padli|behosh|unconscious|fainted|loss of consciousness/i.test(text)
+  ) {
+    if (isNegated(text, "chakkar") || isNegated(text, "dizziness") || isNegated(text, "चक्कर") || isNegated(text, "মাথা ঘুরছে")) {
+      return {
+        isRed: false,
+        isAmberNegation: true,
+        isSelfHarm: false,
+        ruleId: "AMBER-NEGATION",
+        matchedWord: "dizziness / चक्कर / মাথা ঘোরা",
+        category: "dizziness",
+        reason: "Dizziness mentioned with negation — please check.",
+        source: "CareLoop safety rule",
+      };
+    }
+    return {
+      isRed: false,
+      isAmber: true,
+      isAmberNegation: false,
+      isSelfHarm: false,
+      ruleId: "AMBER-DIZZINESS",
+      matchedWord: "dizziness / चक्कर / মাথা ঘোরা",
+      category: "dizziness",
+      reason: "Patient reported dizziness — potential medication side effect or glucose/BP irregularity.",
+      source: "CareLoop safety rule",
+    };
   }
 
   // 2. Check severity words combined with moderate symptoms
@@ -755,14 +808,14 @@ export function formatCleanReason(r: { ruleId?: string; text: string; source?: s
     const cat = symptomMatch[2];
     const catLabel =
       cat === "breathing" ? "Breathlessness" :
-      cat === "chest" ? "Chest pain" :
-      cat === "brain_stroke" ? "Stroke / Neurological" :
-      cat === "anaphylaxis" ? "Allergy / Anaphylaxis" :
-      cat === "bleeding" ? "Bleeding" :
-      cat === "sugar_crisis" ? "Sugar crisis" :
-      cat === "kidney_anuria" ? "Kidney / Anuria" :
-      cat === "hf_swelling" ? "Heart failure swelling" :
-      cat.charAt(0).toUpperCase() + cat.slice(1);
+        cat === "chest" ? "Chest pain" :
+          cat === "brain_stroke" ? "Stroke / Neurological" :
+            cat === "anaphylaxis" ? "Allergy / Anaphylaxis" :
+              cat === "bleeding" ? "Bleeding" :
+                cat === "sugar_crisis" ? "Sugar crisis" :
+                  cat === "kidney_anuria" ? "Kidney / Anuria" :
+                    cat === "hf_swelling" ? "Heart failure swelling" :
+                      cat.charAt(0).toUpperCase() + cat.slice(1);
     cleaned = `${catLabel}: '${word}'`;
   } else if (cleaned.startsWith("Severe presentation:")) {
     cleaned = cleaned.replace(/^Severe presentation:\s*["']?([^"']+)["']?/i, "Severe symptom: '$1'");
@@ -770,9 +823,21 @@ export function formatCleanReason(r: { ruleId?: string; text: string; source?: s
     cleaned = "Severe abdominal pain with possible DKA (diabetic emergency)";
   } else if (r.ruleId === "AMBER-ABDOMINAL-PAIN") {
     cleaned = `Severe abdominal pain${cleaned.includes('"') ? ` (${cleaned.match(/"([^"]+)"/)?.[0] || ""})` : ""}`;
+  } else if (r.ruleId === "AMBER-SWELLING") {
+    cleaned = "Leg swelling / edema reported";
+  } else if (r.ruleId === "AMBER-DIZZINESS") {
+    cleaned = "Dizziness reported (potential medication side effect)";
+  } else if (r.ruleId === "AMBER-UNTRANSLATED") {
+    cleaned = "Untranslated message, doctor to review";
   } else if (r.ruleId === "AMBER-NEW-SYMPTOM") {
     cleaned = r.text;
   }
+
+  // Final cleanup of any lingering raw rule IDs like (RED-BREATHING) or AMBER-BP-AVG
+  cleaned = cleaned
+    .replace(/\s*\([A-Z0-9_-]+\)/g, "")
+    .replace(/\b(?:RED|AMBER)-[A-Z0-9_-]+\b:?\s*/g, "")
+    .trim();
 
   const src = r.source ? ` · ${r.source.split("&")[0].trim()}` : "";
   return `${cleaned}${src}`;

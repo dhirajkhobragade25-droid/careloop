@@ -33,6 +33,15 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 env.yaml
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+*.key
+
+# test artifacts & debug
+test-results/
+playwright-report/
+firestore-debug.log*
 
 # vercel
 .vercel

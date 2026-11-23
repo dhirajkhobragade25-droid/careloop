@@ -35,6 +35,8 @@ export const rameshKumar: {
     familyContact: { name: "Suresh Kumar", relation: "Son", phone: "+91 98765 43210" },
     patientConsented: true,
     joinCode: "RK6281",
+    doctorId: "demo-doctor",
+    demo: true,
     triageColor: "amber",
     triageReason: "Evening Amlodipine missed 4 of last 7 days; BP 148/92 consistently above target 130/80",
     reviewed: false,
@@ -63,13 +65,13 @@ export const rameshKumar: {
       prescribedBy: "Dr. A. Verma",
     },
   ],
-  doses: Array.from({ length: 14 }).flatMap((_, i) => {
-    const daysAgo = 13 - i;
+  doses: Array.from({ length: 35 }).flatMap((_, i) => {
+    const daysAgo = 34 - i;
     const date = getPastDate(daysAgo);
     // Morning Telmisartan: consistently taken
     const morningTaken = true;
-    // Evening Amlodipine: misses frequently (misses on days 1, 3, 4, 6, 9)
-    const eveningMissed = [1, 3, 4, 6, 9].includes(daysAgo);
+    // Evening Amlodipine: misses frequently (misses on days 1, 3, 4, 6, 9, etc.)
+    const eveningMissed = [1, 3, 4, 6, 9, 12, 15, 17, 20, 24, 27, 30].includes(daysAgo);
 
     return [
       {
@@ -94,10 +96,10 @@ export const rameshKumar: {
       },
     ];
   }),
-  readings: Array.from({ length: 14 }).map((_, i) => {
-    const daysAgo = 13 - i;
+  readings: Array.from({ length: 35 }).map((_, i) => {
+    const daysAgo = 34 - i;
     // Higher BP when evening dose missed
-    const missed = [1, 3, 4, 6, 9].includes(daysAgo);
+    const missed = [1, 3, 4, 6, 9, 12, 15, 17, 20, 24, 27, 30].includes(daysAgo);
     const sys = missed ? 146 + (i % 6) : 134 + (i % 4);
     const dia = missed ? 92 + (i % 4) : 82 + (i % 4);
     return {
@@ -144,8 +146,10 @@ export const rameshKumar: {
     },
   ],
   tests: [
-    { id: "test-rk-1", name: "Serum Creatinine", date: getPastDate(45), value: "0.9", unit: "mg/dL", normalRange: "0.7 - 1.2" },
-    { id: "test-rk-2", name: "Serum Potassium", date: getPastDate(45), value: "4.4", unit: "mEq/L", normalRange: "3.5 - 5.0" },
+    { id: "test-rk-1", name: "Serum Creatinine", date: getPastDate(45), value: "0.9", unit: "mg/dL", normalRange: "0.7 - 1.2", status: "normal" },
+    { id: "test-rk-2", name: "Serum Potassium", date: getPastDate(45), value: "4.4", unit: "mEq/L", normalRange: "3.5 - 5.0", status: "normal" },
+    { id: "test-rk-3", name: "12-Lead ECG", date: getPastDate(60), value: "Normal sinus rhythm", unit: "report", normalRange: "Normal sinus rhythm", status: "normal" },
+    { id: "test-rk-4", name: "Urine Albumin-Creatinine Ratio (uACR)", date: getPastDate(420), value: "18", unit: "mg/g", normalRange: "< 30", status: "normal" },
   ],
   medChanges: [],
 };
@@ -172,6 +176,8 @@ export const anjaliDas: {
     familyContact: { name: "Subhash Das", relation: "Husband", phone: "+91 94321 09876" },
     patientConsented: true,
     joinCode: "AD4829",
+    doctorId: "demo-doctor",
+    demo: true,
     triageColor: "amber",
     triageReason: "Fasting sugar elevated (142 - 164 mg/dL over 14 days) despite regular medication",
     reviewed: false,
@@ -200,8 +206,8 @@ export const anjaliDas: {
       prescribedBy: "Dr. B. Sengupta",
     },
   ],
-  doses: Array.from({ length: 14 }).flatMap((_, i) => {
-    const daysAgo = 13 - i;
+  doses: Array.from({ length: 35 }).flatMap((_, i) => {
+    const daysAgo = 34 - i;
     const date = getPastDate(daysAgo);
     return [
       {
@@ -230,14 +236,14 @@ export const anjaliDas: {
         rawText: "Metformin 500 mg BD with meals",
         date,
         timeOfDay: "8:30 PM (Dinner)",
-        taken: daysAgo !== 2, // missed once on day 2
-        status: daysAgo === 2 ? "not_taken" : "taken",
+        taken: ![2, 9, 16, 23, 30].includes(daysAgo),
+        status: [2, 9, 16, 23, 30].includes(daysAgo) ? "not_taken" : "taken",
         timestamp: getPastTimestamp(daysAgo, "21:00:00"),
       },
     ];
   }),
-  readings: Array.from({ length: 14 }).map((_, i) => {
-    const daysAgo = 13 - i;
+  readings: Array.from({ length: 35 }).map((_, i) => {
+    const daysAgo = 34 - i;
     return {
       id: `read-ad-${daysAgo}`,
       date: getPastDate(daysAgo),
@@ -283,8 +289,9 @@ export const anjaliDas: {
     },
   ],
   tests: [
-    { id: "test-ad-1", name: "HbA1c", date: getPastDate(30), value: "8.1", unit: "%", normalRange: "< 7.0" },
-    { id: "test-ad-2", name: "Lipid Profile (LDL)", date: getPastDate(30), value: "118", unit: "mg/dL", normalRange: "< 100" },
+    { id: "test-ad-1", name: "HbA1c", date: getPastDate(60), value: "7.9", unit: "%", normalRange: "< 7.0", status: "abnormal", isAbnormal: true },
+    { id: "test-ad-2", name: "Serum Creatinine", date: getPastDate(60), value: "0.8", unit: "mg/dL", normalRange: "0.7 - 1.3", status: "normal" },
+    { id: "test-ad-3", name: "Lipid Profile (LDL)", date: getPastDate(60), value: "96", unit: "mg/dL", normalRange: "< 100", status: "normal" },
   ],
   medChanges: [],
 };
@@ -311,6 +318,8 @@ export const sunitaDevi: {
     familyContact: { name: "Pooja Devi", relation: "Daughter", phone: "+91 91234 56789" },
     patientConsented: true,
     joinCode: "SD5514",
+    doctorId: "demo-doctor",
+    demo: true,
     triageColor: "amber",
     triageReason: "Severe abdominal pain reported (\"bahut pet dard\") · CareLoop safety rule",
     reviewed: false,
@@ -339,8 +348,8 @@ export const sunitaDevi: {
       prescribedBy: "Dr. R. Mishra",
     },
   ],
-  doses: Array.from({ length: 14 }).flatMap((_, i) => {
-    const daysAgo = 13 - i;
+  doses: Array.from({ length: 35 }).flatMap((_, i) => {
+    const daysAgo = 34 - i;
     const date = getPastDate(daysAgo);
     return [
       {
@@ -359,14 +368,14 @@ export const sunitaDevi: {
         rawText: "Metformin 1000 mg OD dinner",
         date,
         timeOfDay: "8:30 PM (Dinner)",
-        taken: true,
-        status: "taken",
+        taken: ![1, 3, 5, 10, 16, 22].includes(daysAgo),
+        status: [1, 3, 5, 10, 16, 22].includes(daysAgo) ? "not_taken" : "taken",
         timestamp: getPastTimestamp(daysAgo, "20:45:00"),
       },
     ];
   }),
-  readings: Array.from({ length: 14 }).map((_, i) => {
-    const daysAgo = 13 - i;
+  readings: Array.from({ length: 35 }).map((_, i) => {
+    const daysAgo = 34 - i;
     return {
       id: `read-sd-${daysAgo}`,
       date: getPastDate(daysAgo),
@@ -409,7 +418,9 @@ export const sunitaDevi: {
     },
   ],
   tests: [
-    { id: "test-sd-1", name: "HbA1c", date: getPastDate(20), value: "6.6", unit: "%", normalRange: "< 7.0" },
+    { id: "test-sd-1", name: "HbA1c", date: getPastDate(150), value: "8.2", unit: "%", normalRange: "< 7.0", status: "abnormal", isAbnormal: true },
+    { id: "test-sd-2", name: "Lipid Profile", date: getPastDate(400), value: "LDL 138", unit: "mg/dL", normalRange: "< 100", status: "abnormal", isAbnormal: true },
+    { id: "test-sd-3", name: "Creatinine with eGFR", date: getPastDate(390), value: "0.9", unit: "mg/dL", normalRange: "0.7 - 1.3", status: "normal" },
   ],
   medChanges: [],
 };
@@ -436,6 +447,8 @@ export const mohammedIqbal: {
     familyContact: { name: "Zainab Iqbal", relation: "Wife", phone: "+91 98111 22233" },
     patientConsented: true,
     joinCode: "MI6793",
+    doctorId: "demo-doctor",
+    demo: true,
     triageColor: "red",
     triageReason: "Severe pedal edema / leg swelling in heart failure · ESC 2021 Heart Failure + 2023 update",
     reviewed: false,
@@ -460,7 +473,7 @@ export const mohammedIqbal: {
       frequency: "BD",
       timing: "Morning & Night",
       rawText: "Sacubitril/Valsartan 50 mg BD morning and night",
-      startDate: getPastDate(40),
+      startDate: getPastDate(10),
       prescribedBy: "Dr. K. Nair",
     },
     {
@@ -474,8 +487,8 @@ export const mohammedIqbal: {
       prescribedBy: "Dr. K. Nair",
     },
   ],
-  doses: Array.from({ length: 14 }).flatMap((_, i) => {
-    const daysAgo = 13 - i;
+  doses: Array.from({ length: 35 }).flatMap((_, i) => {
+    const daysAgo = 34 - i;
     const date = getPastDate(daysAgo);
     return [
       {
@@ -484,8 +497,8 @@ export const mohammedIqbal: {
         rawText: "Torsemide 10 mg OD morning",
         date,
         timeOfDay: "8:00 AM (Morning)",
-        taken: true,
-        status: "taken",
+        taken: ![1, 2, 8, 15, 23].includes(daysAgo),
+        status: [1, 2, 8, 15, 23].includes(daysAgo) ? "not_taken" : "taken",
         timestamp: getPastTimestamp(daysAgo, "08:10:00"),
       },
       {
@@ -510,12 +523,14 @@ export const mohammedIqbal: {
       },
     ];
   }),
-  readings: Array.from({ length: 14 }).map((_, i) => {
-    const daysAgo = 13 - i;
-    // Rapid weight gain in the last 3 days: 74kg -> 74.5 -> 75.8 -> 76.8 kg
+  readings: Array.from({ length: 35 }).map((_, i) => {
+    const daysAgo = 34 - i;
+    // Rapid weight gain in the last 3-4 days: 74kg -> 74.4 -> 74.9 -> 75.8 -> 76.8 kg
     let weight = 74.0;
     let symptoms: string[] = [];
-    if (daysAgo === 2) {
+    if (daysAgo === 3) {
+      weight = 74.4;
+    } else if (daysAgo === 2) {
       weight = 74.9;
     } else if (daysAgo === 1) {
       weight = 75.8;
@@ -582,8 +597,10 @@ export const mohammedIqbal: {
     },
   ],
   tests: [
-    { id: "test-mi-1", name: "NT-proBNP", date: getPastDate(14), value: "1450", unit: "pg/mL", normalRange: "< 300" },
-    { id: "test-mi-2", name: "Serum Creatinine", date: getPastDate(14), value: "1.2", unit: "mg/dL", normalRange: "0.7 - 1.3" },
+    { id: "test-mi-potassium", name: "Serum Potassium", date: getPastDate(2), value: "5.4", unit: "mmol/L", normalRange: "3.5 - 5.0", status: "abnormal", isAbnormal: true },
+    { id: "test-mi-creatinine", name: "Serum Creatinine", date: getPastDate(2), value: "1.4", unit: "mg/dL", normalRange: "0.7 - 1.3", status: "abnormal", isAbnormal: true },
+    { id: "test-mi-1", name: "NT-proBNP", date: getPastDate(14), value: "1450", unit: "pg/mL", normalRange: "< 300", status: "abnormal", isAbnormal: true },
+    { id: "test-mi-ecg", name: "12-Lead ECG", date: getPastDate(30), value: "Sinus rhythm, anterior Q waves", unit: "report", normalRange: "Normal sinus rhythm" },
   ],
   medChanges: [],
 };
@@ -610,6 +627,8 @@ export const priyaSharma: {
     familyContact: { name: "Anil Sharma", relation: "Brother", phone: "+91 97654 32109" },
     patientConsented: true,
     joinCode: "PS5842",
+    doctorId: "demo-doctor",
+    demo: true,
     triageColor: "green",
     triageReason: "Blood pressure 126/80 on target; stable weight and medication adherence",
     reviewed: false,
@@ -648,8 +667,8 @@ export const priyaSharma: {
       prescribedBy: "Dr. S. Mehta",
     },
   ],
-  doses: Array.from({ length: 14 }).flatMap((_, i) => {
-    const daysAgo = 13 - i;
+  doses: Array.from({ length: 35 }).flatMap((_, i) => {
+    const daysAgo = 34 - i;
     const date = getPastDate(daysAgo);
     return [
       {
@@ -684,14 +703,14 @@ export const priyaSharma: {
       },
     ];
   }),
-  readings: Array.from({ length: 14 }).map((_, i) => {
-    const daysAgo = 13 - i;
+  readings: Array.from({ length: 35 }).map((_, i) => {
+    const daysAgo = 34 - i;
     return {
       id: `read-ps-${daysAgo}`,
       date: getPastDate(daysAgo),
       timestamp: getPastTimestamp(daysAgo, "08:15:00"),
-      bp_systolic: 126 + (i % 6),
-      bp_diastolic: 78 + (i % 4),
+      bp_systolic: 124 + (i % 4),
+      bp_diastolic: 76 + (i % 3),
       weight_kg: 62.1,
       source: "chat",
     };
@@ -709,9 +728,11 @@ export const priyaSharma: {
     },
   ],
   tests: [
-    { id: "test-ps-1", name: "eGFR", date: getPastDate(21), value: "42", unit: "mL/min/1.73m²", normalRange: "> 60" },
-    { id: "test-ps-2", name: "Serum Creatinine", date: getPastDate(21), value: "1.8", unit: "mg/dL", normalRange: "0.6 - 1.1" },
-    { id: "test-ps-3", name: "Serum Potassium", date: getPastDate(21), value: "4.7", unit: "mEq/L", normalRange: "3.5 - 5.0" },
+    { id: "test-ps-lipid", name: "Lipid Profile", date: getPastDate(21), value: "LDL 82", unit: "mg/dL", normalRange: "< 100", status: "normal", isAbnormal: false },
+    { id: "test-ps-1", name: "eGFR", date: getPastDate(21), value: "62", unit: "mL/min/1.73m²", normalRange: "> 60", status: "normal" },
+    { id: "test-ps-2", name: "Serum Creatinine", date: getPastDate(21), value: "0.8", unit: "mg/dL", normalRange: "0.6 - 1.1", status: "normal" },
+    { id: "test-ps-3", name: "Serum Potassium", date: getPastDate(21), value: "4.3", unit: "mEq/L", normalRange: "3.5 - 5.0", status: "normal" },
+    { id: "test-ps-ecg", name: "12-Lead ECG", date: getPastDate(28), value: "Normal sinus rhythm", unit: "report", normalRange: "Normal sinus rhythm", status: "normal" },
   ],
   medChanges: [],
 };
@@ -730,6 +751,7 @@ export const seedApprovals: ApprovalCard[] = [
     },
     patientWords: "Doctor, my weight jumped from 74 kg to nearly 77 kg in the past 3 days and my ankles feel tight and swollen. Should I double my water pill today?",
     status: "pending",
+    demo: true,
     createdAt: Date.now() - 3600 * 1000 * 3, // 3 hours ago
   },
   {
@@ -747,6 +769,7 @@ export const seedApprovals: ApprovalCard[] = [
     originalLanguage: "Hindi",
     englishText: "Doctor, after having dinner at night, I often forget Amlodipine due to being busy with work. Can I take both together in the morning?",
     status: "pending",
+    demo: true,
     createdAt: Date.now() - 3600 * 1000 * 26, // 26 hours ago (> 24h old, pins at top!)
   },
   {
@@ -764,6 +787,7 @@ export const seedApprovals: ApprovalCard[] = [
     originalLanguage: "Bengali",
     englishText: "Hello Doctor, I take Metformin regularly but sugar is still not coming below 145. Do I need to increase the dose?",
     status: "pending",
+    demo: true,
     createdAt: Date.now() - 3600 * 1000 * 8, // 8 hours ago
   },
 ];

@@ -354,6 +354,24 @@ export async function queryReports(patientId: string): Promise<Q6Result> {
     console.warn("[CareLoop Q6] Error fetching medicalHistory subcollection:", err);
   }
 
+  // 3. Structured uploaded medical reports
+  try {
+    const repSnap = await getDocs(collection(db, "patients", patientId, "reports"));
+    repSnap.forEach((d) => {
+      const data = d.data();
+      reports.push({
+        id: data.id || d.id,
+        name: data.title || data.fileName || "Medical Report",
+        date: data.date || (data.createdAt ? data.createdAt.slice(0, 10) : ""),
+        type: data.type,
+        fileName: data.fileName,
+        source: "medicalHistory",
+      });
+    });
+  } catch (err) {
+    console.warn("[CareLoop Q6] Error fetching reports subcollection:", err);
+  }
+
   reports.sort((a, b) => b.date.localeCompare(a.date));
   return { reports };
 }

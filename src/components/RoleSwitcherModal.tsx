@@ -3,11 +3,13 @@
 import React, { useState } from "react";
 import { Patient } from "@/types/careloop";
 import { Stethoscope, User, RefreshCw, X, Sparkles } from "lucide-react";
+import { authenticatedFetch } from "@/lib/api-client";
 
 interface RoleSwitcherModalProps {
   currentRole: "landing" | "doctor" | "patient";
   currentPatientId?: string;
   patients: Patient[];
+  isDemoUser?: boolean;
   onSelectDoctor: () => void;
   onSelectPatient: (patientId: string) => void;
   onResetData?: () => void;
@@ -17,16 +19,17 @@ export function RoleSwitcherModal({
   currentRole,
   currentPatientId,
   patients,
+  isDemoUser = false,
   onSelectDoctor,
   onSelectPatient,
   onResetData,
 }: RoleSwitcherModalProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  // Controlled by NEXT_PUBLIC_DEMO_MODE (default true if not explicitly "false")
+  // Controlled by NEXT_PUBLIC_DEMO_MODE AND user being a demo account
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
 
-  if (!isDemoMode) {
+  if (!isDemoMode || !isDemoUser) {
     return null;
   }
 
@@ -141,6 +144,35 @@ export function RoleSwitcherModal({
                   );
                 })}
               </div>
+            </div>
+
+            {/* Quick Demo Controls */}
+            <div className="mt-5 pt-4 border-t border-[#E3DACD] flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  if (onResetData) {
+                    onResetData();
+                  } else {
+                    if (window.confirm("Reset all patient data to demo seed state?")) {
+                      await authenticatedFetch("/api/demo/reset", { method: "POST" });
+                      window.location.reload();
+                    }
+                  }
+                }}
+                className="px-3 py-1.5 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 text-[#2A2119] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-amber-600" />
+                <span>Reset Demo Data</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="px-4 py-1.5 rounded-xl bg-[#0B7A68] hover:bg-[#086153] text-white text-xs font-bold cursor-pointer transition shadow-2xs"
+              >
+                Close
+              </button>
             </div>
           </div>
         </div>

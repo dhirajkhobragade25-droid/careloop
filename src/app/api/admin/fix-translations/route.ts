@@ -1,11 +1,26 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getFirebaseDb } from "@/lib/firebase";
 import { collection, getDocs, doc } from "firebase/firestore";
 import { safeUpdateDoc } from "@/lib/data-store";
 import { translateOfflineFallback } from "@/lib/translation-offline";
 import { runTriageForAllPatients } from "@/lib/run-triage";
+import {
+  verifyApiAuth,
+  checkRateLimitFirestore,
+  rateLimitResponse,
+  safeServerError,
+} from "@/lib/api-security";
 
-export async function POST() {
+export async function POST(req: NextRequest) {
+  // Doctor only
+  const auth = await verifyApiAuth(req, { allowedRoles: ["doctor"] });
+  if (!auth.success) return auth.response;
+
+  const rateCheck = await checkRateLimitFirestore(`fix_translations_${auth.user.uid}`, 10, 3600);
+  if (!rateCheck.allowed) {
+    return rateLimitResponse("English", rateCheck.retryAfter);
+  }
+
   const db = getFirebaseDb();
   const updatedMessages: string[] = [];
   const updatedNotes: string[] = [];
@@ -99,8 +114,7 @@ export async function POST() {
       updatedNotes,
       triageResults,
     });
-  } catch (err: any) {
-    console.error("Failed to fix translations:", err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    return safeServerError(err, "Failed to fix translations");
   }
 }

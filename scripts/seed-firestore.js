@@ -55,6 +55,8 @@ const patients = [
       familyContact: { name: "Suresh Kumar", relation: "Son", phone: "+91 98765 43210" },
       patientConsented: true,
       joinCode: "RK6281",
+      doctorId: "demo-doctor",
+      demo: true,
       triageColor: "amber",
       triageReason: "Evening Amlodipine missed 4 of last 7 days; BP 148/92 consistently above target 130/80",
       reviewed: false,
@@ -77,6 +79,82 @@ const patients = [
         extracted: { missed_doses: [{ medicine: "Amlodipine 5 mg", time: "Dinner" }], medicine_not_working: false, side_effects: [], symptoms: [], question_about_medicine: true, language: "Hindi" },
         status: "sent_to_doctor",
       }
+    ],
+    tests: [
+      { id: "test-rk-1", name: "Serum Creatinine", date: getPastDate(45), value: "0.9", unit: "mg/dL", normalRange: "0.7 - 1.2", status: "normal" },
+      { id: "test-rk-2", name: "Serum Potassium", date: getPastDate(45), value: "4.4", unit: "mEq/L", normalRange: "3.5 - 5.0", status: "normal" },
+      { id: "test-rk-3", name: "12-Lead ECG", date: getPastDate(60), value: "Normal sinus rhythm", unit: "report", normalRange: "Normal sinus rhythm", status: "normal" },
+      { id: "test-rk-4", name: "Urine Albumin-Creatinine Ratio (uACR)", date: getPastDate(420), value: "18", unit: "mg/g", normalRange: "< 30", status: "normal" },
+    ],
+    reports: [
+      {
+        id: "rep-rk-kft",
+        type: "LAB_PANELS",
+        title: "KFT / RFT Lab Panel",
+        date: getPastDate(14),
+        fileName: "kft-scan.jpg",
+        fileType: "image",
+        fileSizeKb: 124,
+        labParameters: [
+          { parameter: "Serum Creatinine", value: "0.9", unit: "mg/dL", normalRange: "0.7 - 1.2", status: "normal", isAbnormal: false, date: getPastDate(14), panelName: "KFT" },
+          { parameter: "Serum Potassium", value: "4.4", unit: "mEq/L", normalRange: "3.5 - 5.0", status: "normal", isAbnormal: false, date: getPastDate(14), panelName: "KFT" },
+          { parameter: "Blood Urea Nitrogen (BUN)", value: "14", unit: "mg/dL", normalRange: "7 - 20", status: "normal", isAbnormal: false, date: getPastDate(14), panelName: "KFT" }
+        ]
+      },
+      {
+        id: "rep-rk-kft-dup",
+        type: "LAB_PANELS",
+        title: "KFT / RFT Lab Panel",
+        date: getPastDate(14),
+        fileName: "kft-scan-copy.jpg",
+        fileType: "image",
+        fileSizeKb: 122,
+        isDuplicate: true,
+        labParameters: [
+          { parameter: "Serum Creatinine", value: "0.9", unit: "mg/dL", normalRange: "0.7 - 1.2", status: "normal", isAbnormal: false, date: getPastDate(14), panelName: "KFT" },
+          { parameter: "Serum Potassium", value: "4.4", unit: "mEq/L", normalRange: "3.5 - 5.0", status: "normal", isAbnormal: false, date: getPastDate(14), panelName: "KFT" },
+          { parameter: "Blood Urea Nitrogen (BUN)", value: "14", unit: "mg/dL", normalRange: "7 - 20", status: "normal", isAbnormal: false, date: getPastDate(14), panelName: "KFT" }
+        ]
+      },
+      {
+        id: "rep-rk-ecg",
+        type: "IMAGING",
+        title: "12-Lead ECG",
+        date: getPastDate(14),
+        fileName: "ecg-trace.jpg",
+        fileType: "image",
+        fileSizeKb: 148,
+        imaging: {
+          modality: "ECG",
+          bodyPart: "Heart",
+          date: getPastDate(14),
+          impression: "Normal sinus rhythm, heart rate 72 bpm, no ST-T abnormalities."
+        }
+      },
+      {
+        id: "rep-rk-hba1c-1",
+        type: "LAB_PANELS",
+        title: "HbA1c Lab Report",
+        date: getPastDate(45),
+        fileName: "hba1c-oct.pdf",
+        fileType: "pdf",
+        fileSizeKb: 85,
+        labParameters: [
+          { parameter: "HbA1c", value: "6.8", unit: "%", normalRange: "< 5.7", status: "high", isAbnormal: true, date: getPastDate(45), panelName: "HbA1c" }
+        ]
+      },
+      {
+        id: "rep-rk-hba1c-2",
+        type: "LAB_PANELS",
+        title: "HbA1c Lab Report",
+        date: getPastDate(15),
+        fileName: "hba1c-nov.pdf",
+        fileType: "pdf",
+        fileSizeKb: 82,
+        labParameters: [
+          { parameter: "HbA1c", value: "6.7", unit: "%", normalRange: "< 5.7", status: "high", isAbnormal: true, date: getPastDate(15), panelName: "HbA1c" }
+        ]
+      }
     ]
   },
   {
@@ -91,6 +169,8 @@ const patients = [
       familyContact: { name: "Subhash Das", relation: "Husband", phone: "+91 94321 09876" },
       patientConsented: true,
       joinCode: "AD4829",
+      doctorId: "demo-doctor",
+      demo: true,
       triageColor: "red",
       triageReason: "Emergency red flag: severe shortness of breath with orthopnea (RED-BREATHING)",
       reviewed: false,
@@ -124,6 +204,76 @@ const patients = [
         extracted: { missed_doses: [], medicine_not_working: true, medicine_not_working_details: "Metformin 500 mg BD - sugar remains above 145", side_effects: [], symptoms: [], question_about_medicine: true, language: "Bengali" },
         status: "sent_to_doctor",
       }
+    ],
+    tests: [
+      { id: "test-ad-1", name: "HbA1c", date: getPastDate(60), value: "7.9", unit: "%", normalRange: "< 7.0", status: "abnormal", isAbnormal: true },
+      { id: "test-ad-2", name: "Serum Creatinine", date: getPastDate(60), value: "0.8", unit: "mg/dL", normalRange: "0.7 - 1.3", status: "normal" },
+      { id: "test-ad-3", name: "Lipid Profile (LDL)", date: getPastDate(60), value: "96", unit: "mg/dL", normalRange: "< 100", status: "normal" },
+      { id: "test-ad-prev-hb", name: "Hemoglobin", date: getPastDate(30), value: "10.1", unit: "g/dL", normalRange: "12.0 - 15.0", status: "low", isAbnormal: true },
+    ],
+    reports: [
+      {
+        id: "rep-ad-cbc",
+        type: "LAB_PANELS",
+        title: "Complete Blood Count (CBC)",
+        date: getPastDate(5),
+        fileName: "cbc-report.pdf",
+        fileType: "pdf",
+        fileSizeKb: 135,
+        labParameters: [
+          { parameter: "Hb", value: "9.2", unit: "g/dL", normalRange: "12.0 - 15.0", status: "low", isAbnormal: true, date: getPastDate(5), panelName: "CBC" },
+          { parameter: "MCV", value: "72", unit: "fL", normalRange: "80 - 100", status: "low", isAbnormal: true, date: getPastDate(5), panelName: "CBC" },
+          { parameter: "TLC", value: "6,800", unit: "/uL", normalRange: "4,000 - 11,000", status: "normal", isAbnormal: false, date: getPastDate(5), panelName: "CBC" },
+          { parameter: "Platelet Count", value: "220,000", unit: "/uL", normalRange: "150,000 - 450,000", status: "normal", isAbnormal: false, date: getPastDate(5), panelName: "CBC" }
+        ]
+      },
+      {
+        id: "rep-ad-lft",
+        type: "LAB_PANELS",
+        title: "Liver Function Test (LFT)",
+        date: getPastDate(5),
+        fileName: "lft-scan.jpg",
+        fileType: "image",
+        fileSizeKb: 142,
+        labParameters: [
+          { parameter: "Total Bilirubin", value: "0.8", unit: "mg/dL", normalRange: "0.2 - 1.2", status: "normal", isAbnormal: false, date: getPastDate(5), panelName: "LFT" },
+          { parameter: "SGOT (AST)", value: "24", unit: "U/L", normalRange: "10 - 40", status: "normal", isAbnormal: false, date: getPastDate(5), panelName: "LFT" },
+          { parameter: "SGPT (ALT)", value: "28", unit: "U/L", normalRange: "7 - 56", status: "normal", isAbnormal: false, date: getPastDate(5), panelName: "LFT" },
+          { parameter: "Alkaline Phosphatase (ALP)", value: "85", unit: "U/L", normalRange: "44 - 147", status: "normal", isAbnormal: false, date: getPastDate(5), panelName: "LFT" }
+        ]
+      },
+      {
+        id: "rep-ad-usg",
+        type: "IMAGING",
+        title: "USG Abdomen",
+        date: getPastDate(5),
+        fileName: "usg-abdomen.jpg",
+        fileType: "image",
+        fileSizeKb: 165,
+        imaging: {
+          modality: "USG",
+          bodyPart: "Abdomen",
+          date: getPastDate(5),
+          impression: "Grade 1 fatty infiltration of liver. Gallbladder, kidneys and spleen unremarkable."
+        }
+      },
+      {
+        id: "rep-ad-rx",
+        type: "PRESCRIPTIONS",
+        title: "Prescription Slip (Clinic Visit)",
+        date: getPastDate(4),
+        fileName: "rx-slip.jpg",
+        fileType: "image",
+        fileSizeKb: 110,
+        prescription: {
+          date: getPastDate(4),
+          doctorName: "Dr. B. Sengupta",
+          medicines: [
+            { name: "Metformin", dose: "1000 mg", frequency: "BD", timing: "After Meals", rawText: "Metformin 1000 mg BD" },
+            { name: "Losartan", dose: "50 mg", frequency: "OD", timing: "Morning", rawText: "Losartan 50 mg OD" }
+          ]
+        }
+      }
     ]
   },
   {
@@ -138,6 +288,8 @@ const patients = [
       familyContact: { name: "Pooja Devi", relation: "Daughter", phone: "+91 91234 56789" },
       patientConsented: true,
       joinCode: "SD5514",
+      doctorId: "demo-doctor",
+      demo: true,
       triageColor: "green",
       triageReason: "All fasting and post-meal sugars within target; 100% medication compliance",
       reviewed: true,
@@ -148,7 +300,44 @@ const patients = [
       { id: "med-sd-1", name: "Glimepiride", dose: "1 mg", frequency: "OD", timing: "8:00 AM (Before Breakfast)", rawText: "Glimepiride 1 mg OD before breakfast", startDate: getPastDate(90), prescribedBy: "Dr. R. Mishra" },
       { id: "med-sd-2", name: "Metformin", dose: "1000 mg", frequency: "OD", timing: "8:30 PM (Dinner)", rawText: "Metformin 1000 mg OD dinner", startDate: getPastDate(90), prescribedBy: "Dr. R. Mishra" }
     ],
-    notes: []
+    notes: [],
+    tests: [
+      { id: "test-sd-1", name: "HbA1c", date: getPastDate(150), value: "8.2", unit: "%", normalRange: "< 7.0", status: "abnormal", isAbnormal: true },
+      { id: "test-sd-2", name: "Lipid Profile", date: getPastDate(400), value: "LDL 138", unit: "mg/dL", normalRange: "< 100", status: "abnormal", isAbnormal: true },
+      { id: "test-sd-3", name: "Creatinine with eGFR", date: getPastDate(390), value: "0.9", unit: "mg/dL", normalRange: "0.7 - 1.3", status: "normal" },
+    ],
+    reports: [
+      {
+        id: "rep-sd-ugie",
+        type: "PROCEDURES",
+        title: "Upper GI Endoscopy (UGIE)",
+        date: getPastDate(12),
+        fileName: "ugie-report.pdf",
+        fileType: "pdf",
+        fileSizeKb: 145,
+        procedure: {
+          procedureName: "UGI Endoscopy",
+          date: getPastDate(12),
+          findings: "Mucosa of esophagus and stomach visualized. Mild antral erythema observed.",
+          impression: "Mild antral erythema suggestive of gastritis. No ulcer or active bleeding."
+        }
+      },
+      {
+        id: "rep-sd-hpe",
+        type: "PATHOLOGY",
+        title: "Gastric Antral Biopsy HPE",
+        date: getPastDate(8),
+        fileName: "biopsy-hpe.jpg",
+        fileType: "image",
+        fileSizeKb: 130,
+        pathology: {
+          testType: "Biopsy HPE",
+          date: getPastDate(8),
+          specimen: "Antral Gastric Mucosa",
+          finalDiagnosis: "Chronic superficial non-specific gastritis. Negative for H. pylori and malignancy."
+        }
+      }
+    ]
   },
   {
     patient: {
@@ -162,6 +351,8 @@ const patients = [
       familyContact: { name: "Zainab Iqbal", relation: "Wife", phone: "+91 98111 22233" },
       patientConsented: true,
       joinCode: "MI6793",
+      doctorId: "demo-doctor",
+      demo: true,
       triageColor: "red",
       triageReason: "Weight increased 2.8 kg in 3 days (fluid overload risk); new bilateral ankle swelling reported",
       reviewed: false,
@@ -170,7 +361,7 @@ const patients = [
     },
     medicines: [
       { id: "med-mi-1", name: "Torsemide", dose: "10 mg", frequency: "OD", timing: "8:00 AM (Morning)", rawText: "Torsemide 10 mg OD morning", startDate: getPastDate(40), prescribedBy: "Dr. K. Nair" },
-      { id: "med-mi-2", name: "Sacubitril/Valsartan", dose: "50 mg", frequency: "BD", timing: "Morning & Night", rawText: "Sacubitril/Valsartan 50 mg BD morning and night", startDate: getPastDate(40), prescribedBy: "Dr. K. Nair" },
+      { id: "med-mi-2", name: "Sacubitril/Valsartan", dose: "50 mg", frequency: "BD", timing: "Morning & Night", rawText: "Sacubitril/Valsartan 50 mg BD morning and night", startDate: getPastDate(10), prescribedBy: "Dr. K. Nair" },
       { id: "med-mi-3", name: "Bisoprolol", dose: "2.5 mg", frequency: "OD", timing: "8:00 AM (Morning)", rawText: "Bisoprolol 2.5 mg OD morning", startDate: getPastDate(40), prescribedBy: "Dr. K. Nair" }
     ],
     notes: [
@@ -181,6 +372,42 @@ const patients = [
         text: "Doctor, my weight jumped from 74 kg to nearly 77 kg in the past 3 days and my ankles feel tight and swollen. Should I double my water pill today?",
         extracted: { missed_doses: [], medicine_not_working: false, side_effects: [], symptoms: ["Weight gain +2.8kg in 3 days", "Bilateral ankle swelling"], question_about_medicine: true, language: "English" },
         status: "sent_to_doctor",
+      }
+    ],
+    tests: [
+      { id: "test-mi-potassium", name: "Serum Potassium", date: getPastDate(2), value: "5.4", unit: "mmol/L", normalRange: "3.5 - 5.0", status: "abnormal", isAbnormal: true },
+      { id: "test-mi-creatinine", name: "Serum Creatinine", date: getPastDate(2), value: "1.4", unit: "mg/dL", normalRange: "0.7 - 1.3", status: "abnormal", isAbnormal: true },
+      { id: "test-mi-1", name: "NT-proBNP", date: getPastDate(14), value: "1450", unit: "pg/mL", normalRange: "< 300", status: "abnormal", isAbnormal: true },
+      { id: "test-mi-ecg", name: "12-Lead ECG", date: getPastDate(30), value: "Sinus rhythm, anterior Q waves", unit: "report", normalRange: "Normal sinus rhythm" },
+    ],
+    reports: [
+      {
+        id: "rep-mi-echo",
+        type: "IMAGING",
+        title: "2D Echocardiogram",
+        date: getPastDate(3),
+        fileName: "2d-echo.pdf",
+        fileType: "pdf",
+        fileSizeKb: 155,
+        imaging: {
+          modality: "2D Echo",
+          bodyPart: "Heart",
+          date: getPastDate(3),
+          impression: "Dilated left ventricle with global hypokinesia. Left ventricular ejection fraction (LVEF) 35%. Grade II diastolic dysfunction."
+        }
+      },
+      {
+        id: "rep-mi-kft",
+        type: "LAB_PANELS",
+        title: "KFT Panel",
+        date: getPastDate(2),
+        fileName: "kft.jpg",
+        fileType: "image",
+        fileSizeKb: 118,
+        labParameters: [
+          { parameter: "Serum Creatinine", value: "1.4", unit: "mg/dL", normalRange: "0.7 - 1.2", status: "high", isAbnormal: true, date: getPastDate(2), panelName: "KFT" },
+          { parameter: "Serum Potassium", value: "5.4", unit: "mEq/L", normalRange: "3.5 - 5.0", status: "high", isAbnormal: true, date: getPastDate(2), panelName: "KFT" }
+        ]
       }
     ]
   },
@@ -196,6 +423,8 @@ const patients = [
       familyContact: { name: "Anil Sharma", relation: "Brother", phone: "+91 97654 32109" },
       patientConsented: true,
       joinCode: "PS5842",
+      doctorId: "demo-doctor",
+      demo: true,
       triageColor: "green",
       triageReason: "Blood pressure 126/80 on target; stable weight and medication adherence",
       reviewed: false,
@@ -207,7 +436,39 @@ const patients = [
       { id: "med-ps-2", name: "Sodium Bicarbonate", dose: "500 mg", frequency: "TDS", timing: "After Meals (Breakfast, Lunch, Dinner)", rawText: "Sodium Bicarbonate 500 mg TDS", startDate: getPastDate(90), prescribedBy: "Dr. S. Mehta" },
       { id: "med-ps-3", name: "Nifedipine Retard", dose: "20 mg", frequency: "BD", timing: "8:00 AM & 8:00 PM", rawText: "Nifedipine Retard 20 mg BD", startDate: getPastDate(90), prescribedBy: "Dr. S. Mehta" }
     ],
-    notes: []
+    notes: [],
+    tests: [
+      { id: "test-ps-lipid", name: "Lipid Profile", date: getPastDate(21), value: "LDL 82", unit: "mg/dL", normalRange: "< 100", status: "normal", isAbnormal: false },
+      { id: "test-ps-1", name: "eGFR", date: getPastDate(21), value: "62", unit: "mL/min/1.73m²", normalRange: "> 60", status: "normal" },
+      { id: "test-ps-2", name: "Serum Creatinine", date: getPastDate(21), value: "0.8", unit: "mg/dL", normalRange: "0.6 - 1.1", status: "normal" },
+      { id: "test-ps-3", name: "Serum Potassium", date: getPastDate(21), value: "4.3", unit: "mEq/L", normalRange: "3.5 - 5.0", status: "normal" },
+      { id: "test-ps-ecg", name: "12-Lead ECG", date: getPastDate(28), value: "Normal sinus rhythm", unit: "report", normalRange: "Normal sinus rhythm", status: "normal" },
+    ],
+    reports: [
+      {
+        id: "rep-ps-ana",
+        type: "LAB_PANELS",
+        title: "ANA by IFA",
+        date: getPastDate(18),
+        fileName: "ana-test.pdf",
+        fileType: "pdf",
+        fileSizeKb: 96,
+        labParameters: [
+          {
+            parameter: "Antinuclear Antibodies (ANA) by IFA",
+            value: "Positive",
+            unit: "Titre",
+            normalRange: "Negative (< 1:80)",
+            status: "abnormal",
+            isAbnormal: true,
+            date: getPastDate(18),
+            panelName: "ANA",
+            titre: "1:320",
+            pattern: "Speckled pattern"
+          }
+        ]
+      }
+    ]
   }
 ];
 
@@ -280,9 +541,21 @@ async function runSeed() {
       await setDoc(doc(db, "patients", pid, "notes", n.id), { ...n, patientId: pid });
     }
 
-    // 14 days readings & doses
-    for (let i = 0; i < 14; i++) {
-      const daysAgo = 13 - i;
+    if (item.tests) {
+      for (const t of item.tests) {
+        await setDoc(doc(db, "patients", pid, "tests", t.id), { ...t, patientId: pid });
+      }
+    }
+
+    if (item.reports) {
+      for (const r of item.reports) {
+        await setDoc(doc(db, "patients", pid, "reports", r.id), { ...r, patientId: pid });
+      }
+    }
+
+    // 35 days (5 weeks) readings & doses
+    for (let i = 0; i < 35; i++) {
+      const daysAgo = 34 - i;
       const date = getPastDate(daysAgo);
 
       let bp_systolic = null;
@@ -293,33 +566,37 @@ async function runSeed() {
       let symptoms = [];
 
       if (pid === "pat-mohammed-iqbal") {
-        bp_systolic = 118;
-        bp_diastolic = 76;
-        weight_kg = daysAgo === 0 ? 76.8 : daysAgo === 1 ? 75.8 : daysAgo === 2 ? 74.9 : 74.0;
+        bp_systolic = 156 + (i % 8);
+        bp_diastolic = 94 + (i % 4);
+        weight_kg = daysAgo === 0 ? 76.8 : daysAgo === 1 ? 75.8 : daysAgo === 2 ? 74.9 : daysAgo === 3 ? 74.4 : 74.0;
         symptoms = daysAgo === 0
           ? ["Bilateral ankle swelling", "Exertional breathlessness", "Weight gain +2.8kg in 3 days"]
           : daysAgo === 1
           ? ["Mild swelling in ankles"]
           : [];
       } else if (pid === "pat-ramesh-kumar") {
-        const missed = [1, 3, 4, 6, 9].includes(daysAgo);
-        bp_systolic = missed ? 148 : 132;
-        bp_diastolic = missed ? 92 : 80;
+        const missed = [1, 3, 4, 6, 9, 12, 15, 17, 20, 24, 27, 30].includes(daysAgo);
+        bp_systolic = missed ? 148 + (i % 5) : 132 + (i % 4);
+        bp_diastolic = missed ? 92 + (i % 4) : 80 + (i % 3);
         weight_kg = 71.5;
         symptoms = missed ? ["Morning headache"] : [];
       } else if (pid === "pat-anjali-das") {
-        bp_systolic = 126;
-        bp_diastolic = 78;
-        sugar_fasting = 144 + (i % 18); // 144-161 (above 110 target)
-        sugar_after_meal = 188 + (i % 20);
+        bp_systolic = 172 + (i % 12);
+        bp_diastolic = 102 + (i % 6);
+        sugar_fasting = 215 + (i % 28);
+        sugar_after_meal = 255 + (i % 32);
         weight_kg = 64.0;
+        symptoms = daysAgo <= 2 ? ["Severe dizziness", "Headache"] : [];
       } else if (pid === "pat-sunita-devi") {
-        sugar_fasting = 98 + (i % 8); // 98-105 (well below 110 target)
-        sugar_after_meal = 128 + (i % 10);
+        bp_systolic = 134 + (i % 6);
+        bp_diastolic = 84 + (i % 4);
+        sugar_fasting = 148 + (i % 14); // 148-162 (above 110 target)
+        sugar_after_meal = 198 + (i % 18); // 198-216 (above 140 target)
         weight_kg = 59.2;
+        symptoms = daysAgo === 0 ? ["Abdominal pain"] : [];
       } else if (pid === "pat-priya-sharma") {
-        bp_systolic = 126 + (i % 3); // 126-128 (below 130 target)
-        bp_diastolic = 78 + (i % 2); // 78-79 (below 80 target)
+        bp_systolic = 122 + (i % 4); // 122-126 (below 130 target)
+        bp_diastolic = 76 + (i % 3); // 76-79 (below 80 target)
         weight_kg = 62.1;
       }
 
@@ -345,48 +622,30 @@ async function runSeed() {
 
       await setDoc(doc(db, "patients", pid, "readings", `read-${pid}-${daysAgo}`), readingDoc);
 
-      // 14 days doses for Ramesh (showing adherence pattern)
-      if (pid === "pat-ramesh-kumar") {
-        const eveningMissed = [1, 3, 4, 6, 9].includes(daysAgo);
-        // Telmisartan (morning) - taken
-        await setDoc(doc(db, "patients", pid, "doses", `dose-rk-m-${daysAgo}`), {
-          id: `dose-rk-m-${daysAgo}`,
-          patientId: pid,
-          medicine: "Telmisartan 40 mg",
-          rawText: "Telmisartan 40 mg OD 7 am",
-          date,
-          timeOfDay: "7:00 AM (Morning)",
-          taken: true,
-          status: "taken",
-          timestamp: getPastTimestamp(daysAgo, "07:15:00"),
-        });
-        // Amlodipine (evening) - missed on 4 of last 7 days
-        await setDoc(doc(db, "patients", pid, "doses", `dose-rk-e-${daysAgo}`), {
-          id: `dose-rk-e-${daysAgo}`,
-          patientId: pid,
-          medicine: "Amlodipine 5 mg",
-          rawText: "Amlodipine 5 mg OD at dinner",
-          date,
-          timeOfDay: "8:00 PM (Dinner)",
-          taken: !eveningMissed,
-          status: eveningMissed ? "not_taken" : "taken",
-          timestamp: getPastTimestamp(daysAgo, "20:30:00"),
-        });
-      } else if (daysAgo === 0) {
-        // Today doses for other patients
-        for (const m of item.medicines) {
-          await setDoc(doc(db, "patients", pid, "doses", `dose-${m.id}-${date}`), {
-            id: `dose-${m.id}-${date}`,
-            patientId: pid,
-            medicine: `${m.name} ${m.dose}`,
-            rawText: m.rawText,
-            date,
-            timeOfDay: m.timing,
-            taken: true,
-            status: "taken",
-            timestamp: new Date().toISOString(),
-          });
+      // 35 days doses for all patients across medicines
+      for (const m of item.medicines) {
+        let taken = true;
+        if (pid === "pat-ramesh-kumar" && m.id === "med-rk-2") {
+          taken = ![1, 3, 4, 6, 9, 12, 15, 17, 20, 24, 27, 30].includes(daysAgo);
+        } else if (pid === "pat-mohammed-iqbal" && m.id === "med-mi-1") {
+          taken = ![1, 2, 8, 15, 23].includes(daysAgo);
+        } else if (pid === "pat-sunita-devi" && m.id === "med-sd-2") {
+          taken = ![1, 3, 5, 10, 16, 22].includes(daysAgo);
+        } else if (pid === "pat-anjali-das" && daysAgo % 4 === 1) {
+          taken = false;
         }
+
+        await setDoc(doc(db, "patients", pid, "doses", `dose-${m.id}-${daysAgo}`), {
+          id: `dose-${m.id}-${daysAgo}`,
+          patientId: pid,
+          medicine: `${m.name} ${m.dose}`,
+          rawText: m.rawText,
+          date,
+          timeOfDay: m.timing,
+          taken,
+          status: taken ? "taken" : "not_taken",
+          timestamp: getPastTimestamp(daysAgo, m.timing.includes("Dinner") || m.timing.includes("Night") ? "20:30:00" : "08:00:00"),
+        });
       }
     }
 
@@ -404,6 +663,84 @@ async function runSeed() {
       timestamp: new Date().toISOString(),
     });
   }
+
+  // Seed voice check-in sessions for Ramesh Kumar
+  await setDoc(doc(db, "patients", "pat-ramesh-kumar", "voice_checkins", "voice-rk-1"), {
+    id: "voice-rk-1",
+    patientId: "pat-ramesh-kumar",
+    startedAt: getPastTimestamp(2, "08:30:00"),
+    endedAt: getPastTimestamp(2, "08:32:30"),
+    durationSeconds: 150,
+    status: "completed",
+    language: "Hindi",
+    summaryEn: "Morning voice check-in completed. Patient confirmed BP was 134/84 mmHg and morning Telmisartan 40 mg was taken. Noted mild fatigue; reminded to rest.",
+    transcript: [
+      { speaker: "agent", text: "नमस्ते रमेश जी, आज आप कैसा महसूस कर रहे हैं?", timestamp: getPastTimestamp(2, "08:30:05") },
+      { speaker: "patient", text: "नमस्ते, आज सुबह का बीपी 134/84 आया है।", timestamp: getPastTimestamp(2, "08:30:20") },
+      { speaker: "agent", text: "आपने बीपी बताया 134/84, क्या यह ठीक है? और क्या आपने सुबह की टेल्मिसार्टन ले ली?", timestamp: getPastTimestamp(2, "08:30:35") },
+      { speaker: "patient", text: "हाँ ठीक है, और दवा ले ली है।", timestamp: getPastTimestamp(2, "08:30:45") },
+      { speaker: "agent", text: "बहुत अच्छा। क्या कोई नई या बढ़ती तकलीफ महसूस हो रही है?", timestamp: getPastTimestamp(2, "08:30:58") },
+      { speaker: "patient", text: "नहीं, बस थोड़ी थकान है बाकी सब ठीक है।", timestamp: getPastTimestamp(2, "08:31:10") },
+      { speaker: "agent", text: "धन्यवाद रमेश जी। अपना ध्यान रखें और आराम करें। आपका दिन शुभ हो।", timestamp: getPastTimestamp(2, "08:31:25") }
+    ],
+    readingsCaptured: [
+      { type: "bp", values: { systolic: 134, diastolic: 84 }, time: "morning" }
+    ],
+    dosesCaptured: [
+      { medicineId: "med-rk-1", medicineName: "Telmisartan 40 mg", taken: true, time: "morning" }
+    ],
+    symptomsReported: ["mild fatigue"],
+    triageColor: "GREEN",
+    triageReason: "ESC 2024 home BP 134/84 mmHg near target, Telmisartan taken",
+  });
+
+  await setDoc(doc(db, "patients", "pat-ramesh-kumar", "voice_checkins", "voice-rk-2"), {
+    id: "voice-rk-2",
+    patientId: "pat-ramesh-kumar",
+    startedAt: getPastTimestamp(1, "09:15:00"),
+    endedAt: getPastTimestamp(1, "09:16:00"),
+    durationSeconds: 60,
+    status: "incomplete",
+    language: "Hindi",
+    summaryEn: "Voice check-in dropped after 60s before morning dose confirmation.",
+    transcript: [
+      { speaker: "agent", text: "नमस्ते रमेश जी, आज आप कैसा महसूस कर रहे हैं?", timestamp: getPastTimestamp(1, "09:15:05") },
+      { speaker: "patient", text: "नमस्ते, आवाज कट रही है...", timestamp: getPastTimestamp(1, "09:15:20") }
+    ],
+    readingsCaptured: [],
+    dosesCaptured: [],
+    symptomsReported: [],
+    triageColor: "AMBER",
+    triageReason: "Voice check-in incomplete, doctor to review",
+  });
+
+  // Seed voice check-in session for Anjali Das
+  await setDoc(doc(db, "patients", "pat-anjali-das", "voice_checkins", "voice-ad-1"), {
+    id: "voice-ad-1",
+    patientId: "pat-anjali-das",
+    startedAt: getPastTimestamp(3, "08:45:00"),
+    endedAt: getPastTimestamp(3, "08:47:45"),
+    durationSeconds: 165,
+    status: "completed",
+    language: "Bengali",
+    summaryEn: "Fasting blood sugar 135 mg/dL reported; Glimepiride taken. No dizziness reported.",
+    transcript: [
+      { speaker: "agent", text: "নমস্কার অঞ্জলি দিদি, আজ আপনার কেমন লাগছে?", timestamp: getPastTimestamp(3, "08:45:05") },
+      { speaker: "patient", text: "আজ সকালের সুগার ১৩৫ এসেছে।", timestamp: getPastTimestamp(3, "08:45:20") },
+      { speaker: "agent", text: "আপনি সুগার বললেন ১৩৫, এটা কি ঠিক আছে? সকালের ওষুধ কি খেয়েছেন?", timestamp: getPastTimestamp(3, "08:45:35") },
+      { speaker: "patient", text: "হ্যাঁ, ওষুধ খেয়েছি। মাথা ঘোরেনি।", timestamp: getPastTimestamp(3, "08:45:48") },
+      { speaker: "agent", text: "ধন্যবাদ অঞ্জলি দিদি। ভালো থাকবেন ও বিশ্রাম নেবেন।", timestamp: getPastTimestamp(3, "08:46:00") }
+    ],
+    readingsCaptured: [
+      { type: "sugar_fasting", values: { value: 135 }, time: "fasting" }
+    ],
+    dosesCaptured: [
+      { medicineId: "med-ad-1", medicineName: "Glimepiride 2 mg", taken: true, time: "morning" }
+    ],
+    symptomsReported: [],
+    triageColor: "GREEN",
+    triageReason: "ADA 2026 fasting sugar near target, morning dose taken",
+  });
 
   for (const a of seedApprovals) {
     await setDoc(doc(db, "approvals", a.id), a);

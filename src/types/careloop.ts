@@ -93,6 +93,38 @@ export interface LabTest {
   value: string;
   unit: string;
   normalRange: string;
+  status?: "normal" | "abnormal";
+  isAbnormal?: boolean;
+}
+
+export type TestSuggestionGroupType =
+  | "this_week"
+  | "next_blood_draw"
+  | "recently_done";
+
+export interface TestSuggestionItem {
+  id: string;
+  testName: string;
+  group: TestSuggestionGroupType;
+  lineText: string;
+  reason: string;
+  sourceType: "rule" | "ai" | "disagreement";
+  sourceLabel: string;
+  dataUsed?: string;
+  guideline?: string;
+  aiReason?: string;
+  codeReason?: string;
+  isAbnormal?: boolean;
+  approved?: boolean;
+  dismissed?: boolean;
+  doctorNote?: string;
+}
+
+export interface TestSuggestionGroup {
+  group: TestSuggestionGroupType;
+  title: string;
+  description: string;
+  items: TestSuggestionItem[];
 }
 
 export interface PatientNote {
@@ -103,6 +135,7 @@ export interface PatientNote {
   originalText?: string;
   originalLanguage?: Language | string;
   englishText?: string;
+  translationPending?: boolean;
   translationError?: boolean;
   extracted?: {
     missed_doses?: Array<{ medicine: string; time: string }>;
@@ -148,20 +181,25 @@ export interface ApprovalCard {
   id: string;
   patientId: string;
   patientName: string;
-  tool: "alert_doctor" | "propose_to_doctor" | "patient_note";
+  tool: "alert_doctor" | "propose_to_doctor" | "patient_note" | "weekly_review" | "test_suggestion";
   details: {
     reason?: string;
     severity?: "urgent" | "moderate" | "routine";
     action?: string;
     extractedNote?: any;
     medicationChangeProposal?: string;
+    decisionAction?: "continue_as_is" | "change" | "ask_to_visit";
+    weeklyStats?: any;
+    testSuggestion?: any;
   };
   patientWords: string;
   patientWordsOriginal?: string | null;
   originalLanguage?: Language | string | null;
   englishText?: string | null;
+  translationPending?: boolean;
   translationError?: boolean;
   status: "pending" | "approved" | "rejected";
+  demo?: boolean;
   createdAt: number; // epoch ms
   repliedAt?: number;
   doctorReply?: string;
@@ -181,6 +219,8 @@ export interface Patient {
   familyContact: FamilyContact;
   patientConsented: boolean;
   joinCode: string;
+  doctorId?: string;
+  demo?: boolean;
   triageColor: TriageColor;
   triageReason: string;
   reviewed: boolean;
@@ -249,4 +289,280 @@ export interface ChatMessage {
   isFixedMessage?: boolean;
   isEmergency?: boolean;
   type?: string;
+  fileDataUrl?: string;
+  fileName?: string;
+  fileType?: "image" | "pdf";
+  reportId?: string;
+  reportSummary?: string;
 }
+
+export type MedicalReportType =
+  | "LAB_PANELS"
+  | "IMAGING"
+  | "PROCEDURES"
+  | "PATHOLOGY"
+  | "PRESCRIPTIONS";
+
+export interface LabPanelParameter {
+  parameter: string;
+  value: string;
+  unit: string;
+  normalRange: string;
+  status: "normal" | "abnormal" | "high" | "low";
+  isAbnormal: boolean;
+  date: string;
+  panelName: string;
+  titre?: string;
+  pattern?: string;
+}
+
+export interface ImagingReportData {
+  modality: string; // e.g. "USG", "CT", "CECT", "NCCT", "HRCT", "MRI", "MRCP", "X-ray", "2D Echo", "ECG"
+  bodyPart: string;
+  date: string;
+  impression: string; // Copied word for word
+  conclusion?: string;
+  findings?: string;
+}
+
+export interface ProcedureReportData {
+  procedureName: string; // e.g. "UGI Endoscopy", "Colonoscopy"
+  date: string;
+  findings: string; // Copied word for word
+  impression: string; // Copied word for word
+}
+
+export interface PathologyReportData {
+  testType: string; // e.g. "Biopsy", "HPE", "HP", "FNAC", "Cytology"
+  date: string;
+  specimen: string;
+  finalDiagnosis: string; // Copied word for word
+}
+
+export interface PrescriptionMedicineItem {
+  name: string;
+  dose: string;
+  frequency?: string;
+  timing?: string;
+  rawText?: string;
+}
+
+export interface PrescriptionReportData {
+  date: string;
+  doctorName?: string;
+  medicines: PrescriptionMedicineItem[];
+}
+
+export interface MedicalReport {
+  id: string;
+  patientId: string;
+  type: MedicalReportType;
+  title: string;
+  date: string;
+  createdAt: string;
+  fileName: string;
+  fileDataUrl?: string; // Small compressed copy under 200 KB
+  fileType: "image" | "pdf";
+  originalMimeType?: string;
+  fileSizeKb?: number;
+  isDuplicate?: boolean;
+  duplicateOfId?: string;
+  labParameters?: LabPanelParameter[];
+  imaging?: ImagingReportData;
+  procedure?: ProcedureReportData;
+  pathology?: PathologyReportData;
+  prescription?: PrescriptionReportData;
+  rawExtractionText?: string;
+}
+
+export interface FlaggedLabPanelItem {
+  parameter: string;
+  value: string;
+  unit: string;
+  normalRange: string;
+  direction: "low" | "high" | "abnormal";
+  previousValue?: string;
+  previousDate?: string;
+  trend?: "up" | "down" | "same";
+}
+
+export interface FlaggedLabPanelGroup {
+  panelName: string;
+  totalParameters: number;
+  abnormalCount: number;
+  abnormalItems: FlaggedLabPanelItem[];
+  allWithinRange: boolean;
+  lineText: string;
+}
+
+export interface ImagingProcedurePathologyBriefItem {
+  id: string;
+  reportName: string;
+  date: string;
+  bodyPartOrSpecimen?: string;
+  quotedImpressionOrDiagnosis: string;
+  type: "IMAGING" | "PROCEDURES" | "PATHOLOGY";
+}
+
+export interface RepeatedTestRun {
+  date: string;
+  value: string;
+  unit?: string;
+}
+
+export interface RepeatedTestItem {
+  testName: string;
+  runs: RepeatedTestRun[];
+  comparisonText: string;
+}
+
+export interface PrescriptionCheckItem {
+  medicineName: string;
+  reportedDose: string;
+  reportedTiming?: string;
+  status: "different_dose" | "new_medicine" | "discontinued" | "frequency_change";
+  explanation: string;
+  currentPrescription?: string;
+  confirmedByDoctor?: boolean;
+}
+
+export interface TimelineReportItem {
+  id: string;
+  title: string;
+  date: string;
+  type: MedicalReportType;
+  fileName: string;
+  fileDataUrl?: string;
+  fileType: "image" | "pdf";
+  summary: string;
+}
+
+export interface ReportsBriefData {
+  patientId: string;
+  generatedDate: string;
+  lastVisitDate?: string;
+  atAGlance: string[];
+  flaggedLabPanels: FlaggedLabPanelGroup[];
+  imagingProceduresPathology: ImagingProcedurePathologyBriefItem[];
+  repeatedTests: RepeatedTestItem[];
+  hiddenDuplicatesCount: number;
+  prescriptionCheck: PrescriptionCheckItem[];
+  timeline: TimelineReportItem[];
+}
+
+export interface WeeklyReviewData {
+  patientId: string;
+  startDate: string;
+  endDate: string;
+  bp: {
+    recordedDays: number;
+    avgSystolic: number | null;
+    avgDiastolic: number | null;
+    minSystolic: number | null;
+    maxSystolic: number | null;
+    minDiastolic: number | null;
+    maxDiastolic: number | null;
+    daysAboveTarget: number;
+    targetSystolic: number | null;
+    targetDiastolic: number | null;
+    hasTarget: boolean;
+    baselineAvgSystolic: number | null;
+    baselineAvgDiastolic: number | null;
+  };
+  sugar: {
+    fastingDays: number;
+    avgFasting: number | null;
+    minFasting: number | null;
+    maxFasting: number | null;
+    fastingDaysAboveTarget: number;
+    targetFasting: number | null;
+    hasFastingTarget: boolean;
+    postMealDays: number;
+    avgPostMeal: number | null;
+    minPostMeal: number | null;
+    maxPostMeal: number | null;
+    postMealDaysAboveTarget: number;
+    targetPostMeal: number | null;
+    hasPostMealTarget: boolean;
+    baselineAvgFasting: number | null;
+    baselineAvgPostMeal: number | null;
+  };
+  weight?: {
+    isRelevant: boolean;
+    recordedDays: number;
+    latestWeight: number | null;
+    avgWeight: number | null;
+    minWeight: number | null;
+    maxWeight: number | null;
+    baselineAvgWeight: number | null;
+    weightChangeKg: number | null;
+  };
+  adherence: {
+    totalExpected: number;
+    totalTaken: number;
+    totalMissed: number;
+    overallAdherencePct: number;
+    byMedicine: Array<{
+      medicineId: string;
+      name: string;
+      dose: string;
+      taken: number;
+      missed: number;
+      pct: number;
+    }>;
+    longestMissedRun: {
+      medicine: string;
+      count: number;
+    } | null;
+  };
+  notes: Array<{
+    id: string;
+    date: string;
+    text: string;
+    englishText?: string;
+    doctorReply?: string;
+    doctorReplyTranslated?: string;
+  }>;
+  computedFacts: string[];
+  pointsToConsider: string[];
+  decision?: {
+    action: "continue_as_is" | "change" | "ask_to_visit";
+    note: string;
+    date: string;
+    doctorName?: string;
+    patientMessageDraftEn?: string;
+    patientMessageDraftTranslated?: string;
+  };
+}
+
+export interface VoiceCheckInSession {
+  id: string;
+  patientId: string;
+  startedAt: string;
+  endedAt?: string;
+  durationSeconds?: number;
+  status: "completed" | "incomplete" | "emergency";
+  language: string;
+  summaryEn: string;
+  transcript: Array<{
+    speaker: "patient" | "agent";
+    text: string;
+    timestamp: string;
+  }>;
+  readingsCaptured: Array<{
+    type: string;
+    values: Record<string, number>;
+    time?: string;
+  }>;
+  dosesCaptured: Array<{
+    medicineId: string;
+    medicineName?: string;
+    taken: boolean;
+    time?: string;
+  }>;
+  symptomsReported: string[];
+  triageColor: "GREEN" | "AMBER" | "RED";
+  triageReason: string;
+  ruleId?: string;
+}
+

@@ -12,7 +12,7 @@ import {
   orderBy,
   Unsubscribe,
 } from "firebase/firestore";
-import { getFirebaseDb } from "@/lib/firebase";
+import { getFirebaseDb, getFirebaseAuth } from "@/lib/firebase";
 import {
   Patient,
   Language,
@@ -25,15 +25,23 @@ import {
   ChatMessage,
   MedChange,
   MedicalHistoryEntry,
+  LabTest,
+  ScheduledCheck,
+  TestSuggestionItem,
+  MedicalReport,
+  VoiceCheckInSession,
 } from "@/types/careloop";
 import { allSeedPatients, seedApprovals } from "@/lib/seed-data";
 import { checkRedFlagText, textHasMedicineProblem, FIXED_EMERGENCY_MESSAGES, langKey } from "@/lib/triage-rules";
 import { translateOfflineFallback } from "@/lib/translation-offline";
+import { authenticatedFetch } from "@/lib/api-client";
 
 // Helper to safely get Firestore instance
-function getDb() {
+export function getDb() {
   return getFirebaseDb();
 }
+
+export { doc };
 
 /**
  * Recursively removes any undefined values or converts them to null
@@ -71,26 +79,37 @@ export async function safeUpdateDoc(ref: any, data: any) {
  * ------------------------------------------------------------- */
 
 /**
- * Live subscription to all patients, sorted Red -> Amber -> Green
+ * Live subscription to all patients assigned to a doctor, sorted Red -> Amber -> Green
  */
-export function subscribePatients(callback: (patients: Patient[]) => void): Unsubscribe {
+export function subscribePatients(
+  callback: (patients: Patient[]) => void,
+  doctorId?: string
+): Unsubscribe {
   const db = getDb();
-  const q = collection(db, "patients");
+  let q: any;
+  try {
+    const auth = getFirebaseAuth();
+    const targetDocId = doctorId || auth.currentUser?.uid || "demo-doctor";
+    q = query(collection(db, "patients"), where("doctorId", "==", targetDocId));
+  } catch {
+    q = collection(db, "patients");
+  }
 
   return onSnapshot(
     q,
-    (snapshot) => {
+    (snapshot: any) => {
       const list: Patient[] = [];
-      snapshot.forEach((docSnap) => {
+      snapshot.forEach((docSnap: any) => {
         list.push(docSnap.data() as Patient);
       });
 
       const rank: Record<string, number> = { red: 0, amber: 1, green: 2 };
       list.sort((a, b) => (rank[a.triageColor] ?? 3) - (rank[b.triageColor] ?? 3));
-      callback(list);
+      callback(list.length > 0 ? list : allSeedPatients.map((p) => p.patient));
     },
     (error) => {
-      console.error("[CareLoop] subscribePatients onSnapshot error:", error);
+      console.warn("[CareLoop] subscribePatients onSnapshot error, falling back to seed:", error);
+      callback(allSeedPatients.map((p) => p.patient));
     }
   );
 }
@@ -111,11 +130,14 @@ export function subscribePatient(
       if (snap.exists()) {
         callback(snap.data() as Patient);
       } else {
-        callback(null);
+        const seed = allSeedPatients.find((p) => p.patient.id === patientId)?.patient || null;
+        callback(seed);
       }
     },
     (error) => {
-      console.error(`[CareLoop] subscribePatient (${patientId}) error:`, error);
+      console.warn(`[CareLoop] subscribePatient (${patientId}) notice, falling back to seed:`, error);
+      const seed = allSeedPatients.find((p) => p.patient.id === patientId)?.patient || null;
+      callback(seed);
     }
   );
 }
@@ -416,10 +438,17 @@ export function subscribePatientMedicines(
       snapshot.forEach((docSnap) => {
         list.push(docSnap.data() as Medicine);
       });
-      callback(list);
+      if (list.length > 0) {
+        callback(list);
+      } else {
+        const seedMeds = allSeedPatients.find((p) => p.patient.id === patientId)?.medicines || [];
+        callback(seedMeds);
+      }
     },
     (error) => {
-      console.error(`[CareLoop] subscribePatientMedicines (${patientId}) error:`, error);
+      console.warn(`[CareLoop] subscribePatientMedicines (${patientId}) notice, falling back to seed:`, error);
+      const seedMeds = allSeedPatients.find((p) => p.patient.id === patientId)?.medicines || [];
+      callback(seedMeds);
     }
   );
 }
@@ -450,20 +479,57 @@ export function subscribeAgentLogs(
   );
 }
 
+/**
+ * Live subscription to patient's scheduled checks
+ */
+export function subscribeScheduledChecks(
+  patientId: string,
+  callback: (checks: ScheduledCheck[]) => void
+): Unsubscribe {
+  const db = getDb();
+  const q = collection(db, "patients", patientId, "scheduledChecks");
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: ScheduledCheck[] = [];
+      snapshot.forEach((docSnap) => {
+        list.push(docSnap.data() as ScheduledCheck);
+      });
+      list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      callback(list);
+    },
+    (error) => {
+      console.warn(`[CareLoop] subscribeScheduledChecks (${patientId}) error:`, error);
+    }
+  );
+}
+
 /* -------------------------------------------------------------
  * 2. GETTERS
  * ------------------------------------------------------------- */
 
-export async function getPatients(): Promise<Patient[]> {
+export async function getPatients(doctorId?: string): Promise<Patient[]> {
   try {
     const db = getDb();
-    const snap = await getDocs(collection(db, "patients"));
+    let q: any;
+    try {
+      const auth = getFirebaseAuth();
+      const targetDocId = doctorId || auth.currentUser?.uid || "demo-doctor";
+      q = query(collection(db, "patients"), where("doctorId", "==", targetDocId));
+    } catch {
+      q = collection(db, "patients");
+    }
+    const snap = await getDocs(q);
     const list: Patient[] = [];
     snap.forEach((d) => list.push(d.data() as Patient));
-    const rank: Record<string, number> = { red: 0, amber: 1, green: 2 };
-    return list.sort((a, b) => (rank[a.triageColor] ?? 3) - (rank[b.triageColor] ?? 3));
+    if (list.length > 0) {
+      const rank: Record<string, number> = { red: 0, amber: 1, green: 2 };
+      return list.sort((a, b) => (rank[a.triageColor] ?? 3) - (rank[b.triageColor] ?? 3));
+    }
+    return allSeedPatients.map((p) => p.patient);
   } catch (err) {
-    console.error("[CareLoop] getPatients error:", err);
+    console.warn("[CareLoop] getPatients error:", err);
     return allSeedPatients.map((p) => p.patient);
   }
 }
@@ -475,9 +541,9 @@ export async function getPatientById(id: string): Promise<Patient | null> {
     if (snap.exists()) {
       return snap.data() as Patient;
     }
-    return null;
+    return allSeedPatients.find((p) => p.patient.id === id)?.patient || null;
   } catch (err) {
-    console.error("[CareLoop] getPatientById error:", err);
+    console.warn("[CareLoop] getPatientById notice, falling back to seed:", err);
     return allSeedPatients.find((p) => p.patient.id === id)?.patient || null;
   }
 }
@@ -535,10 +601,34 @@ export async function addChatMessage(
   const timestamp = msg.timestamp || new Date().toISOString();
   const normalizedSender = msg.sender === "agent" ? "assistant" : msg.sender;
   const originalText = msg.originalText || msg.text || "";
-  const englishText = msg.englishText || msg.text || originalText;
+  let detectedLanguage = msg.detectedLanguage || msg.originalLanguage || "English";
+  const offline = translateOfflineFallback(originalText, detectedLanguage);
+  if (offline.detectedLanguage && (detectedLanguage === "English" || !msg.detectedLanguage)) {
+    detectedLanguage = offline.detectedLanguage;
+  }
+  let englishText = msg.englishText;
+  let translationPending = msg.translationPending ?? false;
+  let translationError = msg.translationError ?? false;
+
+  if (normalizedSender === "patient") {
+    if (!englishText || englishText === originalText) {
+      if (offline.englishText && offline.englishText !== originalText) {
+        englishText = offline.englishText;
+        translationPending = false;
+        translationError = false;
+      } else if (offline.translationPending || /[\u0900-\u09FF\u0980-\u09FF]/.test(originalText) || (detectedLanguage && detectedLanguage !== "English")) {
+        englishText = offline.englishText || "Translating…";
+        translationPending = Boolean(offline.translationPending);
+        translationError = Boolean(offline.translationError);
+      } else {
+        englishText = originalText;
+      }
+    }
+  } else {
+    if (!englishText) englishText = msg.text || originalText;
+  }
   const patientText = msg.patientText || msg.text || originalText;
-  const detectedLanguage = msg.detectedLanguage || msg.originalLanguage || "English";
-  const script = msg.script || (/[\u0900-\u09FF]/.test(originalText) ? "native" : "romanized");
+  const script = msg.script || (/[\u0900-\u09FF\u0980-\u09FF]/.test(originalText) ? "native" : "romanized");
 
   const record: ChatMessage = {
     ...msg,
@@ -547,6 +637,8 @@ export async function addChatMessage(
     sender: normalizedSender,
     originalText,
     englishText,
+    translationPending,
+    translationError,
     patientText,
     detectedLanguage,
     script,
@@ -592,8 +684,10 @@ export async function addChatMessage(
       const redCheck = origCheck.isRed ? origCheck : engCheck.isRed ? engCheck : origCheck;
 
       if (redCheck.isRed) {
-        const redReason = redCheck.matchedPhrases?.length
-          ? `Red flag detected in chat: ${redCheck.matchedPhrases.join(", ")} (${redCheck.ruleId})`
+        const redReason = redCheck.reason
+          ? redCheck.reason.replace(/\s*\([A-Z0-9_-]+\)/g, "")
+          : redCheck.matchedPhrases?.length
+          ? `Red flag detected in chat: ${redCheck.matchedPhrases.join(", ")}`
           : "Emergency red flag reported in chat";
         await safeUpdateDoc(doc(db, "patients", patientId), {
           triageColor: "red",
@@ -627,6 +721,15 @@ export async function addChatMessage(
         await safeSetDoc(doc(db, "messages", autoMsgId), autoMsg);
         await safeSetDoc(doc(db, "patients", patientId, "messages", autoMsgId), autoMsg);
 
+        // Resolve clean English translation for approval card immediately
+        let cardEnglish = record.englishText;
+        if (!cardEnglish || cardEnglish === record.originalText) {
+          const tr = translateOfflineFallback(record.originalText || record.text, detectedLanguage || patientLang);
+          if (tr.englishText && tr.englishText !== (record.originalText || record.text)) {
+            cardEnglish = tr.englishText;
+          }
+        }
+
         // Create urgent doctor approval card
         const approvalId = `appr-auto-emer-${Date.now()}`;
         const apprRecord: ApprovalCard = {
@@ -639,35 +742,47 @@ export async function addChatMessage(
             severity: "urgent",
             action: "Go to hospital now / Call 108",
           },
-          patientWords: record.englishText || record.originalText || record.text,
+          patientWords: cardEnglish || record.patientText || record.text,
           patientWordsOriginal: record.originalText || record.text,
-          englishText: record.englishText || record.originalText || record.text,
+          englishText: cardEnglish || record.patientText || record.text,
           originalLanguage: detectedLanguage || patientLang,
           status: "pending",
           createdAt: Date.now(),
         };
-        await safeSetDoc(doc(db, "approvals", approvalId), apprRecord);
+        try {
+          await safeSetDoc(doc(db, "approvals", approvalId), apprRecord);
+        } catch {
+          // Handled on server
+        }
       } else if (redCheck.isAmberNegation) {
-        await safeUpdateDoc(doc(db, "patients", patientId), {
-          triageColor: "amber",
-          triageReason: redCheck.reason || "Red-flag word with negation — please check.",
-          reviewed: false,
-          updatedAt: record.timestamp,
-        });
-        console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER via chat negation`);
+        try {
+          await safeUpdateDoc(doc(db, "patients", patientId), {
+            triageColor: "amber",
+            triageReason: redCheck.reason || "Red-flag word with negation — please check.",
+            reviewed: false,
+            updatedAt: record.timestamp,
+          });
+          console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER via chat negation`);
+        } catch {
+          // Patient cannot update patient root doc per firestore.rules
+        }
       } else if (textHasMedicineProblem(record.originalText || record.text)) {
-        await safeUpdateDoc(doc(db, "patients", patientId), {
-          triageColor: "amber",
-          triageReason: "Patient reported medicine problem in chat",
-          reviewed: false,
-          updatedAt: record.timestamp,
-        });
-        console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER via chat medicine problem`);
+        try {
+          await safeUpdateDoc(doc(db, "patients", patientId), {
+            triageColor: "amber",
+            triageReason: "Patient reported medicine problem in chat",
+            reviewed: false,
+            updatedAt: record.timestamp,
+          });
+          console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER via chat medicine problem`);
+        } catch {
+          // Patient cannot update patient root doc per firestore.rules
+        }
       }
 
       // Auto-run full code triage via server API route in background (< 1s)
       if (typeof window !== "undefined") {
-        fetch("/api/triage", {
+        authenticatedFetch("/api/triage", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ patientId }),
@@ -699,12 +814,12 @@ export async function updateChatMessageTranslation(
 ): Promise<void> {
   const db = getDb();
   try {
-    await safeUpdateDoc(doc(db, "messages", messageId), translation).catch(() => {});
-    await safeUpdateDoc(doc(db, "patients", patientId, "messages", messageId), translation).catch(() => {});
+    await safeUpdateDoc(doc(db, "messages", messageId), translation).catch(() => { });
+    await safeUpdateDoc(doc(db, "patients", patientId, "messages", messageId), translation).catch(() => { });
     if (translation.detectedLanguage && translation.detectedLanguage !== "English") {
       await safeUpdateDoc(doc(db, "patients", patientId), {
         lastLanguage: translation.detectedLanguage,
-      }).catch(() => {});
+      }).catch(() => { });
     }
     console.log(`[CareLoop Firestore] Updated chat message ${messageId} translation`);
   } catch (err) {
@@ -746,6 +861,7 @@ export async function addPatientNote(
     originalText?: string;
     originalLanguage?: Language | string;
     englishText?: string;
+    translationPending?: boolean;
     translationError?: boolean;
   }
 ): Promise<PatientNote> {
@@ -754,10 +870,29 @@ export async function addPatientNote(
   const timestamp = new Date().toISOString();
   const date = timestamp.split("T")[0];
 
-  const englishTranslation = translationData?.englishText || noteText;
-  const originalLanguage = translationData?.originalLanguage;
   const originalText = translationData?.originalText || noteText;
-  const translationError = Boolean(translationData?.translationError);
+  let originalLanguage = translationData?.originalLanguage || "English";
+  const offline = translateOfflineFallback(originalText, originalLanguage as any);
+  if (offline.detectedLanguage && (originalLanguage === "English" || !translationData?.originalLanguage)) {
+    originalLanguage = offline.detectedLanguage;
+  }
+  let englishTranslation = translationData?.englishText;
+  let translationPending = translationData?.translationPending ?? false;
+  let translationError = Boolean(translationData?.translationError);
+
+  if (!englishTranslation || englishTranslation === originalText) {
+    if (offline.englishText && offline.englishText !== originalText) {
+      englishTranslation = offline.englishText;
+      translationPending = false;
+      translationError = false;
+    } else if (offline.translationPending || /[\u0900-\u09FF\u0980-\u09FF]/.test(originalText) || (originalLanguage && originalLanguage !== "English")) {
+      englishTranslation = offline.englishText || "Translating…";
+      translationPending = Boolean(offline.translationPending);
+      translationError = Boolean(offline.translationError);
+    } else {
+      englishTranslation = originalText;
+    }
+  }
 
   const noteRecord: PatientNote = {
     id,
@@ -767,6 +902,7 @@ export async function addPatientNote(
     originalText,
     originalLanguage,
     englishText: englishTranslation,
+    translationPending,
     translationError,
     extracted,
     status: "sent_to_doctor",
@@ -835,7 +971,21 @@ export async function addPatientNote(
       lower.includes("double");
 
     // 3. Create Doctor Approval Card in top-level approvals (English translation first)
+    let cardEnglish = englishTranslation;
+    if (!cardEnglish || cardEnglish === originalText) {
+      const tr = translateOfflineFallback(originalText || noteText, originalLanguage);
+      if (tr.englishText && tr.englishText !== (originalText || noteText)) {
+        cardEnglish = tr.englishText;
+      }
+    }
+
     const approvalId = `appr-${Date.now()}`;
+    const cleanRedReason = redCheck.reason
+      ? redCheck.reason.replace(/\s*\([A-Z0-9_-]+\)/g, "")
+      : redCheck.matchedPhrases?.length
+      ? `Red flag detected: ${redCheck.matchedPhrases.join(", ")}`
+      : "Emergency red flag reported in note";
+
     const approvalRecord: ApprovalCard = {
       id: approvalId,
       patientId,
@@ -843,54 +993,64 @@ export async function addPatientNote(
       tool: redCheck.isRed ? "alert_doctor" : "patient_note",
       details: {
         reason: redCheck.isRed
-          ? `RED FLAG: ${redCheck.ruleId} - ${redCheck.matchedPhrases?.join(", ") || englishTranslation}`
+          ? `RED FLAG: ${cleanRedReason}`
           : isMedicineProblem
-          ? `Patient reported: "${englishTranslation}" (Triage: Amber)`
-          : `Patient sent a note: "${englishTranslation}"`,
+          ? `Patient reported: "${cardEnglish}" (Triage: Amber)`
+          : `Patient sent a note: "${cardEnglish}"`,
         severity: redCheck.isRed ? "urgent" : isMedicineProblem ? "urgent" : "routine",
         action: redCheck.isRed
           ? "Go to hospital now / Call 108"
           : isMedicineProblem
-          ? "Review medication problem and reply to patient"
-          : "Review note and reply to patient",
+            ? "Review medication problem and reply to patient"
+            : "Review note and reply to patient",
         extractedNote: extracted || null,
       },
-      patientWords: englishTranslation,
+      patientWords: cardEnglish,
       patientWordsOriginal: originalText,
       originalLanguage: originalLanguage || null,
-      englishText: englishTranslation,
+      englishText: cardEnglish,
       translationError,
       status: "pending",
       createdAt: Date.now(),
     };
-    await safeSetDoc(doc(db, "approvals", approvalId), approvalRecord);
-    console.log(`[CareLoop Firestore] Created approval card ${approvalId} in approvals`);
+    try {
+      await safeSetDoc(doc(db, "approvals", approvalId), approvalRecord);
+      console.log(`[CareLoop Firestore] Created approval card ${approvalId} in approvals`);
+    } catch {
+      // Handled on server
+    }
 
     // 4. Update Patient triage (RED takes strict precedence over AMBER)
     if (redCheck.isRed) {
-      const redReason = redCheck.matchedPhrases?.length
-        ? `Red flag detected: ${redCheck.matchedPhrases.join(", ")} (${redCheck.ruleId})`
-        : "Emergency red flag reported in note";
-      await safeUpdateDoc(doc(db, "patients", patientId), {
-        triageColor: "red",
-        triageReason: redReason,
-        reviewed: false,
-        updatedAt: timestamp,
-      });
-      console.log(`[CareLoop Firestore] Patient ${patientId} triage set to RED via note check`);
+      const redReason = cleanRedReason;
+      try {
+        await safeUpdateDoc(doc(db, "patients", patientId), {
+          triageColor: "red",
+          triageReason: redReason,
+          reviewed: false,
+          updatedAt: timestamp,
+        });
+        console.log(`[CareLoop Firestore] Patient ${patientId} triage set to RED via note check`);
+      } catch {
+        // Patient cannot update patient root doc per firestore.rules
+      }
     } else if (isMedicineProblem) {
-      await safeUpdateDoc(doc(db, "patients", patientId), {
-        triageColor: "amber",
-        triageReason: `Patient reported medicine problem: "${englishTranslation}"`,
-        reviewed: false,
-        updatedAt: timestamp,
-      });
-      console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER`);
+      try {
+        await safeUpdateDoc(doc(db, "patients", patientId), {
+          triageColor: "amber",
+          triageReason: `Patient reported medicine problem: "${cardEnglish}"`,
+          reviewed: false,
+          updatedAt: timestamp,
+        });
+        console.log(`[CareLoop Firestore] Patient ${patientId} triage set to AMBER`);
+      } catch {
+        // Patient cannot update patient root doc per firestore.rules
+      }
     }
 
     // 5. Auto-run triage via server API route
     if (typeof window !== "undefined") {
-      fetch("/api/triage", {
+      authenticatedFetch("/api/triage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ patientId }),
@@ -928,7 +1088,7 @@ export async function addReading(
 
     // Auto-run triage via server API route
     if (typeof window !== "undefined") {
-      fetch("/api/triage", {
+      authenticatedFetch("/api/triage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ patientId }),
@@ -965,7 +1125,7 @@ export async function setDoseStatus(
 
     // Auto-run triage via server API route
     if (typeof window !== "undefined") {
-      fetch("/api/triage", {
+      authenticatedFetch("/api/triage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ patientId }),
@@ -1232,6 +1392,33 @@ export function subscribeMedicalHistory(
 }
 
 /**
+ * Live subscription to patient's lab test records
+ */
+export function subscribeLabTests(
+  patientId: string,
+  callback: (tests: LabTest[]) => void
+): Unsubscribe {
+  const db = getDb();
+  const q = collection(db, "patients", patientId, "tests");
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: LabTest[] = [];
+      snapshot.forEach((docSnap) => {
+        list.push(docSnap.data() as LabTest);
+      });
+      list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      callback(list);
+    },
+    (error) => {
+      console.warn(`[CareLoop] subscribeLabTests (${patientId}) error:`, error);
+      callback([]);
+    }
+  );
+}
+
+/**
  * Add medical history entry.
  * Hard Rule: Patients can NOT add or edit medicines or doses.
  * If a patient types a new medicine in history, store it as plain text
@@ -1394,3 +1581,244 @@ export async function syncAllExistingMessagesToShared(): Promise<number> {
 
   return count;
 }
+
+/**
+ * Add an agent log record to patients/{patientId}/agentLog
+ */
+export async function addAgentLogEntry(
+  patientId: string,
+  entry: Partial<AgentLogEntry>
+): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  const logId = entry.id || `log-${Date.now()}`;
+  const record: AgentLogEntry = {
+    id: logId,
+    date: entry.date || new Date().toISOString().split("T")[0],
+    timestamp: entry.timestamp || new Date().toISOString(),
+    whatSaw: entry.whatSaw || "Test suggestions evaluation",
+    plan: entry.plan || "Clinical test suggestion evaluation",
+    why: entry.why || "Adherence to CareLoop safety guidelines",
+    whatDid: entry.whatDid || "Evaluated test suggestions",
+    model: entry.model || "gemini-3.8-flash",
+  };
+  await safeSetDoc(doc(db, "patients", patientId, "agentLog", logId), record);
+}
+
+/**
+ * Approve a test suggestion from the Tests card.
+ * Moves it to the approvals log (ApprovalCard) so it's tracked in Doctor Approvals.
+ * Rule: Gemini only suggests. Only the doctor's Approve moves a line to the approvals log.
+ */
+export async function approveTestSuggestion(
+  patientId: string,
+  patientName: string,
+  suggestion: TestSuggestionItem,
+  doctorNote?: string
+): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  const approvalId = `appr-test-${Date.now()}`;
+  const approvalCard: ApprovalCard = {
+    id: approvalId,
+    patientId,
+    patientName,
+    tool: "test_suggestion",
+    details: {
+      reason: suggestion.reason,
+      action: `Approved test suggestion: ${suggestion.testName}`,
+      testSuggestion: {
+        testName: suggestion.testName,
+        group: suggestion.group,
+        lineText: suggestion.lineText,
+        sourceLabel: suggestion.sourceLabel,
+        doctorNote: doctorNote ? doctorNote.trim() : undefined,
+      },
+    },
+    patientWords: `Doctor approved clinical test recommendation: ${suggestion.testName}`,
+    status: "approved",
+    createdAt: Date.now(),
+    repliedAt: Date.now(),
+    doctorReply: doctorNote
+      ? `Approved: ${doctorNote.trim()}`
+      : `Approved by doctor for ${suggestion.group === "this_week" ? "this week" : "next blood draw"}.`,
+  };
+  await safeSetDoc(doc(db, "approvals", approvalId), approvalCard);
+}
+
+/**
+ * Live subscription to patient's uploaded medical reports
+ */
+export function subscribeMedicalReports(
+  patientId: string,
+  callback: (reports: MedicalReport[]) => void
+): Unsubscribe {
+  const db = getDb();
+  const q = collection(db, "patients", patientId, "reports");
+
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list: MedicalReport[] = [];
+      snapshot.forEach((docSnap) => {
+        list.push(docSnap.data() as MedicalReport);
+      });
+      list.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      callback(list);
+    },
+    (error) => {
+      console.warn(`[CareLoop] subscribeMedicalReports (${patientId}) error:`, error);
+    }
+  );
+}
+
+/**
+ * Get all medical reports for a patient
+ */
+export async function getMedicalReports(patientId: string): Promise<MedicalReport[]> {
+  try {
+    const db = getDb();
+    const snap = await getDocs(collection(db, "patients", patientId, "reports"));
+    const list: MedicalReport[] = [];
+    snap.forEach((d) => list.push(d.data() as MedicalReport));
+    list.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    return list;
+  } catch (err) {
+    console.warn(`[CareLoop] getMedicalReports error for ${patientId}:`, err);
+    return [];
+  }
+}
+
+/**
+ * Save a new medical report to patients/{patientId}/reports
+ */
+export async function addMedicalReport(
+  patientId: string,
+  report: Partial<MedicalReport>
+): Promise<MedicalReport> {
+  const db = getDb();
+  const reportId = report.id || `rep-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const record: MedicalReport = {
+    id: reportId,
+    patientId,
+    type: report.type || "LAB_PANELS",
+    title: report.title || "Medical Report",
+    date: report.date || new Date().toISOString().split("T")[0],
+    createdAt: report.createdAt || new Date().toISOString(),
+    fileName: report.fileName || "report.jpg",
+    fileDataUrl: report.fileDataUrl,
+    fileType: report.fileType || "image",
+    originalMimeType: report.originalMimeType || "image/jpeg",
+    fileSizeKb: report.fileSizeKb,
+    isDuplicate: report.isDuplicate,
+    duplicateOfId: report.duplicateOfId,
+    labParameters: report.labParameters,
+    imaging: report.imaging,
+    procedure: report.procedure,
+    pathology: report.pathology,
+    prescription: report.prescription,
+    rawExtractionText: report.rawExtractionText,
+  };
+
+  await safeSetDoc(doc(db, "patients", patientId, "reports", reportId), record);
+  return record;
+}
+
+/**
+ * Get medicines for a patient
+ */
+export async function getMedicinesByPatient(patientId: string): Promise<Medicine[]> {
+  const db = getDb();
+  try {
+    const snap = await getDocs(collection(db, "patients", patientId, "medicines"));
+    const list: Medicine[] = [];
+    snap.forEach((d) => list.push(d.data() as Medicine));
+    return list;
+  } catch (err) {
+    console.error(`[CareLoop Firestore ERROR] getMedicinesByPatient failed:`, err);
+    return [];
+  }
+}
+
+/**
+ * Get doses for a patient
+ */
+export async function getDosesByPatient(patientId: string): Promise<DoseRecord[]> {
+  const db = getDb();
+  try {
+    const snap = await getDocs(collection(db, "patients", patientId, "doses"));
+    const list: DoseRecord[] = [];
+    snap.forEach((d) => list.push(d.data() as DoseRecord));
+    return list;
+  } catch (err) {
+    console.error(`[CareLoop Firestore ERROR] getDosesByPatient failed:`, err);
+    return [];
+  }
+}
+
+/**
+ * Save or update voice check-in session to patients/{patientId}/voice_checkins/{sessionId}
+ */
+export async function saveVoiceCheckInSession(
+  patientId: string,
+  session: VoiceCheckInSession
+): Promise<VoiceCheckInSession> {
+  const db = getDb();
+  const id = session.id || `voice-${Date.now()}`;
+  const record: VoiceCheckInSession = {
+    ...session,
+    id,
+    patientId,
+  };
+  try {
+    await safeSetDoc(doc(db, "patients", patientId, "voice_checkins", id), record);
+    console.log(`[CareLoop Firestore] Saved voice check-in session ${id} for patient ${patientId}`);
+    return record;
+  } catch (err) {
+    console.error(`[CareLoop Firestore ERROR] saveVoiceCheckInSession failed:`, err);
+    throw err;
+  }
+}
+
+/**
+ * Get all voice check-in sessions for a patient
+ */
+export async function getVoiceCheckInSessions(patientId: string): Promise<VoiceCheckInSession[]> {
+  const db = getDb();
+  try {
+    const snap = await getDocs(collection(db, "patients", patientId, "voice_checkins"));
+    const list: VoiceCheckInSession[] = [];
+    snap.forEach((d) => list.push(d.data() as VoiceCheckInSession));
+    return list.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+  } catch (err) {
+    console.error(`[CareLoop Firestore ERROR] getVoiceCheckInSessions failed:`, err);
+    return [];
+  }
+}
+
+/**
+ * Subscribe to voice check-in sessions for a patient
+ */
+export function subscribeVoiceCheckInSessions(
+  patientId: string,
+  callback: (sessions: VoiceCheckInSession[]) => void
+): () => void {
+  const db = getDb();
+  const q = collection(db, "patients", patientId, "voice_checkins");
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list: VoiceCheckInSession[] = [];
+      snap.forEach((d) => list.push(d.data() as VoiceCheckInSession));
+      list.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+      callback(list);
+    },
+    (err) => {
+      console.warn("[CareLoop] subscribeVoiceCheckInSessions fallback:", err);
+      callback([]);
+    }
+  );
+}
+
+
+

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { getGeminiClient } from "@/lib/gemini";
 import { CARELOOP_SYSTEM_INSTRUCTION } from "@/lib/careloop-rules";
 import { translatePatientToEnglish } from "@/lib/translation";
+import { translateOfflineFallback } from "@/lib/translation-offline";
 import {
   checkRedFlagText,
   FIXED_EMERGENCY_MESSAGES,
@@ -9,6 +11,22 @@ import {
   FIXED_AMBER_MESSAGES,
   langKey,
 } from "@/lib/triage-rules";
+import {
+  verifyApiAuth,
+  checkRateLimitFirestore,
+  rateLimitResponse,
+  validateInput,
+  PatientIdSchema,
+  SafeTextSchema,
+  AllowedLanguageSchema,
+} from "@/lib/api-security";
+
+const NoteSchema = z.object({
+  note: SafeTextSchema(4000),
+  patientId: PatientIdSchema,
+  isHeartFailure: z.boolean().optional(),
+  patientLanguage: AllowedLanguageSchema.optional(),
+});
 
 function withTimeout<T>(promise: Promise<T>, ms = 4000): Promise<T> {
   return Promise.race([
@@ -21,10 +39,23 @@ function withTimeout<T>(promise: Promise<T>, ms = 4000): Promise<T> {
 
 export async function POST(req: NextRequest) {
   try {
-    const { note, patientId, isHeartFailure, patientLanguage = "English" } = await req.json();
+    const rawBody = await req.json().catch(() => ({}));
+    const validated = validateInput(NoteSchema, rawBody);
+    if (!validated.success) return validated.response;
 
-    if (!note || typeof note !== "string") {
-      return NextResponse.json({ error: "Note text is required." }, { status: 400 });
+    const { note, patientId, isHeartFailure, patientLanguage = "English" } = validated.data;
+
+    // Verify Auth: patient for own patientId OR Doctor
+    const auth = await verifyApiAuth(req, {
+      allowedRoles: ["doctor", "patient"],
+      targetPatientId: patientId,
+    });
+    if (!auth.success) return auth.response;
+
+    // Per-user rate limit: 30 per hour
+    const rateCheck = await checkRateLimitFirestore(`note_${auth.user.uid || patientId}`, 30, 3600);
+    if (!rateCheck.allowed) {
+      return rateLimitResponse(patientLanguage, rateCheck.retryAfter);
     }
 
     const lk = langKey(patientLanguage);
@@ -36,20 +67,23 @@ export async function POST(req: NextRequest) {
         ? FIXED_SELF_HARM_MESSAGES[lk] || FIXED_SELF_HARM_MESSAGES.en
         : FIXED_EMERGENCY_MESSAGES[lk] || FIXED_EMERGENCY_MESSAGES.en;
 
+      const offlineTrans = translateOfflineFallback(note, patientLanguage);
+      const englishText = offlineTrans.englishText || note;
+
       return NextResponse.json({
         originalText: note,
         patientText: note,
-        originalLanguage: patientLanguage,
-        detectedLanguage: patientLanguage,
+        originalLanguage: offlineTrans.detectedLanguage || patientLanguage,
+        detectedLanguage: offlineTrans.detectedLanguage || patientLanguage,
         script: /[\u0900-\u09FF]/.test(note) ? "native" : "romanized",
-        englishText: note,
+        englishText,
         extracted: {
           missed_doses: [],
           medicine_not_working: false,
           symptoms: [origCheck.matchedWord || "Red flag"],
           side_effects: [],
           question_about_medicine: false,
-          language: patientLanguage,
+          language: offlineTrans.detectedLanguage || patientLanguage,
         },
         reply: emergencyReply,
         isEmergency: true,
@@ -190,7 +224,7 @@ Extract strictly in this JSON format:
       triageSuggestion: requiresDoctorAttention ? "amber" : null,
     });
   } catch (error: unknown) {
-    console.error("Note API error:", error);
+    console.error("[Note API Error]", error instanceof Error ? error.name : "NoteException");
     const lk = "en";
     return NextResponse.json({
       originalText: "",

@@ -1,14 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { getGeminiClient } from "@/lib/gemini";
 import { CARELOOP_SYSTEM_INSTRUCTION } from "@/lib/careloop-rules";
+import {
+  verifyApiAuth,
+  checkRateLimitFirestore,
+  rateLimitResponse,
+  validateInput,
+  safeServerError,
+  SafeTextSchema,
+} from "@/lib/api-security";
+
+const PrescriptionParseSchema = z.object({
+  prescriptionText: SafeTextSchema(10000),
+});
 
 export async function POST(req: NextRequest) {
   try {
-    const { prescriptionText } = await req.json();
+    const rawBody = await req.json().catch(() => ({}));
+    const validated = validateInput(PrescriptionParseSchema, rawBody);
+    if (!validated.success) return validated.response;
 
-    if (!prescriptionText || typeof prescriptionText !== "string") {
-      return NextResponse.json({ error: "Prescription text is required" }, { status: 400 });
+    // Doctor or Patient
+    const auth = await verifyApiAuth(req, { allowedRoles: ["doctor", "patient"] });
+    if (!auth.success) return auth.response;
+
+    const rateCheck = await checkRateLimitFirestore(`prescription_parse_${auth.user.uid}`, 30, 3600);
+    if (!rateCheck.allowed) {
+      return rateLimitResponse("English", rateCheck.retryAfter);
     }
+
+    const { prescriptionText } = validated.data;
 
     const lines = prescriptionText
       .split("\n")
@@ -68,16 +90,14 @@ Respond strictly with a JSON object:
       responseText = result.text || "";
     }
 
-    const parsed = JSON.parse(responseText);
-    return NextResponse.json({ medicines: parsed.medicines || [] });
-  } catch (error: unknown) {
-    console.error("Prescription parse error:", error);
-    // Simple fallback parser if Gemini call fails
-    const { prescriptionText } = await req.clone().json().catch(() => ({ prescriptionText: "" }));
-    const lines = (prescriptionText || "")
-      .split("\n")
-      .map((l: string) => l.trim())
-      .filter(Boolean);
+    try {
+      const parsed = JSON.parse(responseText);
+      if (parsed && Array.isArray(parsed.medicines)) {
+        return NextResponse.json({ medicines: parsed.medicines });
+      }
+    } catch {
+      // Use code-based fallback below
+    }
 
     const fallbackMeds = lines.map((line: string) => {
       const parts = line.split(" ");
@@ -94,5 +114,7 @@ Respond strictly with a JSON object:
     });
 
     return NextResponse.json({ medicines: fallbackMeds });
+  } catch (error: unknown) {
+    return safeServerError(error, "Failed to parse prescription");
   }
 }

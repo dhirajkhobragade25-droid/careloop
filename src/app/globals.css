@@ -32,3 +32,15 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #C4B8A3;
 }
+
+/* Print styles for Family Visit Sheet and clinical summaries */
+@media print {
+  body {
+    background-color: #ffffff !important;
+    color: #111827 !important;
+  }
+  .print-hidden,
+  button:not(.print-include) {
+    display: none !important;
+  }
+}
