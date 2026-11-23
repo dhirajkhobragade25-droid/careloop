@@ -31,8 +31,8 @@ import {
   MedicalReport,
   VoiceCheckInSession,
   ConsentRecord,
-  ConsentStatus,
   ConsentChoices,
+  ConsentStatus,
   DataRequest,
   PrivacyAuditLog,
 } from "@/types/careloop";
@@ -95,6 +95,10 @@ export function subscribePatients(
   doctorId?: string
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    callback(allSeedPatients.map((p) => p.patient));
+    return () => {};
+  }
   let q: any;
   try {
     const auth = getFirebaseAuth();
@@ -131,6 +135,11 @@ export function subscribePatient(
   callback: (patient: Patient | null) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    const seed = allSeedPatients.find((p) => p.patient.id === patientId)?.patient || null;
+    callback(seed);
+    return () => {};
+  }
   const dRef = doc(db, "patients", patientId);
 
   return onSnapshot(
@@ -521,6 +530,9 @@ export function subscribeScheduledChecks(
 export async function getPatients(doctorId?: string): Promise<Patient[]> {
   try {
     const db = getDb();
+    if (!db) {
+      return allSeedPatients.map((p) => p.patient);
+    }
     let q: any;
     try {
       const auth = getFirebaseAuth();
@@ -546,6 +558,9 @@ export async function getPatients(doctorId?: string): Promise<Patient[]> {
 export async function getPatientById(id: string): Promise<Patient | null> {
   try {
     const db = getDb();
+    if (!db) {
+      return allSeedPatients.find((p) => p.patient.id === id)?.patient || null;
+    }
     const snap = await getDoc(doc(db, "patients", id));
     if (snap.exists()) {
       return snap.data() as Patient;
@@ -565,6 +580,15 @@ export async function verifyPatientLogin(
     const db = getDb();
     const code = joinCode.trim().toUpperCase();
     const idf = identifier.trim().toLowerCase();
+    if (!db) {
+      const match = allSeedPatients.find(
+        (p) =>
+          p.patient.joinCode.toUpperCase() === code &&
+          (p.patient.name.toLowerCase().includes(idf) ||
+            p.patient.familyContact?.phone?.slice(-4) === idf)
+      );
+      return match ? match.patient : null;
+    }
 
     const q = query(collection(db, "patients"), where("joinCode", "==", code));
     const snap = await getDocs(q);
@@ -1876,6 +1900,7 @@ export async function saveVoiceCheckInSession(
  */
 export async function getVoiceCheckInSessions(patientId: string): Promise<VoiceCheckInSession[]> {
   const db = getDb();
+  if (!db) return [];
   try {
     const snap = await getDocs(collection(db, "patients", patientId, "voice_checkins"));
     const list: VoiceCheckInSession[] = [];
@@ -1888,29 +1913,31 @@ export async function getVoiceCheckInSessions(patientId: string): Promise<VoiceC
 }
 
 /**
- * Subscribe to voice check-in sessions for a patient
+ * Real-time subscription for voice check-in sessions
  */
 export function subscribeVoiceCheckInSessions(
   patientId: string,
   callback: (sessions: VoiceCheckInSession[]) => void
-): () => void {
+): Unsubscribe {
   const db = getDb();
   if (!db) {
-    callback([]);
+    getVoiceCheckInSessions(patientId).then(callback);
     return () => {};
   }
   const q = collection(db, "patients", patientId, "voice_checkins");
   return onSnapshot(
     q,
-    (snap) => {
+    (snapshot) => {
       const list: VoiceCheckInSession[] = [];
-      snap.forEach((d) => list.push(d.data() as VoiceCheckInSession));
+      snapshot.forEach((docSnap) => {
+        list.push(docSnap.data() as VoiceCheckInSession);
+      });
       list.sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
       callback(list);
     },
     (err) => {
-      console.warn("[CareLoop] subscribeVoiceCheckInSessions fallback:", err);
-      callback([]);
+      console.warn(`[CareLoop Firestore] subscribeVoiceCheckInSessions error:`, err);
+      getVoiceCheckInSessions(patientId).then(callback);
     }
   );
 }
@@ -1982,7 +2009,7 @@ export function subscribePatientConsent(
   const db = getDb();
   if (!db) {
     getPatientConsent(patientId).then(callback);
-    return () => {};
+    return () => { };
   }
   const q = query(collection(db, "patients", patientId, "consents"), orderBy("timestamp", "desc"));
   return onSnapshot(
@@ -2033,36 +2060,24 @@ export function subscribePatientConsent(
  */
 export async function saveConsentRecord(
   patientId: string,
-  consentInput: {
-    patientId?: string;
-    noticeVersion?: string;
-    version?: string;
-    language?: string;
+  consentInput: Partial<ConsentRecord> & {
+    language: string;
     choices: ConsentChoices;
-    ageVerified?: boolean;
-    guardianConsented?: boolean;
-    status?: "active" | "withdrawn";
-    timestamp?: string;
-    noticeSummary?: {
-      whatData: string[];
-      purpose: string;
-      recipients: string[];
-      retention: string;
-      grievanceContact: string;
-    };
   }
 ): Promise<ConsentRecord> {
   const db = getDb();
   const id = `consent-${Date.now()}`;
   const timestamp = consentInput.timestamp || new Date().toISOString();
+  const version = consentInput.version || consentInput.noticeVersion || "1.0";
+  const status: "active" | "withdrawn" = consentInput.status || "active";
   const record: ConsentRecord = {
     ...consentInput,
     id,
     patientId,
-    status: consentInput.status || "active",
-    language: consentInput.language || "English",
     timestamp,
-    version: consentInput.version || consentInput.noticeVersion || "1.0",
+    version,
+    noticeVersion: version,
+    status,
   };
 
   const list = memoryConsents.get(patientId) || [];
@@ -2233,7 +2248,7 @@ export function subscribeDataRequests(
   const db = getDb();
   if (!db) {
     getDataRequestsByPatient(patientId).then(callback);
-    return () => {};
+    return () => { };
   }
   const q = collection(db, "patients", patientId, "data_requests");
   return onSnapshot(
@@ -2386,6 +2401,7 @@ export async function purgePatientData(
     seed.readings = [];
     seed.doses = [];
     seed.notes = [];
+    (seed as any).reports = [];
     seed.patient.name = "[Purged / Anonymised]";
     seed.patient.patientConsented = false;
     seed.patient.consentStatus = "withdrawn";

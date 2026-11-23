@@ -8,7 +8,7 @@ import { PatientView } from "@/components/patient/PatientView";
 import { RoleSwitcherModal } from "@/components/RoleSwitcherModal";
 import { Patient } from "@/types/careloop";
 import { getPatients } from "@/lib/data-store";
-import { Stethoscope, User, ArrowRight, ShieldCheck, HeartPulse, Sparkles } from "lucide-react";
+import { Stethoscope, User, ArrowRight, ShieldCheck, HeartPulse, Sparkles, AlertTriangle } from "lucide-react";
 import { signInWithGoogle, getFirebaseAuth, logOut } from "@/lib/firebase";
 import { signInWithCustomToken } from "firebase/auth";
 
@@ -153,13 +153,27 @@ function MainContent() {
   const handleDemoLogin = async (targetRole: "doctor" | "patient", patientId?: string) => {
     try {
       setIsVerifying(true);
+      setLoginError("");
       const res = await fetch("/api/auth/demo-token", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ role: targetRole, patientId }),
       });
 
-      const data = await res.json();
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        const msg =
+          errorData.error ||
+          `Demo sign-in failed (status ${res.status}). Please check Vercel environment variables or service account.`;
+        setLoginError(msg);
+        return;
+      }
+
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setLoginError("Invalid server response format. Please try again.");
+        return;
+      }
 
       if (data.token && data.token.startsWith("eyJ")) {
         try {
@@ -182,8 +196,9 @@ function MainContent() {
         setIsDemoUser(true);
         sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role: "patient", patientId: pid, isDemo: true }));
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Demo login error:", err);
+      setLoginError(err?.message || "Demo sign-in encountered an error. Please try again.");
     } finally {
       setIsVerifying(false);
     }
@@ -300,6 +315,14 @@ function MainContent() {
                           <span>Demo Patient</span>
                         </button>
                       </div>
+
+                      {/* Explicit on-screen error banner so demo buttons never fail silently */}
+                      {loginError && (
+                        <div className="mt-2.5 p-3 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-center gap-2 animate-in fade-in text-left">
+                          <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+                          <span>{loginError}</span>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

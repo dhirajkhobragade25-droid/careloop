@@ -1,9 +1,10 @@
 import { initializeApp, getApps, cert, type App, type ServiceAccount } from "firebase-admin/app";
-import { getAuth, type Auth } from "firebase-admin/auth";
+import type { Auth } from "firebase-admin/auth";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { NextRequest } from "next/server";
 
 let adminApp: App | null = null;
+let adminAuth: Auth | null = null;
 
 function getServiceAccountCredentials(): ServiceAccount | null {
   const saEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -54,8 +55,16 @@ export function getAdminApp(): App {
   return adminApp;
 }
 
-export function getAdminAuth(): Auth {
-  return getAuth(getAdminApp());
+export async function getAdminAuth(): Promise<Auth | null> {
+  if (adminAuth) return adminAuth;
+  try {
+    const { getAuth } = await import("firebase-admin/auth");
+    adminAuth = getAuth(getAdminApp());
+    return adminAuth;
+  } catch (err) {
+    console.warn("[Firebase Admin] Auth module could not be initialized:", err);
+    return null;
+  }
 }
 
 export function getAdminDb(): Firestore {
@@ -100,7 +109,9 @@ export async function verifyCallerToken(
   }
 
   try {
-    const decoded = await getAdminAuth().verifyIdToken(token);
+    const auth = await getAdminAuth();
+    if (!auth) return null;
+    const decoded = await auth.verifyIdToken(token);
     return {
       uid: decoded.uid,
       role: (decoded.role as string) || undefined,
@@ -120,13 +131,19 @@ export async function createPatientCustomToken(
   patientId: string,
   claims: { role: "patient"; patientId: string; demo?: boolean }
 ): Promise<string> {
-  try {
-    const auth = getAdminAuth();
-    return await auth.createCustomToken(patientId, claims);
-  } catch (err) {
-    console.warn("[Firebase Admin] Could not mint token via Admin SDK:", err);
+  const credentials = getServiceAccountCredentials();
+  if (!credentials) {
     return `custom-token-patient-${patientId}`;
   }
+  try {
+    const auth = await getAdminAuth();
+    if (auth) {
+      return await auth.createCustomToken(patientId, claims);
+    }
+  } catch (err) {
+    console.warn("[Firebase Admin] Could not mint token via Admin SDK:", err);
+  }
+  return `custom-token-patient-${patientId}`;
 }
 
 /**
@@ -136,11 +153,17 @@ export async function createDoctorCustomToken(
   doctorId: string,
   claims: { role: "doctor"; demo?: boolean }
 ): Promise<string> {
-  try {
-    const auth = getAdminAuth();
-    return await auth.createCustomToken(doctorId, claims);
-  } catch (err) {
-    console.warn("[Firebase Admin] Could not mint doctor token via Admin SDK:", err);
+  const credentials = getServiceAccountCredentials();
+  if (!credentials) {
     return `custom-token-doctor-${doctorId}`;
   }
+  try {
+    const auth = await getAdminAuth();
+    if (auth) {
+      return await auth.createCustomToken(doctorId, claims);
+    }
+  } catch (err) {
+    console.warn("[Firebase Admin] Could not mint doctor token via Admin SDK:", err);
+  }
+  return `custom-token-doctor-${doctorId}`;
 }

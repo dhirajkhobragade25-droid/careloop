@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  serverExternalPackages: ["firebase-admin"],
   allowedDevOrigins: ["localhost", "127.0.0.1"],
   cacheComponents: true,
   partialPrefetching: true,
@@ -42,13 +43,13 @@ const nextConfig: NextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://*.firebaseapp.com",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://*.firebaseapp.com https://vercel.live https://*.vercel.live",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com data:",
-              "img-src 'self' data: blob: https://*.googleusercontent.com https://*.firebaseio.com",
+              "img-src 'self' data: blob: https://*.googleusercontent.com https://*.firebaseio.com https://vercel.com https://assets.vercel.com",
               "media-src 'self' blob: data:",
-              "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com wss://generativelanguage.googleapis.com",
-              "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com blob: data:",
+              "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com wss://generativelanguage.googleapis.com https://vercel.live https://*.vercel.live wss://*.vercel.live",
+              "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://vercel.live https://*.vercel.live blob: data:",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",

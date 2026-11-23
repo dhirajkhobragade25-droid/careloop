@@ -12,6 +12,9 @@ import {
 const VALID_DEMO_PATIENTS = [
   "pat-ramesh-kumar",
   "pat-anjali-das",
+  "pat-sunita-devi",
+  "pat-mohammed-iqbal",
+  "pat-priya-sharma",
   "pat-sunita-sharma",
   "pat-vikram-malhotra",
   "pat-priya-patel",
