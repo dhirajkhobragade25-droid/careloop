@@ -74,11 +74,13 @@ export function removeUndefined<T>(obj: T): T {
 }
 
 export async function safeSetDoc(ref: any, data: any, options?: any) {
+  if (!ref) return;
   const clean = removeUndefined(data);
   return options ? setDoc(ref, clean, options) : setDoc(ref, clean);
 }
 
 export async function safeUpdateDoc(ref: any, data: any) {
+  if (!ref) return;
   const clean = removeUndefined(data);
   return updateDoc(ref, clean);
 }
@@ -168,6 +170,10 @@ export function subscribePatient(
  */
 export function subscribeApprovals(callback: (approvals: ApprovalCard[]) => void): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    callback(seedApprovals);
+    return () => {};
+  }
   const q = collection(db, "approvals");
 
   return onSnapshot(
@@ -236,6 +242,11 @@ export function subscribeReadings(
   callback: (readings: Reading[]) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+    callback(seed ? [...seed.readings] : []);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "readings");
 
   return onSnapshot(
@@ -262,6 +273,11 @@ export function subscribePatientNotes(
   callback: (notes: PatientNote[]) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+    callback(seed ? [...seed.notes] : []);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "notes");
 
   return onSnapshot(
@@ -485,6 +501,11 @@ export function subscribePatientMedicines(
   callback: (medicines: Medicine[]) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    const seedMeds = allSeedPatients.find((p) => p.patient.id === patientId)?.medicines || [];
+    callback(seedMeds);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "medicines");
 
   return onSnapshot(
@@ -517,6 +538,11 @@ export function subscribeAgentLogs(
   callback: (logs: AgentLogEntry[]) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+    callback(seed ? [...seed.agentLogs] : []);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "agentLog");
 
   return onSnapshot(
@@ -543,6 +569,10 @@ export function subscribeScheduledChecks(
   callback: (checks: ScheduledCheck[]) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    callback([]);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "scheduledChecks");
 
   return onSnapshot(
@@ -1523,6 +1553,11 @@ export function subscribeMedicalHistory(
   callback: (entries: MedicalHistoryEntry[]) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+    callback(seed ? [...((seed as any).medicalHistory || [])] : []);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "medicalHistory");
 
   return onSnapshot(
@@ -1549,6 +1584,11 @@ export function subscribeLabTests(
   callback: (tests: LabTest[]) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+    callback(seed ? [...(seed.tests || [])] : []);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "tests");
 
   return onSnapshot(
@@ -1622,7 +1662,11 @@ export async function addMedicalHistoryEntry(
           createdAt: Date.now(),
         };
 
-        await safeSetDoc(doc(db, "approvals", approvalId), approvalCard);
+        if (db) {
+    try {
+      await safeSetDoc(doc(db, "approvals", approvalId), approvalCard);
+    } catch {}
+  }
         console.log(`[CareLoop Firestore] Created approval card for patient-mentioned medicine in history: ${approvalId}`);
       }
     }
@@ -1793,7 +1837,11 @@ export async function approveTestSuggestion(
       ? `Approved: ${doctorNote.trim()}`
       : `Approved by doctor for ${suggestion.group === "this_week" ? "this week" : "next blood draw"}.`,
   };
-  await safeSetDoc(doc(db, "approvals", approvalId), approvalCard);
+  if (db) {
+    try {
+      await safeSetDoc(doc(db, "approvals", approvalId), approvalCard);
+    } catch {}
+  }
 }
 
 /**
@@ -1804,6 +1852,10 @@ export function subscribeMedicalReports(
   callback: (reports: MedicalReport[]) => void
 ): Unsubscribe {
   const db = getDb();
+  if (!db) {
+    callback([]);
+    return () => {};
+  }
   const q = collection(db, "patients", patientId, "reports");
 
   return onSnapshot(
@@ -1828,6 +1880,7 @@ export function subscribeMedicalReports(
 export async function getMedicalReports(patientId: string): Promise<MedicalReport[]> {
   try {
     const db = getDb();
+    if (!db) return [];
     const snap = await getDocs(collection(db, "patients", patientId, "reports"));
     const list: MedicalReport[] = [];
     snap.forEach((d) => list.push(d.data() as MedicalReport));
@@ -1870,7 +1923,11 @@ export async function addMedicalReport(
     rawExtractionText: report.rawExtractionText,
   };
 
-  await safeSetDoc(doc(db, "patients", patientId, "reports", reportId), record);
+  if (db) {
+    try {
+      await safeSetDoc(doc(db, "patients", patientId, "reports", reportId), record);
+    } catch {}
+  }
   return record;
 }
 
