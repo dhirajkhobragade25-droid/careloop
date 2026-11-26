@@ -40,8 +40,6 @@ import {
   checkRedFlagText,
   FIXED_EMERGENCY_MESSAGES,
   FIXED_SELF_HARM_MESSAGES,
-  FIXED_AMBER_MESSAGES,
-  FIXED_STABLE_MESSAGES,
   langKey,
 } from "@/lib/triage-rules";
 import { translateOfflineFallback } from "@/lib/translation-offline";
@@ -753,25 +751,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         );
       })()}
 
-      {/* AMBER ATTENTION NOTICE - 4px left accent bar + calm tint */}
-      {patient.triageColor === "amber" && (
-        <div className="mb-4 bg-[#FFFBEB] border border-[#FDE68A] border-l-4 border-l-[#D97706] rounded-2xl p-4 flex items-start gap-3 text-ink text-xs sm:text-sm shadow-card animate-in fade-in duration-200">
-          <AlertCircle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
-          <div className="flex-1">
-            <span className="font-semibold text-ink leading-relaxed">
-              {FIXED_AMBER_MESSAGES[langKey(patient.language)]}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* STABLE NOTICE (GREEN) - 4px left accent bar + calm tint */}
-      {patient.triageColor === "green" && (
-        <div className="mb-4 bg-[#ECFDF5] border border-[#A7F3D0] border-l-4 border-l-[#059669] rounded-2xl p-3.5 flex items-center gap-3 text-ink text-xs sm:text-sm shadow-card animate-in fade-in duration-200">
-          <CheckCircle2 className="w-5 h-5 text-[#059669] shrink-0" />
-          <span className="font-medium text-ink">{FIXED_STABLE_MESSAGES[langKey(patient.language)]}</span>
-        </div>
-      )}
+      {/* No colour-based banners for the patient: triage colour is for the doctor only
+          (CARELOOP_RULES 3.6). The patient sees a safety card only after their own red flag. */}
 
       {/* Bottom tab bar: floating, frosted, thumb-reachable (same pattern as Urban Air Assistant) */}
       <nav

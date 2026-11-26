@@ -136,6 +136,9 @@ test.describe("CareLoop Demo Flow, Minimal Calm Design & Screenshots", () => {
     // The emergency card is not shown just because the triage colour is red...
     const emergencyBanner = page.locator('h3:has-text("Emergency"), h3:has-text("आपातकालीन सूचना")').first();
     await expect(emergencyBanner).toBeHidden();
+    // ...and no colour-based notice (amber or green) is shown to the patient either
+    await expect(page.locator("text=If you feel worse, go to the nearest doctor")).toHaveCount(0);
+    await expect(page.locator('a[href="tel:108"]')).toHaveCount(0);
 
     // ...only right after the patient reports a red flag themselves
     await page.fill('input[placeholder*="Hindi, Bengali or English"]', "I have severe chest pain since morning");
