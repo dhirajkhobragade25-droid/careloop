@@ -126,6 +126,13 @@ test.describe("CareLoop Demo Flow, Minimal Calm Design & Screenshots", () => {
       await page.waitForTimeout(500);
     }
 
+    // Make sure the consent popup is closed before using the screen underneath
+    const agree = page.locator('button:has-text("Agree & Continue")').first();
+    if (await agree.isVisible().catch(() => false)) {
+      await agree.click();
+      await expect(agree).toBeHidden({ timeout: 5000 });
+    }
+
     // The emergency card is not shown just because the triage colour is red...
     const emergencyBanner = page.locator('h3:has-text("Emergency"), h3:has-text("आपातकालीन सूचना")').first();
     await expect(emergencyBanner).toBeHidden();
