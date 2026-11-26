@@ -1,0 +1,37 @@
+name: Tests
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Unit and integration tests
+        run: npm test
+
+      # Without the emulator, the security-rules tests return early and check nothing.
+      # This step runs them against a real local Firestore emulator.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Firestore security-rules tests (with emulator)
+        run: |
+          echo '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8080}}}' > firebase.json
+          npx -y firebase-tools@latest emulators:exec --only firestore --project careloop-rules-test "npx vitest run tests/firestore-rules.test.ts"
