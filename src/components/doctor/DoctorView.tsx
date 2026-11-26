@@ -1403,7 +1403,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                 onChange={(e) =>
                                   setReplyInputs({ ...replyInputs, [card.id]: e.target.value })
                                 }
-                                className="flex-1 px-3 py-2 bg-white border border-line rounded-xl text-xs focus:outline-brand"
+                                className="flex-1 min-w-0 px-3 py-2 bg-white border border-line rounded-xl text-xs focus:outline-brand"
                               />
                               <DictationButton
                                 language="English"
@@ -1421,7 +1421,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                     handleResolve(card.id, replyInputs[card.id].trim());
                                   }
                                 }}
-                                className="px-4 py-2 bg-brand hover:bg-brand-strong text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                                className="shrink-0 px-4 py-2 bg-brand hover:bg-brand-strong text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                               >
                                 <Send className="w-3.5 h-3.5" />
                                 <span>Send</span>
