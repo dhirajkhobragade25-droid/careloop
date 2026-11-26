@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { Modality, ThinkingLevel } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { getGeminiClient } from "@/lib/gemini";
 import { FAST_FIRST } from "@/lib/gemini-call";
 
@@ -47,42 +47,74 @@ async function tryModel(model: string, withThinking: boolean): Promise<ModelChec
   }
 }
 
-async function tryLive(model: string): Promise<ModelCheck> {
-  const started = Date.now();
-  const ai = getGeminiClient();
+/**
+ * Opens a Live websocket the same way the patient app does and asks the model to
+ * say OK. ("key" = server API key on v1beta; "token" = the app's path: a one-use
+ * ephemeral token on v1alpha BidiGenerateContentConstrained.)
+ */
+function rawLive(url: string, model: string, config: string, started: number): Promise<ModelCheck> {
   return new Promise<ModelCheck>((resolve) => {
+    if (typeof WebSocket === "undefined") {
+      resolve({ model, config, ok: false, ms: 0, error: "no WebSocket in this server runtime" });
+      return;
+    }
     let settled = false;
-    let session: { close: () => void } | null = null;
+    const ws = new WebSocket(url);
+    ws.binaryType = "arraybuffer";
     const finish = (ok: boolean, detail: string) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       try {
-        session?.close();
+        ws.close();
       } catch {
         // already closed
       }
-      resolve({ model, config: "live", ok, ms: Date.now() - started, ...(ok ? { reply: detail } : { error: cleanError(detail) }) });
+      resolve({ model, config, ok, ms: Date.now() - started, ...(ok ? { reply: detail } : { error: cleanError(detail) }) });
     };
     const timer = setTimeout(() => finish(false, "timed out after 12 s"), 12000);
-    ai.live
-      .connect({
-        model,
-        config: { responseModalities: [Modality.AUDIO] },
-        callbacks: {
-          onmessage: (msg) => {
-            if (msg.serverContent) finish(true, "answered");
-          },
-          onerror: (e) => finish(false, (e as { message?: string })?.message || "connection error"),
-          onclose: (e) => finish(false, `closed ${e.code} ${e.reason || ""}`.trim()),
-        },
-      })
-      .then((s) => {
-        session = s;
-        s.sendClientContent({ turns: [{ role: "user", parts: [{ text: "Say OK." }] }], turnComplete: true });
-      })
-      .catch((err) => finish(false, err instanceof Error ? err.message : String(err)));
+    ws.onopen = () => ws.send(JSON.stringify({ setup: { model } }));
+    ws.onmessage = (ev) => {
+      const text = typeof ev.data === "string" ? ev.data : new TextDecoder().decode(ev.data as ArrayBuffer);
+      let data: { setupComplete?: unknown; serverContent?: unknown } | null = null;
+      try {
+        data = JSON.parse(text);
+      } catch {
+        return;
+      }
+      if (data?.setupComplete) {
+        ws.send(
+          JSON.stringify({ clientContent: { turns: [{ role: "user", parts: [{ text: "Say OK." }] }], turnComplete: true } })
+        );
+        return;
+      }
+      if (data?.serverContent) finish(true, "answered");
+    };
+    ws.onclose = (e) => finish(false, `closed ${e.code} ${e.reason || ""}`.trim());
   });
+}
+
+async function tryLive(model: string, path: "key" | "token"): Promise<ModelCheck> {
+  const started = Date.now();
+  const apiKey = process.env.GEMINI_API_KEY || "";
+  const base = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage";
+  if (path === "key") {
+    return rawLive(`${base}.v1beta.GenerativeService.BidiGenerateContent?key=${apiKey}`, model, "live, server key", started);
+  }
+  try {
+    const alpha = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: "v1alpha" } });
+    const token = await alpha.authTokens.create({
+      config: { uses: 1, expireTime: new Date(Date.now() + 60_000).toISOString(), liveConnectConstraints: { model } },
+    });
+    return rawLive(
+      `${base}.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=${token.name || ""}`,
+      model,
+      "live, app token",
+      started
+    );
+  } catch (err) {
+    return { model, config: "live, app token", ok: false, ms: Date.now() - started, error: cleanError(err) };
+  }
 }
 
 export async function GET(req: NextRequest) {
@@ -109,7 +141,10 @@ export async function GET(req: NextRequest) {
 
   if (req.nextUrl.searchParams.get("check") === "live") {
     if (!cachedLive || Date.now() - cachedLive.at > 60_000) {
-      cachedLive = { at: Date.now(), results: await Promise.all(LIVE_MODELS.map(tryLive)) };
+      cachedLive = {
+        at: Date.now(),
+        results: await Promise.all(LIVE_MODELS.flatMap((m) => [tryLive(m, "token"), tryLive(m, "key")])),
+      };
     }
     return NextResponse.json({
       status: "checked",
