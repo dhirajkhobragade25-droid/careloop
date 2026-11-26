@@ -2,10 +2,16 @@ name: Tests
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
 
+# write is needed only for the temporary step that saves logs to the ci-logs branch
 permissions:
-  contents: read
+  contents: write
+
+defaults:
+  run:
+    shell: bash
 
 jobs:
   test:
@@ -20,19 +26,41 @@ jobs:
           node-version: 26
           cache: npm
 
-      - run: npm ci
+      - name: Install
+        id: install
+        run: |
+          { node -v; npm -v; } 2>&1 | tee ci-install.log
+          npm ci 2>&1 | tee -a ci-install.log
 
       - name: Unit and integration tests
-        run: npm test
+        if: steps.install.outcome == 'success'
+        run: npm test 2>&1 | tee ci-unit.log
 
       # Without the emulator, the security-rules tests return early and check nothing.
       # This step runs them against a real local Firestore emulator.
       - uses: actions/setup-java@v5
+        if: steps.install.outcome == 'success' && !cancelled()
         with:
           distribution: temurin
           java-version: 21
 
       - name: Firestore security-rules tests (with emulator)
+        if: steps.install.outcome == 'success' && !cancelled()
         run: |
           echo '{"firestore":{"rules":"firestore.rules"},"emulators":{"firestore":{"host":"127.0.0.1","port":8080}}}' > firebase.json
-          npx -y firebase-tools@latest emulators:exec --only firestore --project careloop-rules-test "npx vitest run tests/firestore-rules.test.ts"
+          npx -y firebase-tools@latest emulators:exec --only firestore --project careloop-rules-test "npx vitest run tests/firestore-rules.test.ts" 2>&1 | tee ci-rules.log
+
+      # Temporary: copies the logs above to the ci-logs branch so they can be read without the GitHub website.
+      - name: Save logs to the ci-logs branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/ci-logs
+          cp ci-*.log /tmp/ci-logs/ 2>/dev/null || true
+          cd /tmp/ci-logs
+          echo "run ${{ github.run_number }} commit ${{ github.sha }}" > RUN.txt
+          git init -q -b ci-logs
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Logs for run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" ci-logs
