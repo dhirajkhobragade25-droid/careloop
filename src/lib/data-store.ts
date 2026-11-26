@@ -1399,7 +1399,13 @@ export async function resolveApproval(
       await safeSetDoc(doc(db, "messages", msgId), docMsgRecord);
       await safeSetDoc(doc(db, "patients", existing.patientId, "messages", msgId), docMsgRecord);
 
-      // 3. If prescription changed, log to medChanges
+      // 3. An urgent alert the doctor has acted on is acknowledged: earlier patient
+      //    text no longer re-triggers RED. Re-run triage so the queue updates.
+      if (existing.tool === "alert_doctor" || existing.details?.severity === "urgent") {
+        await acknowledgePatientAlerts(existing.patientId);
+      }
+
+      // 4. If prescription changed, log to medChanges
       if (medChange) {
         const changeId = `change-${Date.now()}`;
         await safeSetDoc(doc(db, "patients", existing.patientId, "medChanges", changeId), {
@@ -1448,6 +1454,34 @@ export async function markPatientReviewed(patientId: string): Promise<void> {
     await safeUpdateDoc(doc(db, "patients", patientId), { reviewed: true });
   } catch (err) {
     console.error(`[CareLoop Firestore ERROR] markPatientReviewed failed:`, err);
+  }
+  await acknowledgePatientAlerts(patientId);
+}
+
+/**
+ * The doctor has acted on this patient's alerts. Patient text from before now
+ * is not scanned for red flags again (readings still count), then triage re-runs.
+ */
+export async function acknowledgePatientAlerts(patientId: string): Promise<void> {
+  const db = getDb();
+  const clearedAt = new Date().toISOString();
+  try {
+    if (db) {
+      await safeUpdateDoc(doc(db, "patients", patientId), { triageClearedAt: clearedAt });
+    } else {
+      const seed = allSeedPatients.find((p) => p.patient.id === patientId);
+      if (seed) seed.patient.triageClearedAt = clearedAt;
+    }
+  } catch (err) {
+    console.error(`[CareLoop Firestore ERROR] acknowledgePatientAlerts failed:`, err);
+    return;
+  }
+  if (typeof window !== "undefined") {
+    authenticatedFetch("/api/triage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ patientId }),
+    }).catch((e) => console.warn("[CareLoop] Triage re-run after acknowledgement failed:", e));
   }
 }
 

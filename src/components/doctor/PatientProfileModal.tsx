@@ -18,6 +18,7 @@ import {
   ConsentRecord,
 } from "@/types/careloop";
 import { authenticatedFetch } from "@/lib/api-client";
+import { DictationButton } from "@/components/DictationButton";
 import {
   subscribeReadings,
   subscribePatientNotes,
@@ -94,6 +95,8 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
   // Doctor direct reply in Messages tab
   const [doctorReplyInput, setDoctorReplyInput] = useState("");
   const [doctorSendError, setDoctorSendError] = useState<string | null>(null);
+  const [translationNotice, setTranslationNotice] = useState<string | null>(null);
+  const [doctorSpeechLanguage, setDoctorSpeechLanguage] = useState<string>("English");
   const [targetLanguage, setTargetLanguage] = useState<string>(
     patient.lastLanguage || patient.language || "Hindi"
   );
@@ -186,6 +189,8 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
 
     try {
       let translated = text;
+      let translationFailed = false;
+      setTranslationNotice(null);
       const langToSend = targetLanguage || patient.lastLanguage || patient.language;
       if (langToSend && langToSend !== "English") {
         try {
@@ -195,11 +200,14 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
             body: JSON.stringify({ text, targetLanguage: langToSend }),
           });
           const data = await res.json();
-          if (data.translatedText) {
+          if (data.translatedText && !data.translationError) {
             translated = data.translatedText;
+          } else {
+            translationFailed = true;
           }
         } catch (e) {
           console.warn("Doctor message translation fallback:", e);
+          translationFailed = true;
         }
       }
 
@@ -218,6 +226,11 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
       // Optimistically update messages list
       setMessages((prev) => [savedMsg, ...prev.filter((m) => m.id !== savedMsg.id)]);
       setDoctorReplyInput("");
+      if (translationFailed) {
+        setTranslationNotice(
+          `Could not translate into ${langToSend}, so the patient received your message in English. Try again in a minute, or use a short, simple sentence.`
+        );
+      }
     } catch (err) {
       console.error("Failed to send doctor message:", err);
       setDoctorSendError("Could not send, try again");
@@ -1170,6 +1183,14 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
                           onChange={(e) => setDoctorReplyInput(e.target.value)}
                           className="flex-1 bg-white border border-[#E3DACD] rounded-lg px-3 py-2 text-xs focus:outline-[#0B7A68]"
                         />
+                        <DictationButton
+                          language={doctorSpeechLanguage}
+                          uiLanguage="English"
+                          testId="doctor-voice-typing"
+                          onText={(spoken) =>
+                            setDoctorReplyInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${spoken}` : spoken))
+                          }
+                        />
                         <button
                           type="submit"
                           disabled={isSendingReply || !doctorReplyInput.trim()}
@@ -1178,7 +1199,7 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
                           {isSendingReply ? "Sending..." : "Send Message"}
                         </button>
                       </div>
-                      <div className="flex items-center gap-1.5 text-xs text-stone-600">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-stone-600">
                         <span>Will be sent in</span>
                         <select
                           value={targetLanguage}
@@ -1190,8 +1211,26 @@ export function PatientProfileModal({ patient, onClose, initialTab = "weekly_rev
                           <option value="Bengali">Bengali</option>
                           <option value="English">English</option>
                         </select>
+                        <span className="ml-3">Voice typing in</span>
+                        <select
+                          value={doctorSpeechLanguage}
+                          onChange={(e) => setDoctorSpeechLanguage(e.target.value)}
+                          aria-label="Voice typing language"
+                          className="bg-white border border-[#E3DACD] rounded px-2 py-0.5 text-xs font-semibold text-[#0B7A68] focus:outline-none cursor-pointer"
+                        >
+                          <option value="English">English</option>
+                          <option value="Hindi">Hindi</option>
+                          <option value="Bengali">Bengali</option>
+                          <option value="Marathi">Marathi</option>
+                        </select>
                       </div>
 
+                      {translationNotice && (
+                        <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4 shrink-0" />
+                          <span>{translationNotice}</span>
+                        </div>
+                      )}
                       {doctorSendError && (
                         <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs flex items-center gap-2">
                           <AlertCircle className="w-4 h-4 shrink-0" />

@@ -196,15 +196,27 @@ describe("Mocked Gemini Failure Fallback", () => {
     expect(untranslatedReason?.text).toBe("Untranslated message, doctor to review");
   });
 
-  it("doctor reply translation fallback provides respectful localized phrasing", async () => {
-    // Test offline fallbacks for doctor replies
+  it("doctor reply fallback: exact translations for the fixed reply buttons", async () => {
+    // Gemini is unavailable in tests, so these come from the fixed table
     const hindiReply = await translateDoctorToPatient("Please come to the clinic tomorrow.", "Hindi");
     expect(hindiReply.translatedText).toContain("क्लिनिक");
+    expect(hindiReply.translationError).toBe(false);
 
     const bengaliReply = await translateDoctorToPatient("You can take it.", "Bengali");
     expect(bengaliReply.translatedText).toContain("নিতে পারেন");
 
     const marathiReply = await translateDoctorToPatient("Please come to the clinic tomorrow.", "Marathi");
     expect(marathiReply.translatedText).toContain("क्लिनिकला");
+
+    const dated = await translateDoctorToPatient("Please come to the clinic on 2026-12-01 for a check-up.", "Bengali");
+    expect(dated.translatedText).toContain("2026-12-01");
+    expect(dated.translationError).toBe(false);
+  });
+
+  it("doctor reply fallback never guesses other text: it stays English and is flagged", async () => {
+    // A guessed phrase could change the doctor's meaning (e.g. turn "stop metformin" into "come to clinic")
+    const free = await translateDoctorToPatient("Stop metformin for two days and check sugar twice daily.", "Marathi");
+    expect(free.translatedText).toBe("Stop metformin for two days and check sugar twice daily.");
+    expect(free.translationError).toBe(true);
   });
 });

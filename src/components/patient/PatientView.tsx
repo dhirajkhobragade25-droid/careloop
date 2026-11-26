@@ -71,6 +71,7 @@ import {
   Mic,
 } from "lucide-react";
 import { LiveVoiceModal } from "./LiveVoiceModal";
+import { DictationButton } from "@/components/DictationButton";
 import { ConsentModal } from "./ConsentModal";
 import { MyDataModal } from "./MyDataModal";
 
@@ -1340,14 +1341,13 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           )}
 
           <form onSubmit={handleSendChat} className="p-3 bg-white border-t border-[#E3DACD] flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleChatMicClick}
-              className="p-2.5 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-800 cursor-pointer flex items-center justify-center transition shrink-0"
-              title="Talk to CareLoop (Voice Check-in)"
-            >
-              <Mic className="w-4 h-4 text-teal-700" />
-            </button>
+            <DictationButton
+              language={patient.language || "English"}
+              testId="patient-voice-typing"
+              onText={(spoken) =>
+                setChatInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${spoken}` : spoken))
+              }
+            />
 
             <label
               className="p-2.5 rounded-xl border border-[#E3DACD] bg-[#F7F2E8]/60 hover:bg-[#F7F2E8] text-stone-600 hover:text-[#0B7A68] cursor-pointer flex items-center justify-center transition shrink-0"

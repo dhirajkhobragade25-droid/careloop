@@ -226,6 +226,10 @@ export interface Patient {
   triageColor: TriageColor;
   triageReason: string;
   reviewed: boolean;
+  /** When the doctor last acknowledged this patient's alerts; older patient text is not re-scanned. */
+  triageClearedAt?: string;
+  /** When server triage last ran; only flags newer than this send a new emergency message. */
+  lastTriageRunAt?: string;
   lastVisitDate?: string;
   updatedAt: string;
   checkinFrequency?: "daily" | "every_2_days" | "weekly" | "twice_daily";

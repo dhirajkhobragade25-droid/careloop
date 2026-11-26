@@ -18,7 +18,8 @@ import {
 } from "firebase/firestore";
 import { safeSetDoc, safeUpdateDoc } from "@/lib/data-store";
 import { getFirebaseDb } from "@/lib/firebase";
-import { triagePatient, type TriageInput, type TriageResult } from "./triage";
+import { triagePatient, collectPatientTexts, type TriageInput, type TriageResult, type TriageReason } from "./triage";
+import { mergeTriageColours, reviewWithGemini, type TriageColour } from "./gemini-triage";
 import {
   FIXED_EMERGENCY_MESSAGES,
   FIXED_SELF_HARM_MESSAGES,
@@ -50,6 +51,8 @@ function daysAgoISO(days: number): string {
  */
 export async function runTriageForPatient(patientId: string): Promise<TriageResult | null> {
   const db = getDb();
+  // Anything that arrives after this moment is "new" for the next run.
+  const runStartedAt = new Date().toISOString();
 
   // 1. Load patient document
   const pSnap = await getDoc(doc(db, "patients", patientId));
@@ -129,6 +132,10 @@ export async function runTriageForPatient(patientId: string): Promise<TriageResu
     chatMessages,
     lastCheckIn: lastCheckIn || null,
     recentEmergencyTimestamps,
+    // Doctor's last acknowledgement: older patient text is not scanned again.
+    clearedAt: patient.triageClearedAt || null,
+    // Previous run: only flags newer than this send a new emergency message.
+    freshSince: patient.lastTriageRunAt || patient.triage?.updatedAt || null,
   };
 
   const result = triagePatient(input);
@@ -141,6 +148,7 @@ export async function runTriageForPatient(patientId: string): Promise<TriageResu
       : "All readings stable and within target.",
     reviewed: false,
     updatedAt: new Date().toISOString(),
+    lastTriageRunAt: runStartedAt,
     triage: {
       colour: result.colour,
       reasons: result.reasons,
@@ -198,6 +206,7 @@ export async function runTriageForPatient(patientId: string): Promise<TriageResu
     // 10b. Create urgent doctor approval card
     const approvalId = `appr-emergency-${Date.now()}`;
     const matchedReasons = result.reasons.filter((r) => r.ruleId.startsWith("RED")).map((r) => r.text).join("; ");
+    const words = patientWordsForCard(result.triggerTexts || [], patient.language);
     const approvalCard: ApprovalCard = {
       id: approvalId,
       patientId,
@@ -208,10 +217,10 @@ export async function runTriageForPatient(patientId: string): Promise<TriageResu
         severity: "urgent",
         action: "Go to hospital now / Call 108",
       },
-      patientWords: matchedReasons,
-      patientWordsOriginal: matchedReasons,
-      englishText: matchedReasons,
-      originalLanguage: patient.language || "English",
+      patientWords: words.english || "No message: flagged from readings",
+      patientWordsOriginal: words.original || words.english || "",
+      englishText: words.english || "No message: flagged from readings",
+      originalLanguage: words.language,
       status: "pending",
       createdAt: Date.now(),
     };
@@ -234,112 +243,12 @@ export async function runTriageForPatient(patientId: string): Promise<TriageResu
     console.log(`[Triage] EMERGENCY: Patient ${patientId} — dispatched fixed emergency message, created urgent card, logged trace (${layerCaught}).`);
   }
 
-  // 11. LAYER 3: Gemini safety check (runs in background, NEVER blocks patient or doctor)
-  // Only updates if Gemini raises it (e.g. GREEN/AMBER -> RED)
+  // 11. LAYER 3: Gemini review of the patient's NEW messages (escalate-only).
+  // Awaited, so it finishes on serverless hosting (a fire-and-forget promise can be cut off).
   if (result.colour !== "RED") {
-    (async () => {
-      try {
-        const patientTexts = [
-          ...notes.map((n) => n.text),
-          ...chatMessages.map((m) => m.text),
-        ].filter(Boolean);
-
-        if (patientTexts.length === 0) return;
-        const textToReview = patientTexts.slice(-3).join(" \n ");
-        const { getGeminiClient } = await import("@/lib/gemini");
-        const ai = getGeminiClient();
-        const prompt = `You are CareLoop's safety net for chronic disease follow-up.
-Review this patient's message to their doctor:
-"${textToReview}"
-
-Does this contain an acute medical emergency, red-flag symptom, severe crisis, or self-harm statement?
-Answer strictly in JSON:
-{ "redFlag": boolean, "reason": string }`;
-
-        const geminiPromise = ai.models.generateContent({
-          model: "gemini-3.8-flash",
-          contents: prompt,
-          config: { responseMimeType: "application/json" },
-        });
-
-        const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("Gemini safety net timed out")), 3500)
-        );
-
-        const aiRes: any = await Promise.race([geminiPromise, timeoutPromise]);
-        if (aiRes?.text) {
-          const parsed = JSON.parse(aiRes.text);
-          if (parsed.redFlag === true) {
-            console.log(`[Triage Layer 3 Background] Gemini escalated patient ${patientId} to RED: ${parsed.reason}`);
-            const escalatedReasons = [
-              ...result.reasons,
-              {
-                ruleId: "RED-GEMINI-SAFETY-NET",
-                text: parsed.reason || "Severe symptom flagged by Layer 3 safety net",
-                source: "CareLoop Layer 3 Safety Net",
-              },
-            ];
-
-            // ONLY raise colour (never lower)
-            await safeUpdateDoc(doc(db, "patients", patientId), {
-              triageColor: "red",
-              triageReason: parsed.reason || "Severe symptom flagged by Layer 3 safety net",
-              reviewed: false,
-              updatedAt: new Date().toISOString(),
-              triage: {
-                colour: "RED",
-                reasons: escalatedReasons,
-                updatedAt: new Date().toISOString(),
-              },
-            });
-
-            // Dispatch emergency message & approval card
-            const lk = langKey(patient.language);
-            const emergencyMsg = FIXED_EMERGENCY_MESSAGES[lk] || FIXED_EMERGENCY_MESSAGES["en"];
-            const msgId = `msg-emer-l3-${Date.now()}`;
-            const l3Msg: ChatMessage = {
-              id: msgId,
-              patientId,
-              sender: "system",
-              text: emergencyMsg,
-              originalText: emergencyMsg,
-              originalLanguage: patient.language || "English",
-              englishText: FIXED_EMERGENCY_MESSAGES.en,
-              patientText: emergencyMsg,
-              timestamp: new Date().toISOString(),
-              createdAt: new Date().toISOString(),
-              isFixedMessage: true,
-              isEmergency: true,
-              type: "safety",
-            };
-            await safeSetDoc(doc(db, "messages", msgId), l3Msg);
-            await safeSetDoc(doc(db, "patients", patientId, "messages", msgId), l3Msg);
-
-            const apprId = `appr-emer-l3-${Date.now()}`;
-            await safeSetDoc(doc(db, "approvals", apprId), {
-              id: apprId,
-              patientId,
-              patientName: patient.name,
-              tool: "alert_doctor",
-              details: {
-                reason: `RED FLAG (Gemini Layer 3): ${parsed.reason}`,
-                severity: "urgent",
-                action: "Go to hospital now / Call 108",
-              },
-              patientWords: textToReview,
-              patientWordsOriginal: textToReview,
-              englishText: textToReview,
-              originalLanguage: patient.language || "English",
-              status: "pending",
-              createdAt: Date.now(),
-            });
-          }
-        }
-      } catch (aiErr) {
-        // On error (timeout, quota, network), keep the code result. Never lower colour.
-        console.warn("[Triage Layer 3 Background] Gemini backup net skipped or timed out:", aiErr);
-      }
-    })();
+    await runGeminiLayer({ patientId, patient, input, result, readings }).catch((e) =>
+      console.warn("[Triage Layer 3] skipped:", e instanceof Error ? e.message : e)
+    );
   }
 
   return result;
@@ -362,4 +271,169 @@ export async function runTriageForAllPatients(): Promise<Record<string, TriageRe
   );
 
   return results;
+}
+
+/** English and original text for a doctor card, from the messages that triggered it. */
+function patientWordsForCard(
+  texts: Array<{ text: string; englishText?: string; originalText?: string; language?: string }>,
+  fallbackLanguage?: string
+): { english: string; original: string; language: string } {
+  const top = texts.slice(0, 2);
+  const english = top
+    .map((t) => (t.englishText && t.englishText !== "Translating…" ? t.englishText : t.text))
+    .filter(Boolean)
+    .join(" / ");
+  const original = top.map((t) => t.originalText || t.text).filter(Boolean).join(" / ");
+  const language = top[0]?.language || (english === original ? "English" : fallbackLanguage || "English");
+  return { english, original, language };
+}
+
+function summariseReadings(readings: Reading[]): string {
+  const latest = [...readings].sort((a, b) => (a.timestamp || a.date).localeCompare(b.timestamp || b.date)).slice(-3);
+  return latest
+    .map((r) => {
+      const parts: string[] = [];
+      if (r.bp_systolic != null && r.bp_diastolic != null) parts.push(`BP ${r.bp_systolic}/${r.bp_diastolic}`);
+      if (r.sugar_fasting != null) parts.push(`fasting sugar ${r.sugar_fasting}`);
+      if (r.sugar_after_meal != null) parts.push(`after-meal sugar ${r.sugar_after_meal}`);
+      if (r.weight_kg != null) parts.push(`weight ${r.weight_kg} kg`);
+      return parts.length ? `${parts.join(", ")} (${r.date})` : "";
+    })
+    .filter(Boolean)
+    .join("; ");
+}
+
+/**
+ * Gemini reads only messages that are new since the previous run (and since the
+ * doctor's last acknowledgement) and may raise GREEN to AMBER or RED, or AMBER
+ * to RED. If Gemini cannot answer, a GREEN patient with a new message becomes
+ * AMBER so that a person reads it: no message is left unread by both.
+ */
+async function runGeminiLayer(args: {
+  patientId: string;
+  patient: Patient;
+  input: TriageInput;
+  result: TriageResult;
+  readings: Reading[];
+}): Promise<void> {
+  const { patientId, patient, input, result, readings } = args;
+  const db = getDb();
+
+  const since = Math.max(
+    input.freshSince ? Date.parse(input.freshSince) - 2 * 60 * 1000 : -Infinity,
+    input.clearedAt ? Date.parse(input.clearedAt) : -Infinity
+  );
+  const newTexts = collectPatientTexts(input).filter((t) => {
+    const ts = t.timestamp ? Date.parse(t.timestamp) : NaN;
+    return Number.isNaN(ts) || !Number.isFinite(since) || ts > since;
+  });
+  if (newTexts.length === 0) return;
+
+  const codeColour = result.colour as TriageColour;
+  let verdict: Awaited<ReturnType<typeof reviewWithGemini>> = null;
+  try {
+    verdict = await reviewWithGemini({
+      conditions: patient.conditions || [],
+      codeColour,
+      readingsSummary: summariseReadings(readings),
+      texts: newTexts,
+    });
+  } catch (e) {
+    console.warn("[Triage Layer 3] Gemini unavailable:", e instanceof Error ? e.message : e);
+  }
+
+  let finalColour: TriageColour = codeColour;
+  let added: TriageReason | null = null;
+
+  if (verdict) {
+    finalColour = mergeTriageColours(codeColour, verdict.level);
+    if (finalColour !== codeColour) {
+      added = {
+        ruleId: finalColour === "RED" ? "RED-GEMINI-REVIEW" : "AMBER-GEMINI-REVIEW",
+        text: verdict.reason || `Gemini review: ${finalColour.toLowerCase()} concern in the patient's message`,
+        source: "Gemini review (can raise, never lower)",
+      };
+    }
+  } else if (codeColour === "GREEN") {
+    finalColour = "AMBER";
+    added = {
+      ruleId: "AMBER-AI-CHECK-UNAVAILABLE",
+      text: "Automatic AI check could not run. Please read the latest message.",
+      source: "CareLoop safety rule: every new message is checked by AI or read by the doctor",
+    };
+  }
+
+  console.log(
+    `[Triage Layer 3] ${patientId}: code ${codeColour}, Gemini ${verdict ? verdict.level : "unavailable"} -> ${finalColour}`
+  );
+  if (!added) return;
+
+  const reasons = [added, ...result.reasons];
+  const now = new Date().toISOString();
+  await safeUpdateDoc(doc(db, "patients", patientId), {
+    triageColor: finalColour.toLowerCase(),
+    triageReason: reasons.map((r) => r.text).join("; "),
+    reviewed: false,
+    updatedAt: now,
+    triage: { colour: finalColour, reasons, updatedAt: now },
+  });
+
+  const sendEmergency =
+    finalColour === "RED" &&
+    !(input.recentEmergencyTimestamps || []).some((ts) => Date.parse(ts) > Date.now() - 6 * 3600 * 1000);
+
+  const eventId = `triage-l3-${Date.now()}`;
+  await safeSetDoc(doc(db, "patients", patientId, "triageEvents", eventId), {
+    id: eventId,
+    patientId,
+    colour: finalColour,
+    previousColour: codeColour,
+    reasons,
+    emergencyMessageSent: sendEmergency,
+    matchedLayer: "Layer 3 (Gemini safety check)",
+    timestamp: now,
+  });
+
+  if (!sendEmergency) return;
+
+  const lk = langKey(patient.language);
+  const emergencyMsg = FIXED_EMERGENCY_MESSAGES[lk] || FIXED_EMERGENCY_MESSAGES["en"];
+  const msgId = `msg-emer-l3-${Date.now()}`;
+  const l3Msg: ChatMessage = {
+    id: msgId,
+    patientId,
+    sender: "system",
+    text: emergencyMsg,
+    originalText: emergencyMsg,
+    originalLanguage: patient.language || "English",
+    englishText: FIXED_EMERGENCY_MESSAGES.en,
+    patientText: emergencyMsg,
+    timestamp: now,
+    createdAt: now,
+    isFixedMessage: true,
+    isEmergency: true,
+    type: "safety",
+  };
+  await safeSetDoc(doc(db, "messages", msgId), l3Msg);
+  await safeSetDoc(doc(db, "patients", patientId, "messages", msgId), l3Msg);
+
+  const words = patientWordsForCard(newTexts, patient.language);
+  const apprId = `appr-emer-l3-${Date.now()}`;
+  await safeSetDoc(doc(db, "approvals", apprId), {
+    id: apprId,
+    patientId,
+    patientName: patient.name,
+    tool: "alert_doctor",
+    details: {
+      reason: `RED FLAG (Gemini review): ${added.text}`,
+      severity: "urgent",
+      action: "Go to hospital now / Call 108",
+    },
+    patientWords: words.english,
+    patientWordsOriginal: words.original,
+    englishText: words.english,
+    originalLanguage: words.language,
+    status: "pending",
+    createdAt: Date.now(),
+  });
 }

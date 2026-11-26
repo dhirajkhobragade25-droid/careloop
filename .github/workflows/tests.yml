@@ -16,7 +16,10 @@ defaults:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      # Demo mode: fictional patients, demo sign-in, in-memory data (no keys in CI)
+      NEXT_PUBLIC_DEMO_MODE: "true"
     steps:
       - uses: actions/checkout@v5
 
@@ -51,9 +54,18 @@ jobs:
           npx -y firebase-tools@latest emulators:exec --only firestore --project careloop-rules-test "npx vitest run tests/firestore-rules.test.ts" 2>&1 | tee ci-rules.log
 
       - name: Production build
+        id: build
         if: steps.install.outcome == 'success' && !cancelled()
-        continue-on-error: true
         run: npm run build 2>&1 | tee ci-build.log
+
+      - name: Browser tests (Playwright) with screenshots
+        if: steps.build.outcome == 'success' && !cancelled()
+        continue-on-error: true
+        run: |
+          npx playwright install --with-deps chromium > /dev/null 2>&1
+          npm run start > ci-server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000 > /dev/null && break; sleep 1; done
+          npx playwright test 2>&1 | tee ci-e2e.log
 
       # Temporary: copies the logs above to the ci-logs branch so they can be read without the GitHub website.
       - name: Save logs to the ci-logs branch
@@ -63,6 +75,8 @@ jobs:
         run: |
           mkdir -p /tmp/ci-logs
           cp ci-*.log /tmp/ci-logs/ 2>/dev/null || true
+          mkdir -p /tmp/ci-logs/screenshots
+          cp docs/screenshots/*.png /tmp/ci-logs/screenshots/ 2>/dev/null || true
           cd /tmp/ci-logs
           echo "run ${{ github.run_number }} commit ${{ github.sha }}" > RUN.txt
           git init -q -b ci-logs

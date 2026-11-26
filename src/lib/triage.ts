@@ -39,6 +39,29 @@ export interface TriageInput {
 
   /** ISO timestamps of recent emergency messages sent (for 6-hour dedup) */
   recentEmergencyTimestamps?: string[];
+
+  /**
+   * ISO time the doctor last acknowledged this patient's alerts (resolved an
+   * urgent card or marked the patient reviewed). Patient text from before this
+   * is not scanned again, so an old report cannot keep re-triggering alerts.
+   */
+  clearedAt?: string | null;
+
+  /**
+   * ISO time of the previous triage run. Only red flags in items newer than
+   * this send a new emergency message and doctor card. Older, unacknowledged
+   * red flags keep the patient RED without new alerts. Omit to treat
+   * everything as new.
+   */
+  freshSince?: string | null;
+}
+
+export interface TriagePatientText {
+  text: string;
+  englishText?: string;
+  originalText?: string;
+  language?: string;
+  timestamp?: string;
 }
 
 export interface TriageReason {
@@ -54,6 +77,10 @@ export interface TriageResult {
   emergencyCategories: string[];
   isSelfHarm?: boolean;
   matchedLayer?: "Layer 1 (Code word match)" | "Layer 2 (Reading threshold)" | "Layer 3 (Gemini safety check)";
+  /** New patient messages or notes that contain a red flag (newest first, at most 3). */
+  triggerTexts?: TriagePatientText[];
+  /** RED only because of earlier reports the doctor has not acknowledged yet (no new alert sent). */
+  carriedOver?: boolean;
 }
 
 function daysAgo(n: number): string {
@@ -79,8 +106,9 @@ function wasEmergencySentRecently(timestamps: string[]): boolean {
 
 /**
  * Evaluates triage for a patient using pure code (Layer 1 + Layer 2).
+ * Called through triagePatient(), which first removes acknowledged text.
  */
-export function triagePatient(data: TriageInput): TriageResult {
+function triagePatientCore(data: TriageInput): TriageResult {
   const reasons: TriageReason[] = [];
   let colour: "RED" | "AMBER" | "GREEN" = "GREEN";
   let sendEmergencyMessage = false;
@@ -511,7 +539,7 @@ export function triagePatient(data: TriageInput): TriageResult {
       let timeStr = "";
       if (latestComm.time) {
         try {
-          timeStr = new Date(latestComm.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          timeStr = new Date(latestComm.time).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
         } catch { }
       }
       const timeSuffix = timeStr ? ` — message at ${timeStr}` : "";
@@ -539,7 +567,7 @@ export function triagePatient(data: TriageInput): TriageResult {
       let timeStr = "";
       if (latestComm.time) {
         try {
-          timeStr = new Date(latestComm.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          timeStr = new Date(latestComm.time).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
         } catch { }
       }
       const timeSuffix = timeStr ? ` — message at ${timeStr}` : "";
@@ -602,4 +630,139 @@ export function triagePatient(data: TriageInput): TriageResult {
   }
 
   return { colour, reasons, sendEmergencyMessage, emergencyCategories, isSelfHarm, matchedLayer };
+}
+
+// ════════════════════════════════════════════════════════════════════════
+//  WRAPPER: acknowledgement boundary, new-vs-earlier flags, de-duplication
+// ════════════════════════════════════════════════════════════════════════
+
+/** Allows for small clock differences between the patient's phone and the server. */
+const FRESH_MARGIN_MS = 2 * 60 * 1000;
+
+/** RED rules decided by a reading (with or without symptoms), not by text alone. */
+const READING_RED_RULES = new Set([
+  "RED-BP-CRISIS",
+  "RED-HYPOTENSION-SHOCK",
+  "RED-HYPO-SEVERE",
+  "RED-HYPO-SYMPTOMATIC",
+  "RED-DKA-HHS",
+  "RED-HF-DECOMPENSATION",
+  "RED-PULSE-CRISIS",
+  "RED-HYPOXIA",
+]);
+
+function toMs(ts?: string | null): number {
+  if (!ts) return NaN;
+  const t = Date.parse(ts);
+  return Number.isFinite(t) ? t : NaN;
+}
+
+/** Every patient message and note in the input, newest first. */
+export function collectPatientTexts(data: Pick<TriageInput, "chatMessages" | "notes">): TriagePatientText[] {
+  const items: TriagePatientText[] = [
+    ...data.chatMessages
+      .filter((m) => !m.sender || m.sender === "patient")
+      .map((m) => ({
+        text: m.text,
+        englishText: m.englishText,
+        originalText: m.originalText,
+        language: m.detectedLanguage || (m.originalLanguage as string | undefined),
+        timestamp: m.timestamp,
+      })),
+    ...data.notes.map((n) => ({
+      text: n.text,
+      englishText: n.englishText,
+      originalText: n.originalText,
+      language: n.originalLanguage as string | undefined,
+      timestamp: n.timestamp || n.date,
+    })),
+  ].filter((t) => Boolean(t.text || t.originalText || t.englishText));
+  return items.sort((a, b) => (toMs(b.timestamp) || 0) - (toMs(a.timestamp) || 0));
+}
+
+/**
+ * Evaluates triage for a patient using pure code (Layer 1 + Layer 2).
+ *
+ * 1. Patient text from before the doctor's last acknowledgement (clearedAt) is
+ *    not scanned again. Readings keep counting: they describe the patient now.
+ * 2. Reasons are listed once, however many messages repeat them.
+ * 3. A new emergency message is sent only when the red flag is in something new
+ *    since the previous run (freshSince). Otherwise the patient stays RED with
+ *    carriedOver = true until the doctor acknowledges.
+ * Items without a timestamp always count, so nothing is missed by accident.
+ */
+export function triagePatient(input: TriageInput): TriageResult {
+  const clearedMs = toMs(input.clearedAt);
+  const afterClear = (ts?: string) => {
+    const t = toMs(ts);
+    return Number.isNaN(clearedMs) || Number.isNaN(t) || t > clearedMs;
+  };
+
+  const data: TriageInput = Number.isNaN(clearedMs)
+    ? input
+    : {
+        ...input,
+        notes: input.notes.filter((n) => afterClear(n.timestamp || n.date)),
+        chatMessages: input.chatMessages.filter((m) => afterClear(m.timestamp)),
+        readings: input.readings.map((r) =>
+          afterClear(r.timestamp) ? r : { ...r, notes: undefined, symptoms: undefined }
+        ),
+      };
+
+  const result = triagePatientCore(data);
+
+  // Each reason once
+  const seen = new Set<string>();
+  result.reasons = result.reasons.filter((r) => {
+    const key = (r.text || "").trim().toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  const isHF = isHeartFailurePatient(data.conditions);
+  const isDiabetic = (data.conditions || []).some((c) => /diabet/i.test(c));
+  const freshMs = toMs(input.freshSince);
+  const isFresh = (ts?: string) => {
+    const t = toMs(ts);
+    return Number.isNaN(freshMs) || Number.isNaN(t) || t > freshMs - FRESH_MARGIN_MS;
+  };
+
+  const redTexts = collectPatientTexts(data).filter((c) =>
+    [c.text, c.originalText, c.englishText].some(
+      (t) => Boolean(t) && checkRedFlagText(t as string, isHF, isDiabetic).isRed
+    )
+  );
+  const freshRedTexts = redTexts.filter((c) => isFresh(c.timestamp));
+  result.triggerTexts = freshRedTexts.slice(0, 3);
+
+  if (result.colour === "RED" && !Number.isNaN(freshMs)) {
+    const latestReading = data.readings.length > 0 ? data.readings[data.readings.length - 1] : null;
+    const freshReadingRed =
+      Boolean(latestReading) &&
+      isFresh(latestReading?.timestamp) &&
+      result.reasons.some((r) => READING_RED_RULES.has(r.ruleId));
+    const hasFreshTrigger = freshRedTexts.length > 0 || freshReadingRed;
+
+    if (!hasFreshTrigger) {
+      result.sendEmergencyMessage = false;
+      result.carriedOver = true;
+      const earliest = redTexts[redTexts.length - 1]?.timestamp;
+      let when = "";
+      if (earliest) {
+        try {
+          when = ` (${new Date(earliest).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })})`;
+        } catch {
+          when = "";
+        }
+      }
+      result.reasons.unshift({
+        ruleId: "RED-UNACKNOWLEDGED",
+        text: `Earlier red-flag report${when} not yet acknowledged by the doctor`,
+        source: "CareLoop safety rule: red stays until the doctor acts",
+      });
+    }
+  }
+
+  return result;
 }
