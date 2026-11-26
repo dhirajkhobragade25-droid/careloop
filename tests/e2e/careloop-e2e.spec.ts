@@ -1,5 +1,15 @@
 import { test, expect } from "@playwright/test";
 
+/** First sign-in shows the DPDP consent popup; accept it so the screen underneath can be used. */
+async function acceptConsentIfShown(page: import("@playwright/test").Page) {
+  const agree = page.locator('button:has-text("Agree & Continue"), button:has-text("सहमती द्या")').first();
+  await agree.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+  if (await agree.isVisible().catch(() => false)) {
+    await agree.click();
+    await expect(agree).toBeHidden({ timeout: 5000 });
+  }
+}
+
 test.describe("CareLoop Senior Evaluator End-to-End Test Suite", () => {
   // ─── SCENARIO 1: PATIENT DATA PRIVACY & ISOLATION ─────────────────────────
   test("Patient joins with code, sees only own data with zero triage leakage", async ({ page }) => {
@@ -15,6 +25,7 @@ test.describe("CareLoop Senior Evaluator End-to-End Test Suite", () => {
 
     // Verify patient profile loaded
     await expect(page.locator("text=Ramesh Kumar").first()).toBeVisible({ timeout: 25000 });
+    await acceptConsentIfShown(page);
 
     // CRITICAL CLINICAL PRIVACY CHECKS:
     // 1. Patient MUST NOT see doctor-facing triage score or internal red-flag reasoning
@@ -40,6 +51,7 @@ test.describe("CareLoop Senior Evaluator End-to-End Test Suite", () => {
     await page.click('button:has-text("Enter My CareLoop")');
 
     await expect(page.locator("text=Ramesh Kumar").first()).toBeVisible({ timeout: 25000 });
+    await acceptConsentIfShown(page);
 
     // Switch to Chat tab
     await page.click('button:has-text("Chat")');
@@ -62,6 +74,7 @@ test.describe("CareLoop Senior Evaluator End-to-End Test Suite", () => {
     await page.click('button:has-text("Enter My CareLoop")');
 
     await expect(page.locator("text=Ramesh Kumar").first()).toBeVisible({ timeout: 25000 });
+    await acceptConsentIfShown(page);
 
     // Look for 'Talk to CareLoop' / 'Start Voice Check-in' banner
     const voiceBannerBtn = page.locator('button:has-text("Start Voice Check-in")');

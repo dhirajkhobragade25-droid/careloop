@@ -31,6 +31,12 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
   const [error, setError] = useState<string | null>(null);
 
   const lang: Language = patient.language || "English";
+  // Button words in the patient's own language (previously Marathi was shown to everyone)
+  const consentButtonWords: Partial<Record<string, { agree: string; decline: string }>> = {
+    Hindi: { agree: "सहमति दें", decline: "सहमति नहीं" },
+    Bengali: { agree: "সম্মতি দিন", decline: "সম্মতি দিচ্ছি না" },
+    Marathi: { agree: "सहमती द्या", decline: "सहमती नाही" },
+  };
 
   const getBilingualNotice = () => {
     switch (lang) {
@@ -388,7 +394,7 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
             onClick={onDecline}
             className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-semibold text-xs hover:bg-stone-100 transition cursor-pointer"
           >
-            Decline & Exit (सहमती नाही)
+            Decline & Exit{consentButtonWords[lang] ? ` (${consentButtonWords[lang]!.decline})` : ""}
           </button>
 
           <button
@@ -402,7 +408,7 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
             ) : (
               <>
                 <CheckCircle2 className="w-4 h-4" />
-                Agree & Continue to My CareLoop (सहमती द्या)
+                Agree & Continue to My CareLoop{consentButtonWords[lang] ? ` (${consentButtonWords[lang]!.agree})` : ""}
               </>
             )}
           </button>

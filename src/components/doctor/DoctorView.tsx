@@ -611,7 +611,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
             type="button"
             onClick={handleRunDailyRound}
             disabled={isRunningDailyRound}
-            className="px-3.5 py-1.5 rounded-xl bg-[#0B7A68] hover:bg-[#086153] text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition disabled:opacity-50"
+            className="hidden sm:flex px-3.5 py-1.5 rounded-xl bg-[#0B7A68] hover:bg-[#086153] text-white text-xs sm:text-sm font-bold items-center gap-1.5 shadow-xs cursor-pointer transition disabled:opacity-50"
             title="Execute rules & agent across all patients (Cloud Scheduler 8:00 AM IST)"
           >
             <Sparkles className={`w-3.5 h-3.5 text-amber-300 ${isRunningDailyRound ? "animate-spin" : ""}`} />
@@ -626,7 +626,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
             type="button"
             onClick={handleResetDemo}
             disabled={isResettingDemo}
-            className="px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold flex items-center gap-1 cursor-pointer shadow-2xs transition disabled:opacity-50"
+            className="hidden sm:flex px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold items-center gap-1 cursor-pointer shadow-2xs transition disabled:opacity-50"
             title="Restore seed data for live demo"
           >
             <RotateCcw className={`w-3.5 h-3.5 text-amber-600 ${isResettingDemo ? "animate-spin" : ""}`} />
@@ -637,7 +637,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
           <button
             type="button"
             onClick={() => setShowAboutModal(true)}
-            className="px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold flex items-center gap-1 cursor-pointer shadow-2xs transition"
+            className="hidden sm:flex px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold items-center gap-1 cursor-pointer shadow-2xs transition"
             title="CareLoop Safety Architecture & Fictional Data Policy"
           >
             <Info className="w-3.5 h-3.5 text-[#0B7A68]" />
@@ -710,10 +710,10 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 my-5">
-        <div className="flex bg-[#F0E8DC] p-1 rounded-2xl border border-[#E3DACD]">
+        <div className="grid grid-cols-2 gap-1 w-full sm:w-auto sm:flex bg-[#F0E8DC] p-1 rounded-2xl border border-[#E3DACD]">
           <button
             onClick={() => setActiveTab("triage")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
               activeTab === "triage"
                 ? "bg-[#0B7A68] text-white shadow-xs"
                 : "text-stone-700 hover:text-[#2A2119]"
@@ -731,7 +731,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
           <button
             onClick={() => setActiveTab("weekly_reviews")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
               activeTab === "weekly_reviews"
                 ? "bg-[#0B7A68] text-white shadow-xs"
                 : "text-stone-700 hover:text-[#2A2119]"
@@ -743,7 +743,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
           <button
             onClick={() => setActiveTab("approvals")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
               activeTab === "approvals"
                 ? "bg-[#0B7A68] text-white shadow-xs"
                 : "text-stone-700 hover:text-[#2A2119]"
@@ -760,7 +760,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
           <button
             onClick={() => setActiveTab("new_patient")}
-            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
               activeTab === "new_patient"
                 ? "bg-[#0B7A68] text-white shadow-xs"
                 : "text-stone-700 hover:text-[#2A2119]"

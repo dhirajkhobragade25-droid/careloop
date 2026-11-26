@@ -7,6 +7,16 @@ import { test, expect } from "@playwright/test";
 
 const PHONE = { width: 390, height: 844 };
 
+/** First sign-in shows the DPDP consent popup; accept it so the screen underneath can be used. */
+async function acceptConsentIfShown(page: import("@playwright/test").Page) {
+  const agree = page.locator('button:has-text("Agree & Continue"), button:has-text("सहमती द्या")').first();
+  await agree.waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+  if (await agree.isVisible().catch(() => false)) {
+    await agree.click();
+    await expect(agree).toBeHidden({ timeout: 5000 });
+  }
+}
+
 async function signInPatient(page: import("@playwright/test").Page, code: string, name: string) {
   await page.goto("http://localhost:3000");
   await page.click("text=I am a Patient");
@@ -25,6 +35,7 @@ test.describe("Review fixes (26 Nov 2026)", () => {
     await page.setViewportSize(PHONE);
     await signInPatient(page, "AD4829", "Anjali");
     await expect(page.locator("text=Anjali Das").first()).toBeVisible({ timeout: 25000 });
+    await acceptConsentIfShown(page);
     await page.screenshot({ path: "docs/screenshots/review-patient-home-390px.png" });
 
     await page.click('button:has-text("Chat")');
