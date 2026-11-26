@@ -94,32 +94,26 @@ export async function reviewWithGemini(
   const prompt = buildGeminiTriagePrompt(ctx);
 
   const { getGeminiClient } = await import("@/lib/gemini");
-  const { ThinkingLevel } = await import("@google/genai");
+  const { generateWithFallback } = await import("@/lib/gemini-call");
   const ai = getGeminiClient();
 
-  const attempts = [
-    { model: "gemini-3.8-flash", thinking: true },
-    { model: "gemini-3.1-flash-lite", thinking: false },
-  ];
-  for (const { model, thinking } of attempts) {
-    try {
-      const call = ai.models.generateContent({
-        model,
-        contents: prompt,
-        config: {
-          responseMimeType: "application/json",
-          ...(thinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
-        },
-      });
-      const timeout = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error(`Gemini triage review timed out (${model})`)), timeoutMs)
-      );
-      const res = await Promise.race([call, timeout]);
-      const verdict = parseGeminiTriageJson(res?.text);
-      if (verdict) return verdict;
-    } catch (err) {
-      console.warn(`[Triage Layer 3] ${model} failed:`, err instanceof Error ? err.message : err);
-    }
+  try {
+    // Shared model order (Flash-Lite first, 3.8 Flash backup); an unparseable answer tries the next model
+    const { text } = await generateWithFallback(
+      ai,
+      { contents: prompt, config: { responseMimeType: "application/json" } },
+      {
+        label: "Triage Layer 3",
+        attempts: [
+          { model: "gemini-3.1-flash-lite", ms: timeoutMs },
+          { model: "gemini-3.8-flash", ms: timeoutMs, thinkingLow: true },
+        ],
+        accept: (t) => parseGeminiTriageJson(t) !== null,
+      }
+    );
+    return parseGeminiTriageJson(text);
+  } catch (err) {
+    console.warn("[Triage Layer 3] no model gave a usable review:", err instanceof Error ? err.message.slice(0, 200) : err);
   }
   return null;
 }

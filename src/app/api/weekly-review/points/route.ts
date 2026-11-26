@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getGeminiClient } from "@/lib/gemini";
+import { generateWithFallback } from "@/lib/gemini-call";
 import { CARELOOP_SYSTEM_INSTRUCTION } from "@/lib/careloop-rules";
 import { filterGeminiPoints } from "@/lib/weekly-review";
 import {
@@ -16,15 +17,6 @@ const WeeklyReviewPointsSchema = z.object({
   facts: z.array(z.string().max(500)).max(50),
   patientId: PatientIdSchema.optional(),
 });
-
-function withTimeout<T>(promise: Promise<T>, ms = 4000): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error("Gemini call timed out")), ms)
-    ),
-  ]);
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -71,16 +63,19 @@ Strict Rules from CARELOOP_RULES.md:
   "points": ["string"]
 }`;
 
-      const res = await withTimeout(
-        ai.models.generateContent({
-          model: "gemini-3.8-flash",
+      const res = await generateWithFallback(
+        ai,
+        {
           contents: prompt,
-          config: {
-            systemInstruction: CARELOOP_SYSTEM_INSTRUCTION,
-            responseMimeType: "application/json",
-          },
-        }),
-        4000
+          config: { systemInstruction: CARELOOP_SYSTEM_INSTRUCTION, responseMimeType: "application/json" },
+        },
+        {
+          label: "Weekly Review Points",
+          attempts: [
+            { model: "gemini-3.1-flash-lite", ms: 6000 },
+            { model: "gemini-3.8-flash", ms: 6000, thinkingLow: true },
+          ],
+        }
       );
 
       if (res.text) {

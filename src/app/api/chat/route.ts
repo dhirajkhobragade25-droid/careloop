@@ -4,6 +4,7 @@ import { getFirebaseDb } from "@/lib/firebase";
 import { safeUpdateDoc } from "@/lib/data-store";
 import { z } from "zod";
 import { getGeminiClient } from "@/lib/gemini";
+import { generateWithFallback, stripJsonFences } from "@/lib/gemini-call";
 import { CARELOOP_SYSTEM_INSTRUCTION } from "@/lib/careloop-rules";
 import { translatePatientToEnglish } from "@/lib/translation";
 import { translateOfflineFallback } from "@/lib/translation-offline";
@@ -65,15 +66,6 @@ async function saveTranslationOnServer(
   } catch (err) {
     console.warn("[Chat API] Could not save translation:", err instanceof Error ? err.message : err);
   }
-}
-
-function withTimeout<T>(promise: Promise<T>, ms = 4000): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error("Gemini call timed out")), ms)
-    ),
-  ]);
 }
 
 export async function POST(req: NextRequest) {
@@ -176,20 +168,23 @@ Output strictly in this JSON format:
   "reply": string
 }`;
 
-      const result = await withTimeout(
-        ai.models.generateContent({
-          model: "gemini-3.8-flash",
+      const result = await generateWithFallback(
+        ai,
+        {
           contents: prompt,
-          config: {
-            systemInstruction: CARELOOP_SYSTEM_INSTRUCTION,
-            responseMimeType: "application/json",
-          },
-        }),
-        4000
+          config: { systemInstruction: CARELOOP_SYSTEM_INSTRUCTION, responseMimeType: "application/json" },
+        },
+        {
+          label: "CareLoop Chat",
+          attempts: [
+            { model: "gemini-3.1-flash-lite", ms: 6000 },
+            { model: "gemini-3.8-flash", ms: 6000, thinkingLow: true },
+          ],
+        }
       );
 
       if (result.text) {
-        const parsed = JSON.parse(result.text);
+        const parsed = JSON.parse(stripJsonFences(result.text));
         agentReply = parsed.reply || "";
         extracted = {
           bp_systolic: parsed.bp_systolic ?? null,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getGeminiClient } from "@/lib/gemini";
+import { generateWithFallback, stripJsonFences } from "@/lib/gemini-call";
 import { CARELOOP_SYSTEM_INSTRUCTION } from "@/lib/careloop-rules";
 import { translatePatientToEnglish } from "@/lib/translation";
 import { translateOfflineFallback } from "@/lib/translation-offline";
@@ -27,15 +28,6 @@ const NoteSchema = z.object({
   isHeartFailure: z.boolean().optional(),
   patientLanguage: AllowedLanguageSchema.optional(),
 });
-
-function withTimeout<T>(promise: Promise<T>, ms = 4000): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error("Gemini call timed out")), ms)
-    ),
-  ]);
-}
 
 export async function POST(req: NextRequest) {
   try {
@@ -138,20 +130,23 @@ Extract strictly in this JSON format:
   "language": "Hindi" | "Bengali" | "English"
 }`;
 
-      const result = await withTimeout(
-        ai.models.generateContent({
-          model: "gemini-3.8-flash",
+      const result = await generateWithFallback(
+        ai,
+        {
           contents: prompt,
-          config: {
-            systemInstruction: CARELOOP_SYSTEM_INSTRUCTION,
-            responseMimeType: "application/json",
-          },
-        }),
-        4000
+          config: { systemInstruction: CARELOOP_SYSTEM_INSTRUCTION, responseMimeType: "application/json" },
+        },
+        {
+          label: "CareLoop Note",
+          attempts: [
+            { model: "gemini-3.1-flash-lite", ms: 6000 },
+            { model: "gemini-3.8-flash", ms: 6000, thinkingLow: true },
+          ],
+        }
       );
 
       if (result.text) {
-        const parsed = JSON.parse(result.text);
+        const parsed = JSON.parse(stripJsonFences(result.text));
         extracted = {
           missed_doses: parsed.missed_doses || [],
           medicine_not_working: Boolean(parsed.medicine_not_working) || isMedProblemText,

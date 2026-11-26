@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ThinkingLevel } from "@google/genai";
 import { getGeminiClient } from "@/lib/gemini";
+import { FAST_FIRST } from "@/lib/gemini-call";
 
 /**
  * Health check for the Gemini connection. Gemini calls stay on the server.
@@ -72,5 +73,10 @@ export async function GET(req: NextRequest) {
     ]);
     cached = { at: Date.now(), results };
   }
-  return NextResponse.json({ status: "checked", checkedAt: new Date(cached.at).toISOString(), results: cached.results });
+  return NextResponse.json({
+    status: "checked",
+    checkedAt: new Date(cached.at).toISOString(),
+    appModelOrder: FAST_FIRST.map((a) => a.model),
+    results: cached.results,
+  });
 }

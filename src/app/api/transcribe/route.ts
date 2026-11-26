@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { ThinkingLevel } from "@google/genai";
+import { generateWithFallback, stripJsonFences } from "@/lib/gemini-call";
 import { getGeminiClient } from "@/lib/gemini";
 import {
   verifyApiAuth,
@@ -53,35 +53,39 @@ Do not translate, summarise, answer or add anything. If there is no clear speech
 Answer only with JSON: {"transcript": "..."}`;
 
     const ai = getGeminiClient();
-    const attempts = [
-      { model: "gemini-3.8-flash", thinking: true },
-      { model: "gemini-3.1-flash-lite", thinking: false },
-    ];
-    for (const { model, thinking } of attempts) {
-      try {
-        const call = ai.models.generateContent({
-          model,
+    try {
+      // Shared model order: Flash-Lite first (answers in about a second), 3.8 Flash as backup
+      const { text } = await generateWithFallback(
+        ai,
+        {
           contents: [
             {
               role: "user",
               parts: [{ text: prompt }, { inlineData: { mimeType: "audio/wav", data: audio } }],
             },
           ],
-          config: {
-            responseMimeType: "application/json",
-            ...(thinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
+          config: { responseMimeType: "application/json" },
+        },
+        {
+          label: "Transcribe",
+          attempts: [
+            { model: "gemini-3.1-flash-lite", ms: 15000 },
+            { model: "gemini-3.8-flash", ms: 15000, thinkingLow: true },
+          ],
+          accept: (t) => {
+            try {
+              return typeof JSON.parse(stripJsonFences(t))?.transcript === "string";
+            } catch {
+              return false;
+            }
           },
-        });
-        const timeout = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error(`Transcription timed out (${model})`)), 20000)
-        );
-        const result = await Promise.race([call, timeout]);
-        const parsed = JSON.parse((result?.text || "{}").replace(/^```(?:json)?|```$/g, "").trim());
-        const transcript = typeof parsed?.transcript === "string" ? parsed.transcript.trim().slice(0, 2000) : "";
-        return NextResponse.json({ transcript });
-      } catch (err) {
-        console.warn(`[Transcribe] ${model} failed:`, err instanceof Error ? err.message : err);
-      }
+        }
+      );
+      const parsed = JSON.parse(stripJsonFences(text));
+      const transcript = String(parsed.transcript).trim().slice(0, 2000);
+      return NextResponse.json({ transcript });
+    } catch (err) {
+      console.warn("[Transcribe] all models failed:", err instanceof Error ? err.message.slice(0, 200) : err);
     }
     return NextResponse.json({ transcript: "", error: "unavailable" }, { status: 503 });
   } catch (err) {

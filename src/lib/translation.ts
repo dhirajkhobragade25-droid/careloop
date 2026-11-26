@@ -1,57 +1,28 @@
 import "server-only";
-import { ThinkingLevel } from "@google/genai";
 import { getGeminiClient } from "./gemini";
+import { generateWithFallback, stripJsonFences } from "./gemini-call";
 import { CARELOOP_SYSTEM_INSTRUCTION } from "./careloop-rules";
 import { translateOfflineFallback, type OfflineTranslationResult } from "./translation-offline";
 
 export { translateOfflineFallback, type OfflineTranslationResult };
 
-function withTimeout<T>(promise: Promise<T>, ms = 4000): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error("Gemini call timed out")), ms)
-    ),
-  ]);
-}
-
 /**
- * Translation needs speed more than deep reasoning, so thinking is set low.
- * Gemini 3.8 Flash thinks at "medium" by default, which often ran past the old
- * 4-second limit, and the message then went out untranslated. Tries the main
- * model, then a lighter one, each with a 9-second limit.
+ * Translation needs speed more than deep reasoning. Uses the shared model order
+ * (Flash-Lite first, 3.8 Flash as backup), which matches what the live key can do.
  */
 async function generateTranslationJson(
   ai: ReturnType<typeof getGeminiClient>,
   prompt: string
 ): Promise<{ text?: string }> {
-  let lastErr: unknown = null;
-  // Two different paths, so one bad setting or busy model can't stop translation
-  const attempts = [
-    { model: "gemini-3.8-flash", thinking: true, ms: 8000 },
-    { model: "gemini-3.1-flash-lite", thinking: false, ms: 6000 },
-  ];
-  for (const { model, thinking, ms } of attempts) {
-    try {
-      const result = await withTimeout(
-        ai.models.generateContent({
-          model,
-          contents: prompt,
-          config: {
-            systemInstruction: CARELOOP_SYSTEM_INSTRUCTION,
-            responseMimeType: "application/json",
-            ...(thinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
-          },
-        }),
-        ms
-      );
-      if (result?.text) return result;
-    } catch (err) {
-      lastErr = err;
-      console.warn(`[CareLoop Translation] ${model} failed:`, err instanceof Error ? err.message : err);
-    }
-  }
-  throw lastErr || new Error("Translation returned no text");
+  const { text } = await generateWithFallback(
+    ai,
+    {
+      contents: prompt,
+      config: { systemInstruction: CARELOOP_SYSTEM_INSTRUCTION, responseMimeType: "application/json" },
+    },
+    { label: "CareLoop Translation", accept: (t) => t.includes("{") }
+  );
+  return { text: stripJsonFences(text) };
 }
 
 /**

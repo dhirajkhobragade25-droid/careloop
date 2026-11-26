@@ -3,6 +3,13 @@ import { doc, getDoc, collection, getDocs, updateDoc } from "firebase/firestore"
 import { getFirebaseDb } from "@/lib/firebase";
 import { safeSetDoc, safeUpdateDoc } from "@/lib/data-store";
 import { getGeminiClient } from "@/lib/gemini";
+import { generateWithFallback, stripJsonFences, type GeminiAttempt } from "@/lib/gemini-call";
+
+/** Shared model order: Flash-Lite first, 3.8 Flash as backup (see gemini-call.ts). */
+const AGENT_ATTEMPTS: GeminiAttempt[] = [
+  { model: "gemini-3.1-flash-lite", ms: 7000 },
+  { model: "gemini-3.8-flash", ms: 7000, thinkingLow: true },
+];
 import { CARELOOP_SYSTEM_INSTRUCTION } from "@/lib/careloop-rules";
 import {
   queryReadings14Days,
@@ -26,15 +33,6 @@ import type { Patient, AgentLogEntry, ScheduledCheck, ApprovalCard } from "@/typ
 
 function getDb() {
   return getFirebaseDb();
-}
-
-function withTimeout<T>(promise: Promise<T>, ms = 4500): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error("Gemini Agent call timed out")), ms)
-    ),
-  ]);
 }
 
 export interface AgentRunResult {
@@ -68,7 +66,8 @@ export interface AgentRunResult {
  */
 export async function runAgentForPatient(patientId: string): Promise<AgentRunResult> {
   const db = getDb();
-  const MODEL_NAME = "gemini-3.8-flash";
+  // The model that actually answered is written to the Agent log
+  let usedModel = "rules only (Gemini unavailable)";
 
   // Fetch patient document
   const pSnap = await getDoc(doc(db, "patients", patientId));
@@ -164,21 +163,19 @@ Output strictly valid JSON with this schema:
   ]
 }`;
 
-    const planRes = await withTimeout(
-      ai.models.generateContent({
-        model: MODEL_NAME,
+    const planRes = await generateWithFallback(
+      ai,
+      {
         contents: planPrompt,
-        config: {
-          systemInstruction: CARELOOP_SYSTEM_INSTRUCTION,
-          responseMimeType: "application/json",
-        },
-      }),
-      4500
+        config: { systemInstruction: CARELOOP_SYSTEM_INSTRUCTION, responseMimeType: "application/json" },
+      },
+      { label: "CareLoop Agent", attempts: AGENT_ATTEMPTS }
     );
 
     let planData: any = null;
+    usedModel = planRes.model;
     if (planRes.text) {
-      planData = JSON.parse(planRes.text);
+      planData = JSON.parse(stripJsonFences(planRes.text));
       planSummary = planData.summary || "";
       risksSummary = planData.risks || "";
     }
@@ -208,20 +205,17 @@ Output strictly valid JSON:
   ]
 }`;
 
-    const selfCheckRes = await withTimeout(
-      ai.models.generateContent({
-        model: MODEL_NAME,
+    const selfCheckRes = await generateWithFallback(
+      ai,
+      {
         contents: selfCheckPrompt,
-        config: {
-          systemInstruction: CARELOOP_SYSTEM_INSTRUCTION,
-          responseMimeType: "application/json",
-        },
-      }),
-      4500
+        config: { systemInstruction: CARELOOP_SYSTEM_INSTRUCTION, responseMimeType: "application/json" },
+      },
+      { label: "CareLoop Agent", attempts: AGENT_ATTEMPTS }
     );
 
     if (selfCheckRes.text) {
-      const scData = JSON.parse(selfCheckRes.text);
+      const scData = JSON.parse(stripJsonFences(selfCheckRes.text));
       selfCheckSummary = `Approved: ${scData.approved}. Problems: ${scData.problems?.join(", ") || "None"}.`;
       whySummary = `Risks: ${risksSummary}. Verified compliant with CARELOOP_RULES.md.`;
       // Use only fixedPlan
@@ -486,7 +480,7 @@ Output strictly valid JSON:
     id: logId,
     date: today,
     timestamp: nowIso,
-    model: MODEL_NAME,
+    model: usedModel,
     whatSaw: observationSummary,
     plan: planSummary || "Observation completed",
     selfCheck: selfCheckSummary || "Self-check passed",
