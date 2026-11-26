@@ -42,6 +42,7 @@ test.describe("Review fixes (26 Nov 2026)", () => {
     const mic = page.getByTestId("patient-voice-typing");
     await expect(mic).toBeVisible();
     await expect(mic).toHaveAttribute("aria-label", /Bengali/);
+    await mic.scrollIntoViewIfNeeded();
     await page.screenshot({ path: "docs/screenshots/review-patient-chat-390px.png" });
   });
 

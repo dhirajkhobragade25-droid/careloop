@@ -595,7 +595,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   return (
     <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto p-3 sm:p-5">
       {/* Patient Header - NO patient switcher, NO other patients, NO colours, NO AI wording */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E3DACD] shadow-xs mb-4 flex items-center justify-between">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E3DACD] shadow-xs mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-[#0B7A68]/10 text-[#0B7A68] flex items-center justify-center font-bold text-lg">
             {patient.name
@@ -611,7 +611,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {patient.familyContact?.phone && (
             <a
               href={`tel:${patient.familyContact.phone}`}
