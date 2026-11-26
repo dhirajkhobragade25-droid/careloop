@@ -85,11 +85,11 @@ test.describe("CareLoop Senior Evaluator End-to-End Test Suite", () => {
 
     // Verify Voice Check-in modal appears with safety controls
     await expect(page.locator("text=CareLoop Voice Check-in")).toBeVisible();
-    await expect(page.locator("text=End check-in")).toBeVisible();
+    await expect(page.getByRole("button", { name: "End check-in", exact: true })).toBeVisible();
     await expect(page.locator('button:has-text("Prefer text chat?")')).toBeVisible();
 
     // Close modal
-    await page.click('button:has-text("End check-in")');
+    await page.getByRole("button", { name: "End check-in", exact: true }).click();
   });
 
   // ─── SCENARIO 4: DOCTOR PORTAL LIVE QUEUE & CLINICAL AUDIT ────────────────
