@@ -32,7 +32,7 @@ interface Recorder {
 export function isDictationSupported(): boolean {
   if (typeof window === "undefined") return false;
   const w = window as any;
-  return Boolean(navigator.mediaDevices?.getUserMedia && (w.AudioContext || w.webkitAudioContext));
+  return typeof navigator.mediaDevices?.getUserMedia === "function" && Boolean(w.AudioContext || w.webkitAudioContext);
 }
 
 export function useDictation(onFinalText: (text: string) => void) {

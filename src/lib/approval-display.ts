@@ -37,15 +37,15 @@ export function isRuleTextNotPatientWords(text?: string | null): boolean {
  */
 export function isStillTranslating(
   m: {
-    translationPending?: boolean;
-    englishText?: string;
-    timestamp?: string;
-    createdAt?: string | number;
+    translationPending?: unknown;
+    englishText?: unknown;
+    timestamp?: unknown;
+    createdAt?: unknown;
   },
   nowMs: number = Date.now()
 ): boolean {
   if (!m.translationPending) return false;
-  const english = (m.englishText || "").trim();
+  const english = typeof m.englishText === "string" ? m.englishText.trim() : "";
   if (english && english !== "Translating…") return false;
   const raw = m.timestamp ?? m.createdAt;
   const at = typeof raw === "number" ? raw : Date.parse(String(raw || ""));
