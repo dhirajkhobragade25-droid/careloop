@@ -199,28 +199,28 @@ export function LiveVoiceModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-zinc-200 overflow-hidden flex flex-col max-h-[92vh]">
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/80">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100 bg-zinc-50/80">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-md">
+            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
               <Mic className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-bold text-slate-800 text-lg">CareLoop Voice Check-in</h2>
-                <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-teal-100 text-teal-800 border border-teal-200">
+                <h2 className="font-bold text-zinc-800 text-lg">CareLoop Voice Check-in</h2>
+                <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-800 border border-indigo-200">
                   Live
                 </span>
               </div>
-              <p className="text-xs text-slate-500">Speaking with {patientName} • {patientLanguage}</p>
+              <p className="text-xs text-zinc-500">Speaking with {patientName} • {patientLanguage}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
             {/* 5-minute cap countdown */}
-            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200/70 text-slate-700 text-xs font-mono font-bold">
-              <Clock className="w-3.5 h-3.5 text-slate-500" />
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-200/70 text-zinc-700 text-xs font-mono font-bold">
+              <Clock className="w-3.5 h-3.5 text-zinc-500" />
               <span>{formatTime(remainingSeconds)}</span>
             </div>
 
@@ -229,7 +229,7 @@ export function LiveVoiceModal({
                 stopSession(true);
                 onClose();
               }}
-              className="p-2 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-600 transition-colors"
+              className="p-2 rounded-full hover:bg-zinc-200 text-zinc-400 hover:text-zinc-600 transition-colors"
               title="Close"
             >
               <X className="w-5 h-5" />
@@ -238,7 +238,7 @@ export function LiveVoiceModal({
         </div>
 
         {/* Status Indicator Bar */}
-        <div className="px-6 py-2.5 bg-gradient-to-r from-teal-50 via-blue-50 to-indigo-50 border-b border-teal-100/60 flex items-center justify-between text-xs font-medium">
+        <div className="px-6 py-2.5 bg-brand-soft border-b border-indigo-100/60 flex items-center justify-between text-xs font-medium">
           <div className="flex items-center gap-2">
             {status === "connecting" || status === "requesting_token" ? (
               <>
@@ -271,15 +271,15 @@ export function LiveVoiceModal({
                 <span className="text-rose-700 font-semibold">Microphone or Voice Issue</span>
               </>
             ) : (
-              <span className="text-slate-600">Voice Assistant Ready</span>
+              <span className="text-zinc-600">Voice Assistant Ready</span>
             )}
           </div>
 
-          <span className="text-slate-400 text-[11px]">Safety verified by Code Rules</span>
+          <span className="text-zinc-400 text-[11px]">Safety verified by Code Rules</span>
         </div>
 
         {/* Live Captions Area (Prominent, High Readability for Elderly) */}
-        <div className="flex-1 p-6 overflow-y-auto space-y-6 bg-slate-50/40 min-h-[300px]">
+        <div className="flex-1 p-6 overflow-y-auto space-y-6 bg-zinc-50/40 min-h-[300px]">
           {/* Animated Visualizer Circle */}
           <div className="flex flex-col items-center justify-center py-4">
             <div
@@ -288,7 +288,7 @@ export function LiveVoiceModal({
                   ? "bg-blue-100 ring-8 ring-blue-50 scale-105"
                   : status === "listening"
                   ? "bg-emerald-100 ring-8 ring-emerald-50 scale-100"
-                  : "bg-slate-100"
+                  : "bg-zinc-100"
               }`}
             >
               {status === "speaking" ? (
@@ -301,23 +301,23 @@ export function LiveVoiceModal({
               ) : status === "listening" ? (
                 <Mic className="w-10 h-10 text-emerald-600 animate-pulse" />
               ) : (
-                <Mic className="w-10 h-10 text-slate-400" />
+                <Mic className="w-10 h-10 text-zinc-400" />
               )}
             </div>
           </div>
 
           {/* User's Utterance Live Caption */}
-          <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+          <div className="bg-white rounded-2xl p-5 border border-zinc-200/80 shadow-sm">
+            <div className="flex items-center justify-between text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2">
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 You said:
               </span>
               <span>Patient</span>
             </div>
-            <p className="text-xl md:text-2xl font-medium text-slate-800 leading-snug min-h-[2.5rem]">
+            <p className="text-xl md:text-2xl font-medium text-zinc-800 leading-snug min-h-[2.5rem]">
               {userCaption || (
-                <span className="text-slate-300 italic text-lg font-normal">
+                <span className="text-zinc-300 italic text-lg font-normal">
                   (Listening for your voice...)
                 </span>
               )}
@@ -325,17 +325,17 @@ export function LiveVoiceModal({
           </div>
 
           {/* CareLoop's Voice Response Live Caption */}
-          <div className="bg-gradient-to-br from-teal-50 to-emerald-50/60 rounded-2xl p-5 border border-teal-200/80 shadow-sm">
-            <div className="flex items-center justify-between text-xs font-semibold text-teal-700 uppercase tracking-wider mb-2">
+          <div className="bg-brand-soft rounded-2xl p-5 border border-indigo-200/80 shadow-sm">
+            <div className="flex items-center justify-between text-xs font-semibold text-indigo-700 uppercase tracking-wider mb-2">
               <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
                 CareLoop:
               </span>
               <span>Voice Helper</span>
             </div>
-            <p className="text-xl md:text-2xl font-medium text-teal-950 leading-snug min-h-[2.5rem]">
+            <p className="text-xl md:text-2xl font-medium text-indigo-950 leading-snug min-h-[2.5rem]">
               {agentCaption || (
-                <span className="text-teal-400/80 italic text-lg font-normal">
+                <span className="text-indigo-400/80 italic text-lg font-normal">
                   (Greeting in progress...)
                 </span>
               )}
@@ -364,16 +364,16 @@ export function LiveVoiceModal({
         </div>
 
         {/* Modal Footer Controls */}
-        <div className="p-5 border-t border-slate-100 bg-white flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="p-5 border-t border-zinc-100 bg-white flex flex-col sm:flex-row items-center justify-between gap-4">
           <button
             onClick={() => {
               stopSession(true);
               onClose();
               onFallbackToChat?.();
             }}
-            className="flex items-center gap-2 text-sm text-slate-600 hover:text-slate-800 font-medium px-4 py-2.5 rounded-xl hover:bg-slate-100 transition-colors"
+            className="flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-800 font-medium px-4 py-2.5 rounded-xl hover:bg-zinc-100 transition-colors"
           >
-            <MessageSquare className="w-4 h-4 text-slate-500" />
+            <MessageSquare className="w-4 h-4 text-zinc-500" />
             Prefer text chat?
           </button>
 
@@ -383,7 +383,7 @@ export function LiveVoiceModal({
                 await stopSession(false);
                 onClose();
               }}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow-md active:scale-95 transition-all cursor-pointer"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md active:scale-95 transition-all cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               Save &amp; Send Check-in

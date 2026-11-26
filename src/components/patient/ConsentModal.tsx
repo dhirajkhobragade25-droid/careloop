@@ -212,24 +212,24 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-in fade-in">
-      <div className="max-w-2xl w-full bg-white rounded-3xl border border-[#E3DACD] shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-[#2A2119]">
+      <div className="max-w-2xl w-full bg-white rounded-3xl border border-line shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-ink">
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-[#F7F2E8] border-b border-[#E3DACD] flex items-center justify-between">
+        <div className="px-6 py-4 bg-surface border-b border-line flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-[#0B7A68] text-white shadow-sm">
+            <div className="p-2.5 rounded-2xl bg-brand text-white shadow-sm">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#2A2119]">
+              <h2 className="text-lg sm:text-xl font-bold tracking-tight text-ink">
                 {notice.title}
               </h2>
-              <p className="text-xs text-stone-500 font-medium">{notice.subtitle}</p>
+              <p className="text-xs text-zinc-500 font-medium">{notice.subtitle}</p>
             </div>
           </div>
         </div>
 
         {/* Scrollable Notice Content */}
-        <div className="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm text-stone-700 leading-relaxed">
+        <div className="p-6 overflow-y-auto space-y-5 text-xs sm:text-sm text-zinc-700 leading-relaxed">
           {/* ALWAYS VISIBLE EMERGENCY BANNER */}
           <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl flex items-start gap-3 text-rose-900">
             <PhoneCall className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
@@ -245,8 +245,8 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
           </div>
 
           {/* 1. What data */}
-          <div className="bg-[#FAF7F0] p-4 rounded-2xl border border-[#E8E1D5]">
-            <h3 className="font-bold text-[#0B7A68] text-sm flex items-center gap-2 mb-2">
+          <div className="bg-surface p-4 rounded-2xl border border-line">
+            <h3 className="font-bold text-brand text-sm flex items-center gap-2 mb-2">
               <FileText className="w-4 h-4" /> {notice.whatDataHeading}
             </h3>
             <ul className="list-disc pl-5 space-y-1 text-xs">
@@ -258,25 +258,25 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
 
           {/* 2 & 3. Purpose & Recipients */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-2xl border border-stone-200 bg-stone-50/60">
-              <h4 className="font-bold text-stone-900 text-xs mb-1">{notice.whyHeading}</h4>
-              <p className="text-xs text-stone-600">{notice.whyText}</p>
+            <div className="p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/60">
+              <h4 className="font-bold text-zinc-900 text-xs mb-1">{notice.whyHeading}</h4>
+              <p className="text-xs text-zinc-600">{notice.whyText}</p>
             </div>
-            <div className="p-3.5 rounded-2xl border border-stone-200 bg-stone-50/60">
-              <h4 className="font-bold text-stone-900 text-xs mb-1">{notice.whoHeading}</h4>
-              <p className="text-xs text-stone-600">{notice.whoText}</p>
+            <div className="p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/60">
+              <h4 className="font-bold text-zinc-900 text-xs mb-1">{notice.whoHeading}</h4>
+              <p className="text-xs text-zinc-600">{notice.whoText}</p>
             </div>
           </div>
 
           {/* 4 & 5. Retention & Rights */}
-          <div className="p-3.5 rounded-2xl border border-stone-200 bg-stone-50/60">
-            <h4 className="font-bold text-stone-900 text-xs mb-1">{notice.retentionHeading}</h4>
-            <p className="text-xs text-stone-600">{notice.retentionText}</p>
+          <div className="p-3.5 rounded-2xl border border-zinc-200 bg-zinc-50/60">
+            <h4 className="font-bold text-zinc-900 text-xs mb-1">{notice.retentionHeading}</h4>
+            <p className="text-xs text-zinc-600">{notice.retentionText}</p>
           </div>
 
           <div>
-            <h4 className="font-bold text-stone-900 text-xs mb-1.5">{notice.rightsHeading}</h4>
-            <ul className="list-disc pl-5 space-y-1 text-xs text-stone-600">
+            <h4 className="font-bold text-zinc-900 text-xs mb-1.5">{notice.rightsHeading}</h4>
+            <ul className="list-disc pl-5 space-y-1 text-xs text-zinc-600">
               {notice.rightsList.map((item, idx) => (
                 <li key={idx}>{item}</li>
               ))}
@@ -284,34 +284,34 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
           </div>
 
           {/* ─── MANDATORY AGE VERIFICATION ──────────────────────────────── */}
-          <div className="pt-2 border-t border-stone-200 space-y-3">
-            <h4 className="font-bold text-stone-900 text-xs uppercase tracking-wider">
+          <div className="pt-2 border-t border-zinc-200 space-y-3">
+            <h4 className="font-bold text-zinc-900 text-xs uppercase tracking-wider">
               Age & Legal Capacity (वय आणि कायदेशीर पात्रता)
             </h4>
 
-            <label className="flex items-start gap-3 p-3 rounded-2xl border border-stone-200 bg-white hover:bg-stone-50 cursor-pointer">
+            <label className="flex items-start gap-3 p-3 rounded-2xl border border-zinc-200 bg-white hover:bg-zinc-50 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isAdultOrGuardian}
                 onChange={(e) => setIsAdultOrGuardian(e.target.checked)}
-                className="mt-0.5 w-4 h-4 text-[#0B7A68] rounded accent-[#0B7A68]"
+                className="mt-0.5 w-4 h-4 text-brand rounded accent-brand"
               />
-              <span className="text-xs text-stone-800">
+              <span className="text-xs text-zinc-800">
                 <span className="font-bold">Age Verification *:</span> I confirm that I am 18 years
                 of age or older, OR I am a lawful parent/guardian consenting on behalf of this patient.
-                <div className="text-[11px] text-stone-500 mt-0.5">
+                <div className="text-[11px] text-zinc-500 mt-0.5">
                   (मी पुष्टी करतो/करते की माझे वय १८ किंवा अधिक आहे, किंवा मी कायदेशीर पालक म्हणून संमती देत आहे).
                 </div>
               </span>
             </label>
 
             <div className="pl-6 flex items-center gap-3">
-              <label className="flex items-center gap-2 text-xs text-stone-600 cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isGuardian}
                   onChange={(e) => setIsGuardian(e.target.checked)}
-                  className="w-3.5 h-3.5 accent-[#0B7A68]"
+                  className="w-3.5 h-3.5 accent-brand"
                 />
                 Consenting as Parent / Legal Guardian for a minor or dependent
               </label>
@@ -324,55 +324,55 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
                   placeholder="Parent / Guardian Full Name *"
                   value={guardianName}
                   onChange={(e) => setGuardianName(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-stone-300 text-xs"
+                  className="w-full p-2.5 rounded-xl border border-zinc-300 text-xs"
                 />
               </div>
             )}
           </div>
 
           {/* ─── OPTIONAL PREFERENCES (DEFAULT OFF) ───────────────────────── */}
-          <div className="pt-2 border-t border-stone-200 space-y-2">
-            <h4 className="font-bold text-stone-900 text-xs uppercase tracking-wider">
+          <div className="pt-2 border-t border-zinc-200 space-y-2">
+            <h4 className="font-bold text-zinc-900 text-xs uppercase tracking-wider">
               Optional Preferences — Default OFF (पर्यायी संमती — बंद)
             </h4>
 
             {/* Box 1: Research use (Default OFF) */}
-            <label className="flex items-start gap-3 p-3 rounded-2xl border border-stone-200 bg-stone-50/50 hover:bg-stone-50 cursor-pointer">
+            <label className="flex items-start gap-3 p-3 rounded-2xl border border-zinc-200 bg-zinc-50/50 hover:bg-zinc-50 cursor-pointer">
               <input
                 type="checkbox"
                 checked={researchUse}
                 onChange={(e) => setResearchUse(e.target.checked)}
-                className="mt-0.5 w-4 h-4 text-[#0B7A68] rounded accent-[#0B7A68]"
+                className="mt-0.5 w-4 h-4 text-brand rounded accent-brand"
               />
               <div className="text-xs">
-                <span className="font-semibold text-stone-900">
+                <span className="font-semibold text-zinc-900">
                   Anonymised Research & Quality Improvement (अनाम संशोधन):
                 </span>{" "}
                 Allow anonymised, de-identified clinical patterns to be used for clinical safety and quality audits.
-                <span className="block text-[11px] text-stone-500">
+                <span className="block text-[11px] text-zinc-500">
                   (Default: OFF. You can change this anytime).
                 </span>
               </div>
             </label>
 
             {/* Box 2: Family contact (Default OFF) */}
-            <label className="flex items-start gap-3 p-3 rounded-2xl border border-stone-200 bg-stone-50/50 hover:bg-stone-50 cursor-pointer">
+            <label className="flex items-start gap-3 p-3 rounded-2xl border border-zinc-200 bg-zinc-50/50 hover:bg-zinc-50 cursor-pointer">
               <input
                 type="checkbox"
                 checked={familyContact}
                 onChange={(e) => setFamilyContact(e.target.checked)}
-                className="mt-0.5 w-4 h-4 text-[#0B7A68] rounded accent-[#0B7A68]"
+                className="mt-0.5 w-4 h-4 text-brand rounded accent-brand"
               />
               <div className="text-xs">
-                <span className="font-semibold text-stone-900">
+                <span className="font-semibold text-zinc-900">
                   Family Member Notifications (कुटुंब संपर्क):
                 </span>{" "}
                 Share clinic visit summaries and critical red-flag alerts with my registered family contact (
-                <span className="font-medium text-stone-700">
+                <span className="font-medium text-zinc-700">
                   {patient.familyContact?.name || "Registered Contact"}
                 </span>
                 ).
-                <span className="block text-[11px] text-stone-500">
+                <span className="block text-[11px] text-zinc-500">
                   (Default: OFF. You can change this anytime).
                 </span>
               </div>
@@ -388,11 +388,11 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-[#F7F2E8] border-t border-[#E3DACD] flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="p-4 bg-surface border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3">
           <button
             type="button"
             onClick={onDecline}
-            className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-stone-300 text-stone-700 font-semibold text-xs hover:bg-stone-100 transition cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-zinc-300 text-zinc-700 font-semibold text-xs hover:bg-zinc-100 transition cursor-pointer"
           >
             Decline & Exit{consentButtonWords[lang] ? ` (${consentButtonWords[lang]!.decline})` : ""}
           </button>
@@ -401,7 +401,7 @@ export function ConsentModal({ patient, onConsentSuccess, onDecline }: ConsentMo
             type="button"
             disabled={isSubmitting || !isAdultOrGuardian}
             onClick={handleGrantConsent}
-            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#0B7A68] hover:bg-[#086153] disabled:opacity-50 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-brand hover:bg-brand-strong disabled:opacity-50 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
           >
             {isSubmitting ? (
               "Recording Consent..."

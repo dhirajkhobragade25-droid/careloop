@@ -38,12 +38,20 @@ test.describe("Review fixes (26 Nov 2026)", () => {
     await acceptConsentIfShown(page);
     await page.screenshot({ path: "docs/screenshots/review-patient-home-390px.png" });
 
-    await page.click('button:has-text("Chat")');
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("Messages")');
     const mic = page.getByTestId("patient-voice-typing");
     await expect(mic).toBeVisible();
     await expect(mic).toHaveAttribute("aria-label", /Bengali/);
     await mic.scrollIntoViewIfNeeded();
     await page.screenshot({ path: "docs/screenshots/review-patient-chat-390px.png" });
+
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("Voice")');
+    await expect(page.locator('button:has-text("Start voice check-in")')).toBeVisible();
+    await page.screenshot({ path: "docs/screenshots/review-patient-voice-390px.png" });
+
+    // Patients have no language switch: no "See English" anywhere
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("Messages")');
+    await expect(page.locator('button:has-text("See English")')).toHaveCount(0);
   });
 
   test("doctor approval cards list each reason once", async ({ page }) => {

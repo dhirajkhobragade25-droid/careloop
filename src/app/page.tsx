@@ -219,7 +219,7 @@ function MainContent() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F7F2E8] flex items-center justify-center text-stone-500 text-sm">
+      <div className="min-h-screen bg-white flex items-center justify-center text-zinc-500 text-sm">
         Initializing CareLoop...
       </div>
     );
@@ -228,7 +228,7 @@ function MainContent() {
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
 
   return (
-    <div className="min-h-screen bg-[#F7F2E8] text-[#2A2119] flex flex-col font-sans">
+    <div className="min-h-screen bg-white text-ink flex flex-col font-sans">
       {/* 1. Thin top banner on EVERY screen */}
       <DemoBanner />
 
@@ -237,17 +237,17 @@ function MainContent() {
         {/* LANDING PAGE: "I am a Doctor" & "I am a Patient" & "Try the Demo" */}
         {role === "landing" && (
           <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
-            <div className="max-w-xl w-full bg-white rounded-3xl border border-[#E3DACD] p-6 sm:p-10 shadow-xl text-center space-y-6 animate-in fade-in zoom-in-95">
+            <div className="max-w-xl w-full bg-white rounded-3xl border border-line p-6 sm:p-10 shadow-xl text-center space-y-6 animate-in fade-in zoom-in-95">
               {/* Logo / Badge */}
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-[#0B7A68] text-white shadow-lg mx-auto">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-brand text-white shadow-lg mx-auto">
                 <HeartPulse className="w-9 h-9" />
               </div>
 
               <div>
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#2A2119]">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
                   Welcome to CareLoop
                 </h1>
-                <p className="text-xs sm:text-sm text-stone-600 mt-2 max-w-md mx-auto">
+                <p className="text-xs sm:text-sm text-zinc-600 mt-2 max-w-md mx-auto">
                   Continuous follow-up care for chronic conditions between visits to your own treating physician.
                 </p>
               </div>
@@ -257,7 +257,7 @@ function MainContent() {
                 <div className="space-y-3 pt-2">
                   <button
                     onClick={handleDoctorLogin}
-                    className="w-full p-4 rounded-2xl bg-[#0B7A68] hover:bg-[#086153] text-white font-bold text-base shadow-md transition flex items-center justify-between px-6 cursor-pointer"
+                    className="w-full p-4 rounded-2xl bg-brand hover:bg-brand-strong text-white font-bold text-base shadow-md transition flex items-center justify-between px-6 cursor-pointer"
                   >
                     <div className="flex items-center gap-3.5">
                       <Stethoscope className="w-6 h-6 shrink-0" />
@@ -276,24 +276,24 @@ function MainContent() {
                       setShowPatientLogin(true);
                       setLoginError("");
                     }}
-                    className="w-full p-4 rounded-2xl bg-[#F7F2E8] hover:bg-[#F0E8DC] border-2 border-[#0B7A68] text-[#2A2119] font-bold text-base transition flex items-center justify-between px-6 cursor-pointer shadow-2xs"
+                    className="w-full p-4 rounded-2xl bg-surface hover:bg-surface-2 border-2 border-brand text-ink font-bold text-base transition flex items-center justify-between px-6 cursor-pointer shadow-2xs"
                   >
                     <div className="flex items-center gap-3.5">
-                      <User className="w-6 h-6 text-[#0B7A68] shrink-0" />
+                      <User className="w-6 h-6 text-brand shrink-0" />
                       <div className="text-left">
-                        <div className="text-base font-bold text-[#0B7A68]">I am a Patient</div>
-                        <div className="text-[11px] text-stone-600 font-normal">
+                        <div className="text-base font-bold text-brand">I am a Patient</div>
+                        <div className="text-[11px] text-zinc-600 font-normal">
                           Enter Join Code given by your doctor to view your records
                         </div>
                       </div>
                     </div>
-                    <ArrowRight className="w-5 h-5 text-[#0B7A68] shrink-0" />
+                    <ArrowRight className="w-5 h-5 text-brand shrink-0" />
                   </button>
 
                   {/* Demo Mode Button for Judges */}
                   {isDemoMode && (
-                    <div className="pt-2 border-t border-[#E3DACD]">
-                      <div className="text-xs text-stone-500 mb-2 font-medium flex items-center justify-center gap-1.5">
+                    <div className="pt-2 border-t border-line">
+                      <div className="text-xs text-zinc-500 mb-2 font-medium flex items-center justify-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-amber-600" />
                         <span>Judges &amp; Evaluator Instant Access:</span>
                       </div>
@@ -309,7 +309,7 @@ function MainContent() {
                         <button
                           onClick={() => handleDemoLogin("patient", "pat-ramesh-kumar")}
                           disabled={isVerifying}
-                          className="py-2.5 px-3 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
+                          className="py-2.5 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-1.5"
                         >
                           <User className="w-3.5 h-3.5" />
                           <span>Demo Patient</span>
@@ -328,23 +328,23 @@ function MainContent() {
                 </div>
               ) : (
                 /* Patient Verification Form: Join Code + Name or Phone Last 4 */
-                <div className="text-left bg-[#F7F2E8]/60 p-5 rounded-2xl border border-[#E3DACD] space-y-4 animate-in fade-in">
+                <div className="text-left bg-surface/60 p-5 rounded-2xl border border-line space-y-4 animate-in fade-in">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-sm text-[#2A2119]">Patient Secure Sign-In</h3>
+                    <h3 className="font-bold text-sm text-ink">Patient Secure Sign-In</h3>
                     <button
                       onClick={() => setShowPatientLogin(false)}
-                      className="text-xs text-stone-500 hover:text-[#2A2119] underline cursor-pointer"
+                      className="text-xs text-zinc-500 hover:text-ink underline cursor-pointer"
                     >
                       &larr; Back
                     </button>
                   </div>
-                  <p className="text-xs text-stone-600">
+                  <p className="text-xs text-zinc-600">
                     Enter the 6-character Join Code provided on your clinic prescription or QR card.
                   </p>
 
                   <form onSubmit={handlePatientLoginSubmit} className="space-y-3.5 text-xs">
                     <div>
-                      <label className="font-semibold block text-stone-700 mb-1">
+                      <label className="font-semibold block text-zinc-700 mb-1">
                         Clinic Join Code *
                       </label>
                       <input
@@ -356,12 +356,12 @@ function MainContent() {
                           setLoginError("");
                         }}
                         placeholder="e.g. RK6281"
-                        className="w-full p-3 font-mono text-sm tracking-widest uppercase bg-white border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                        className="w-full p-3 font-mono text-sm tracking-widest uppercase bg-white border border-line rounded-xl focus:outline-brand"
                       />
                     </div>
 
                     <div>
-                      <label className="font-semibold block text-stone-700 mb-1">
+                      <label className="font-semibold block text-zinc-700 mb-1">
                         Confirm Identity: Your First Name OR Last 4 Digits of Phone *
                       </label>
                       <input
@@ -373,7 +373,7 @@ function MainContent() {
                           setLoginError("");
                         }}
                         placeholder="e.g. Ramesh or 3210"
-                        className="w-full p-3 text-sm bg-white border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                        className="w-full p-3 text-sm bg-white border border-line rounded-xl focus:outline-brand"
                       />
                     </div>
 
@@ -386,7 +386,7 @@ function MainContent() {
                     <button
                       type="submit"
                       disabled={isVerifying}
-                      className="w-full py-3 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl font-bold text-sm shadow-md transition cursor-pointer disabled:opacity-50"
+                      className="w-full py-3 bg-brand hover:bg-brand-strong text-white rounded-xl font-bold text-sm shadow-md transition cursor-pointer disabled:opacity-50"
                     >
                       {isVerifying ? "Verifying & Signing In..." : "Enter My CareLoop"}
                     </button>
@@ -394,8 +394,8 @@ function MainContent() {
                 </div>
               )}
 
-              <div className="text-[11px] text-stone-400 border-t border-[#E3DACD] pt-4 flex items-center justify-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#0B7A68]" />
+              <div className="text-[11px] text-zinc-400 border-t border-line pt-4 flex items-center justify-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-brand" />
                 <span>Boundary enforced: strictly between patient and treating physician.</span>
               </div>
             </div>

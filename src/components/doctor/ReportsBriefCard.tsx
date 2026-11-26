@@ -68,7 +68,7 @@ export function ReportsBriefCard({
   };
 
   return (
-    <div className="space-y-4 text-[#2A2119]">
+    <div className="space-y-4 text-ink">
       {/* MANDATORY DISCLAIMER AT TOP */}
       <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 flex items-center justify-between text-xs text-amber-950 shadow-2xs">
         <div className="flex items-center gap-2.5 font-medium">
@@ -83,24 +83,24 @@ export function ReportsBriefCard({
       </div>
 
       {/* BRIEF CONTAINER (Single page printable & readable card) */}
-      <div className="bg-white rounded-2xl border border-[#E3DACD] p-5 sm:p-6 shadow-sm space-y-6">
+      <div className="bg-white rounded-2xl border border-line p-5 sm:p-6 shadow-sm space-y-6">
         {/* Card Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E3DACD] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-[#2A2119]">Reports Brief</h3>
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#0B7A68]/10 text-[#0B7A68]">
+              <h3 className="text-lg font-bold text-ink">Reports Brief</h3>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-brand/10 text-brand">
                 {brief.timeline.length} Reports
               </span>
             </div>
-            <p className="text-xs text-stone-500 mt-0.5">
+            <p className="text-xs text-zinc-500 mt-0.5">
               Comprehensive report synthesis for {patient.name} &bull; Last clinic visit:{" "}
               <strong>{formatBriefDate(patient.lastVisitDate || "") || "None recorded"}</strong>
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-stone-400 font-mono">
+            <span className="text-[11px] text-zinc-400 font-mono">
               Generated: {brief.generatedDate}
             </span>
           </div>
@@ -108,20 +108,20 @@ export function ReportsBriefCard({
 
         {/* ─── SECTION 1: AT A GLANCE ────────────────────────────────────────── */}
         <div className="space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500">
-            <Activity className="w-3.5 h-3.5 text-[#0B7A68]" />
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+            <Activity className="w-3.5 h-3.5 text-brand" />
             <span>1. At a Glance (Facts &amp; Numbers since last visit)</span>
           </div>
 
-          <div className="bg-[#FAF6F0] rounded-xl p-4 border border-[#E3DACD] space-y-2">
+          <div className="bg-surface rounded-xl p-4 border border-line space-y-2">
             {brief.atAGlance.map((fact, idx) => (
-              <div key={idx} className="flex items-start gap-2.5 text-xs text-stone-800 leading-relaxed">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#0B7A68] mt-1.5 shrink-0" />
+              <div key={idx} className="flex items-start gap-2.5 text-xs text-zinc-800 leading-relaxed">
+                <span className="w-1.5 h-1.5 rounded-full bg-brand mt-1.5 shrink-0" />
                 <span className="font-medium">{fact}</span>
               </div>
             ))}
           </div>
-          <span className="text-[10px] text-stone-400 italic block pl-1">
+          <span className="text-[10px] text-zinc-400 italic block pl-1">
             * Strict clinical boundary: Never contains diagnostic conclusions.
           </span>
         </div>
@@ -129,11 +129,11 @@ export function ReportsBriefCard({
         {/* ─── SECTION 2: FLAGGED LAB VALUES ─────────────────────────────────── */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500">
-              <FlaskConical className="w-3.5 h-3.5 text-[#0B7A68]" />
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <FlaskConical className="w-3.5 h-3.5 text-brand" />
               <span>2. Flagged Lab Values</span>
             </div>
-            <span className="text-[11px] text-stone-400">
+            <span className="text-[11px] text-zinc-400">
               Only abnormal values grouped by panel; normal panels show one line
             </span>
           </div>
@@ -174,13 +174,13 @@ export function ReportsBriefCard({
                                   className="bg-white/80 p-2 rounded-lg border border-red-100 flex items-center justify-between text-[11px]"
                                 >
                                   <div>
-                                    <span className="font-semibold text-stone-800">
+                                    <span className="font-semibold text-zinc-800">
                                       {item.parameter}:
                                     </span>{" "}
                                     <span className="font-bold text-red-700">
                                       {item.value} {item.unit}
                                     </span>
-                                    <span className="text-[10px] text-stone-500 block">
+                                    <span className="text-[10px] text-zinc-500 block">
                                       Ref: {item.normalRange}
                                     </span>
                                   </div>
@@ -192,7 +192,7 @@ export function ReportsBriefCard({
                                           ? "bg-red-100 text-red-800"
                                           : item.direction === "low"
                                           ? "bg-amber-100 text-amber-800"
-                                          : "bg-stone-200 text-stone-800"
+                                          : "bg-zinc-200 text-zinc-800"
                                       }`}
                                     >
                                       {item.trend === "up" && <TrendingUp className="w-3 h-3" />}
@@ -201,7 +201,7 @@ export function ReportsBriefCard({
                                       <span className="uppercase">{item.direction}</span>
                                     </span>
                                     {item.previousValue && (
-                                      <span className="text-[9px] text-stone-400 block mt-0.5">
+                                      <span className="text-[9px] text-zinc-400 block mt-0.5">
                                         prev: {item.previousValue}
                                       </span>
                                     )}
@@ -223,49 +223,49 @@ export function ReportsBriefCard({
         {/* ─── SECTION 3: IMAGING, PROCEDURES AND PATHOLOGY ──────────────────── */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500">
-              <Layers className="w-3.5 h-3.5 text-[#0B7A68]" />
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <Layers className="w-3.5 h-3.5 text-brand" />
               <span>3. Imaging, Procedures and Pathology</span>
             </div>
-            <span className="text-[11px] text-stone-400">
+            <span className="text-[11px] text-zinc-400">
               Full quoted impression or final diagnosis copied word for word
             </span>
           </div>
 
           <div className="space-y-2.5">
             {brief.imagingProceduresPathology.length === 0 ? (
-              <div className="p-3.5 rounded-xl border border-stone-200 bg-stone-50 text-xs text-stone-500">
+              <div className="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs text-zinc-500">
                 No imaging, procedure or pathology reports uploaded yet.
               </div>
             ) : (
               brief.imagingProceduresPathology.map((item) => (
                 <div
                   key={item.id}
-                  className="p-4 rounded-xl border border-[#E3DACD] bg-[#FDFBF7] space-y-1.5 text-xs shadow-2xs hover:border-[#0B7A68]/60 transition cursor-pointer"
+                  className="p-4 rounded-xl border border-line bg-surface space-y-1.5 text-xs shadow-2xs hover:border-brand/60 transition cursor-pointer"
                   onClick={() => handleOpenOriginal(item.id)}
                   title="Click to view original document"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md font-bold text-[10px] uppercase bg-stone-200 text-stone-800">
+                      <span className="px-2 py-0.5 rounded-md font-bold text-[10px] uppercase bg-zinc-200 text-zinc-800">
                         {item.type}
                       </span>
-                      <span className="font-bold text-sm text-[#2A2119]">{item.reportName}</span>
+                      <span className="font-bold text-sm text-ink">{item.reportName}</span>
                     </div>
-                    <span className="text-stone-400 text-xs font-mono">
+                    <span className="text-zinc-400 text-xs font-mono">
                       {formatBriefDate(item.date)}
                     </span>
                   </div>
 
-                  <div className="p-2.5 bg-white rounded-lg border border-stone-200/80 text-stone-800 italic leading-relaxed">
-                    <span className="font-semibold text-stone-600 not-italic">
+                  <div className="p-2.5 bg-white rounded-lg border border-zinc-200/80 text-zinc-800 italic leading-relaxed">
+                    <span className="font-semibold text-zinc-600 not-italic">
                       {item.type === "PATHOLOGY" ? "Final diagnosis (quoted): " : "Impression (quoted): "}
                     </span>
                     &ldquo;{item.quotedImpressionOrDiagnosis}&rdquo;
                   </div>
 
                   <div className="flex justify-end pt-1">
-                    <span className="text-[11px] text-[#0B7A68] hover:underline flex items-center gap-1 font-semibold">
+                    <span className="text-[11px] text-brand hover:underline flex items-center gap-1 font-semibold">
                       <Eye className="w-3 h-3" />
                       <span>View original upload</span>
                     </span>
@@ -279,12 +279,12 @@ export function ReportsBriefCard({
         {/* ─── SECTION 4: REPEATED TESTS ─────────────────────────────────────── */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500">
-              <Clock className="w-3.5 h-3.5 text-[#0B7A68]" />
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <Clock className="w-3.5 h-3.5 text-brand" />
               <span>4. Repeated Tests</span>
             </div>
             {brief.hiddenDuplicatesCount > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-600 border border-stone-200">
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-600 border border-zinc-200">
                 {brief.hiddenDuplicatesCount} exact duplicate upload
                 {brief.hiddenDuplicatesCount > 1 ? "s" : ""} hidden
               </span>
@@ -293,7 +293,7 @@ export function ReportsBriefCard({
 
           <div className="space-y-2">
             {brief.repeatedTests.length === 0 ? (
-              <div className="p-3.5 rounded-xl border border-stone-200 bg-stone-50 text-xs text-stone-500">
+              <div className="p-3.5 rounded-xl border border-zinc-200 bg-zinc-50 text-xs text-zinc-500">
                 No repeated tests detected in this evaluation window.
               </div>
             ) : (
@@ -318,8 +318,8 @@ export function ReportsBriefCard({
         {/* ─── SECTION 5: PRESCRIPTION CHECK ─────────────────────────────────── */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500">
-              <Pill className="w-3.5 h-3.5 text-[#0B7A68]" />
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <Pill className="w-3.5 h-3.5 text-brand" />
               <span>5. Prescription Check</span>
             </div>
             <span className="text-[10px] text-amber-800 font-semibold bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
@@ -345,14 +345,14 @@ export function ReportsBriefCard({
                       <div className="flex items-start gap-2">
                         <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
                         <div>
-                          <div className="font-bold text-sm text-[#2A2119]">
+                          <div className="font-bold text-sm text-ink">
                             {flag.medicineName} &bull; {flag.reportedDose}
                           </div>
-                          <p className="text-xs text-stone-700 mt-0.5 leading-relaxed">
+                          <p className="text-xs text-zinc-700 mt-0.5 leading-relaxed">
                             {flag.explanation}
                           </p>
                           {flag.currentPrescription && (
-                            <span className="text-[11px] text-stone-500 block mt-1">
+                            <span className="text-[11px] text-zinc-500 block mt-1">
                               Current Record: <strong>{flag.currentPrescription}</strong>
                             </span>
                           )}
@@ -369,7 +369,7 @@ export function ReportsBriefCard({
                           <button
                             type="button"
                             onClick={() => handleConfirmRx(flag.medicineName, flag.reportedDose)}
-                            className="px-3 py-1.5 bg-[#0B7A68] hover:bg-[#086153] text-white text-xs font-bold rounded-lg transition cursor-pointer shadow-xs"
+                            className="px-3 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-bold rounded-lg transition cursor-pointer shadow-card"
                           >
                             Confirm Change
                           </button>
@@ -386,16 +386,16 @@ export function ReportsBriefCard({
         {/* ─── SECTION 6: TIMELINE ───────────────────────────────────────────── */}
         <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-stone-500">
-              <Calendar className="w-3.5 h-3.5 text-[#0B7A68]" />
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-zinc-500">
+              <Calendar className="w-3.5 h-3.5 text-brand" />
               <span>6. Timeline (Tap to open original report)</span>
             </div>
-            <span className="text-[11px] text-stone-400">All reports by date</span>
+            <span className="text-[11px] text-zinc-400">All reports by date</span>
           </div>
 
           <div className="space-y-2">
             {brief.timeline.length === 0 ? (
-              <div className="p-4 rounded-xl border border-stone-200 bg-stone-50 text-xs text-stone-500 text-center">
+              <div className="p-4 rounded-xl border border-zinc-200 bg-zinc-50 text-xs text-zinc-500 text-center">
                 No documents uploaded yet.
               </div>
             ) : (
@@ -403,32 +403,32 @@ export function ReportsBriefCard({
                 <div
                   key={item.id}
                   onClick={() => handleOpenOriginal(item.id)}
-                  className="p-3.5 rounded-xl border border-[#E3DACD] bg-white hover:bg-stone-50/80 transition cursor-pointer flex items-center justify-between gap-3 text-xs shadow-2xs group"
+                  className="p-3.5 rounded-xl border border-line bg-white hover:bg-zinc-50/80 transition cursor-pointer flex items-center justify-between gap-3 text-xs shadow-2xs group"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-[#FAF6F0] border border-[#E3DACD] flex items-center justify-center text-stone-600 group-hover:border-[#0B7A68] transition shrink-0">
-                      <FileText className="w-4 h-4 text-[#0B7A68]" />
+                    <div className="w-9 h-9 rounded-lg bg-surface border border-line flex items-center justify-center text-zinc-600 group-hover:border-brand transition shrink-0">
+                      <FileText className="w-4 h-4 text-brand" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-bold text-sm text-[#2A2119] group-hover:text-[#0B7A68] transition">
+                        <span className="font-bold text-sm text-ink group-hover:text-brand transition">
                           {item.title}
                         </span>
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-stone-100 text-stone-600 uppercase font-mono">
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-zinc-100 text-zinc-600 uppercase font-mono">
                           {item.type}
                         </span>
                       </div>
-                      <p className="text-stone-500 text-[11px] mt-0.5 line-clamp-1">
+                      <p className="text-zinc-500 text-[11px] mt-0.5 line-clamp-1">
                         {item.summary}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-stone-400 font-mono text-xs">
+                    <span className="text-zinc-400 font-mono text-xs">
                       {formatBriefDate(item.date)}
                     </span>
-                    <ChevronRight className="w-4 h-4 text-stone-400 group-hover:text-[#0B7A68] transition" />
+                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-brand transition" />
                   </div>
                 </div>
               ))
@@ -442,10 +442,10 @@ export function ReportsBriefCard({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
           <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95">
             {/* Modal Header */}
-            <div className="p-4 border-b border-[#E3DACD] bg-[#FAF6F0] flex items-center justify-between">
+            <div className="p-4 border-b border-line bg-surface flex items-center justify-between">
               <div>
-                <h4 className="font-bold text-base text-[#2A2119]">{selectedReport.title}</h4>
-                <p className="text-xs text-stone-500">
+                <h4 className="font-bold text-base text-ink">{selectedReport.title}</h4>
+                <p className="text-xs text-zinc-500">
                   {selectedReport.fileName} &bull; Date: {formatBriefDate(selectedReport.date)} &bull;{" "}
                   {selectedReport.fileSizeKb ? `${selectedReport.fileSizeKb} KB` : "< 200 KB"}
                 </p>
@@ -453,7 +453,7 @@ export function ReportsBriefCard({
               <button
                 type="button"
                 onClick={() => setSelectedReport(null)}
-                className="p-1.5 rounded-full hover:bg-stone-200 text-stone-600 cursor-pointer"
+                className="p-1.5 rounded-full hover:bg-zinc-200 text-zinc-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -463,15 +463,15 @@ export function ReportsBriefCard({
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
               {/* Document Image or PDF Preview */}
               {selectedReport.fileDataUrl ? (
-                <div className="border border-stone-200 rounded-xl overflow-hidden bg-stone-900 flex items-center justify-center min-h-[220px] max-h-[360px]">
+                <div className="border border-zinc-200 rounded-xl overflow-hidden bg-zinc-900 flex items-center justify-center min-h-[220px] max-h-[360px]">
                   {selectedReport.fileType === "pdf" ? (
                     <div className="p-8 text-center text-white space-y-2">
-                      <FileText className="w-12 h-12 mx-auto text-[#0B7A68]" />
+                      <FileText className="w-12 h-12 mx-auto text-brand" />
                       <div className="font-bold text-sm">PDF Document Attached</div>
                       <a
                         href={selectedReport.fileDataUrl}
                         download={selectedReport.fileName}
-                        className="inline-block px-3 py-1.5 bg-[#0B7A68] hover:bg-[#086153] text-white text-xs font-bold rounded-lg transition"
+                        className="inline-block px-3 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-bold rounded-lg transition"
                       >
                         Download PDF
                       </a>
@@ -485,22 +485,22 @@ export function ReportsBriefCard({
                   )}
                 </div>
               ) : (
-                <div className="p-8 text-center bg-stone-50 rounded-xl text-stone-400 text-xs">
+                <div className="p-8 text-center bg-zinc-50 rounded-xl text-zinc-400 text-xs">
                   Original image stored in clinical archive.
                 </div>
               )}
 
               {/* Extracted Details Breakdown */}
               <div className="space-y-3">
-                <h5 className="font-bold text-xs uppercase tracking-wider text-stone-500">
+                <h5 className="font-bold text-xs uppercase tracking-wider text-zinc-500">
                   AI Extracted Details (Verbatim Copy)
                 </h5>
 
                 {/* Lab Parameters */}
                 {selectedReport.labParameters && selectedReport.labParameters.length > 0 && (
-                  <div className="border border-[#E3DACD] rounded-xl overflow-hidden text-xs">
+                  <div className="border border-line rounded-xl overflow-hidden text-xs">
                     <table className="w-full text-left">
-                      <thead className="bg-[#FAF6F0] border-b border-[#E3DACD] text-stone-700 font-bold">
+                      <thead className="bg-surface border-b border-line text-zinc-700 font-bold">
                         <tr>
                           <th className="p-2.5">Parameter</th>
                           <th className="p-2.5">Value</th>
@@ -508,16 +508,16 @@ export function ReportsBriefCard({
                           <th className="p-2.5">Status</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-stone-100">
+                      <tbody className="divide-y divide-zinc-100">
                         {selectedReport.labParameters.map((p, i) => (
                           <tr key={i} className={p.isAbnormal ? "bg-red-50/50" : ""}>
                             <td className="p-2.5 font-medium">{p.parameter}</td>
                             <td className="p-2.5 font-bold">
                               {p.value} {p.unit}
-                              {p.titre && <span className="block text-[10px] text-stone-500">Titre: {p.titre}</span>}
-                              {p.pattern && <span className="block text-[10px] text-stone-500">Pattern: {p.pattern}</span>}
+                              {p.titre && <span className="block text-[10px] text-zinc-500">Titre: {p.titre}</span>}
+                              {p.pattern && <span className="block text-[10px] text-zinc-500">Pattern: {p.pattern}</span>}
                             </td>
-                            <td className="p-2.5 text-stone-500 font-mono text-[11px]">
+                            <td className="p-2.5 text-zinc-500 font-mono text-[11px]">
                               {p.normalRange}
                             </td>
                             <td className="p-2.5">
@@ -540,11 +540,11 @@ export function ReportsBriefCard({
 
                 {/* Imaging Impression */}
                 {selectedReport.imaging && (
-                  <div className="p-3.5 bg-stone-50 border border-stone-200 rounded-xl space-y-1.5 text-xs">
-                    <div className="font-bold text-stone-700">
+                  <div className="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl space-y-1.5 text-xs">
+                    <div className="font-bold text-zinc-700">
                       {selectedReport.imaging.modality} {selectedReport.imaging.bodyPart}
                     </div>
-                    <p className="italic text-stone-900 leading-relaxed font-serif">
+                    <p className="italic text-zinc-900 leading-relaxed font-serif">
                       &ldquo;{selectedReport.imaging.impression}&rdquo;
                     </p>
                   </div>
@@ -552,16 +552,16 @@ export function ReportsBriefCard({
 
                 {/* Procedure Findings */}
                 {selectedReport.procedure && (
-                  <div className="p-3.5 bg-stone-50 border border-stone-200 rounded-xl space-y-1.5 text-xs">
-                    <div className="font-bold text-stone-700">
+                  <div className="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl space-y-1.5 text-xs">
+                    <div className="font-bold text-zinc-700">
                       {selectedReport.procedure.procedureName}
                     </div>
                     {selectedReport.procedure.findings && (
-                      <p className="text-stone-700">
+                      <p className="text-zinc-700">
                         <strong>Findings:</strong> {selectedReport.procedure.findings}
                       </p>
                     )}
-                    <p className="italic text-stone-900 font-serif">
+                    <p className="italic text-zinc-900 font-serif">
                       <strong>Impression:</strong> &ldquo;{selectedReport.procedure.impression}&rdquo;
                     </p>
                   </div>
@@ -569,11 +569,11 @@ export function ReportsBriefCard({
 
                 {/* Pathology Diagnosis */}
                 {selectedReport.pathology && (
-                  <div className="p-3.5 bg-stone-50 border border-stone-200 rounded-xl space-y-1.5 text-xs">
-                    <div className="font-bold text-stone-700">
+                  <div className="p-3.5 bg-zinc-50 border border-zinc-200 rounded-xl space-y-1.5 text-xs">
+                    <div className="font-bold text-zinc-700">
                       {selectedReport.pathology.testType} ({selectedReport.pathology.specimen})
                     </div>
-                    <p className="italic text-stone-900 font-serif">
+                    <p className="italic text-zinc-900 font-serif">
                       <strong>Final diagnosis:</strong> &ldquo;{selectedReport.pathology.finalDiagnosis}&rdquo;
                     </p>
                   </div>
@@ -585,12 +585,12 @@ export function ReportsBriefCard({
                     {selectedReport.prescription.medicines.map((m, idx) => (
                       <div
                         key={idx}
-                        className="p-2.5 bg-stone-50 border border-stone-200 rounded-lg flex items-center justify-between"
+                        className="p-2.5 bg-zinc-50 border border-zinc-200 rounded-lg flex items-center justify-between"
                       >
-                        <span className="font-bold text-stone-800">
+                        <span className="font-bold text-zinc-800">
                           {m.name} {m.dose}
                         </span>
-                        <span className="text-stone-500 text-[11px]">{m.timing || m.frequency}</span>
+                        <span className="text-zinc-500 text-[11px]">{m.timing || m.frequency}</span>
                       </div>
                     ))}
                   </div>
@@ -599,11 +599,11 @@ export function ReportsBriefCard({
             </div>
 
             {/* Modal Footer */}
-            <div className="p-3.5 border-t border-[#E3DACD] bg-[#FAF6F0] flex justify-end">
+            <div className="p-3.5 border-t border-line bg-surface flex justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedReport(null)}
-                className="px-4 py-2 bg-stone-800 hover:bg-black text-white text-xs font-bold rounded-xl cursor-pointer"
+                className="px-4 py-2 bg-zinc-800 hover:bg-black text-white text-xs font-bold rounded-xl cursor-pointer"
               >
                 Close
               </button>

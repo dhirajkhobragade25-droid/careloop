@@ -1024,6 +1024,7 @@ export async function updatePatientNoteTranslation(
     englishText?: string;
     originalLanguage?: Language | string;
     translationError?: boolean;
+    translationPending?: boolean;
   }
 ): Promise<void> {
   const db = getDb();

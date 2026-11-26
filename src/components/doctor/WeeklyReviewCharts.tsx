@@ -73,17 +73,17 @@ export function WeeklyReviewCharts({
     <div className="space-y-6">
       {/* View Toggle */}
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center gap-1.5 text-xs font-bold text-stone-700">
-          <Calendar className="w-4 h-4 text-[#0B7A68]" />
+        <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-700">
+          <Calendar className="w-4 h-4 text-brand" />
           <span>Timeline:</span>
-          <div className="inline-flex rounded-lg border border-stone-200 bg-stone-100 p-0.5">
+          <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100 p-0.5">
             <button
               type="button"
               onClick={() => setViewMode("7days")}
               className={`px-2.5 py-1 text-xs font-bold rounded-md transition ${
                 viewMode === "7days"
-                  ? "bg-white text-[#0B7A68] shadow-2xs"
-                  : "text-stone-600 hover:text-stone-900"
+                  ? "bg-white text-brand shadow-2xs"
+                  : "text-zinc-600 hover:text-zinc-900"
               }`}
             >
               Last 7 Days
@@ -93,8 +93,8 @@ export function WeeklyReviewCharts({
               onClick={() => setViewMode("5weeks")}
               className={`px-2.5 py-1 text-xs font-bold rounded-md transition ${
                 viewMode === "5weeks"
-                  ? "bg-white text-[#0B7A68] shadow-2xs"
-                  : "text-stone-600 hover:text-stone-900"
+                  ? "bg-white text-brand shadow-2xs"
+                  : "text-zinc-600 hover:text-zinc-900"
               }`}
             >
               5-Week Trend
@@ -102,25 +102,25 @@ export function WeeklyReviewCharts({
           </div>
         </div>
 
-        <div className="text-[11px] text-stone-500">
+        <div className="text-[11px] text-zinc-500">
           Showing {dateList.length} recording days ({viewMode === "7days" ? "past week" : "past 35 days"})
         </div>
       </div>
 
       {/* ───────────────── CHART 1: BLOOD PRESSURE ───────────────── */}
-      <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-2xs space-y-3">
+      <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-red-600"></div>
-            <h4 className="text-xs sm:text-sm font-bold text-[#2A2119]">
+            <h4 className="text-xs sm:text-sm font-bold text-ink">
               Blood Pressure (Systolic &amp; Diastolic)
             </h4>
             <div className="flex items-center gap-2 ml-2 text-[10px]">
               <span className="flex items-center gap-1 text-red-700 font-semibold">
                 <span className="w-2 h-2 rounded-full bg-red-600"></span> Systolic
               </span>
-              <span className="flex items-center gap-1 text-teal-800 font-semibold">
-                <span className="w-2 h-2 rounded-full bg-teal-600"></span> Diastolic
+              <span className="flex items-center gap-1 text-indigo-800 font-semibold">
+                <span className="w-2 h-2 rounded-full bg-indigo-600"></span> Diastolic
               </span>
             </div>
           </div>
@@ -140,7 +140,7 @@ export function WeeklyReviewCharts({
                 <button
                   type="button"
                   onClick={onEditTargets}
-                  className="text-[10px] font-bold text-[#0B7A68] hover:underline flex items-center gap-0.5"
+                  className="text-[10px] font-bold text-brand hover:underline flex items-center gap-0.5"
                 >
                   <Sliders className="w-3 h-3" />
                   Set Target
@@ -164,7 +164,7 @@ export function WeeklyReviewCharts({
 
           if (bpPoints.length === 0) {
             return (
-              <div className="py-8 text-center text-xs text-stone-500 bg-stone-50 rounded-lg">
+              <div className="py-8 text-center text-xs text-zinc-500 bg-zinc-50 rounded-lg">
                 No blood pressure readings recorded in this timeframe.
               </div>
             );
@@ -192,7 +192,7 @@ export function WeeklyReviewCharts({
             <div className="relative w-full overflow-hidden">
               <svg
                 viewBox={`0 0 ${width} ${height}`}
-                className="w-full h-auto text-stone-800"
+                className="w-full h-auto text-zinc-800"
                 preserveAspectRatio="xMidYMid meet"
               >
                 {/* Background grid lines */}
@@ -337,11 +337,11 @@ export function WeeklyReviewCharts({
       </div>
 
       {/* ───────────────── CHART 2: BLOOD SUGAR ───────────────── */}
-      <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-2xs space-y-3">
+      <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-full bg-amber-600"></div>
-            <h4 className="text-xs sm:text-sm font-bold text-[#2A2119]">
+            <h4 className="text-xs sm:text-sm font-bold text-ink">
               Blood Glucose (Fasting &amp; After-Meal)
             </h4>
             <div className="flex items-center gap-2 ml-2 text-[10px]">
@@ -378,7 +378,7 @@ export function WeeklyReviewCharts({
                 <button
                   type="button"
                   onClick={onEditTargets}
-                  className="text-[10px] font-bold text-[#0B7A68] hover:underline flex items-center gap-0.5"
+                  className="text-[10px] font-bold text-brand hover:underline flex items-center gap-0.5"
                 >
                   <Sliders className="w-3 h-3" />
                   Set Target
@@ -404,7 +404,7 @@ export function WeeklyReviewCharts({
 
           if (sugarPoints.length === 0) {
             return (
-              <div className="py-8 text-center text-xs text-stone-500 bg-stone-50 rounded-lg">
+              <div className="py-8 text-center text-xs text-zinc-500 bg-zinc-50 rounded-lg">
                 No blood sugar readings recorded in this timeframe.
               </div>
             );
@@ -433,7 +433,7 @@ export function WeeklyReviewCharts({
             <div className="relative w-full overflow-hidden">
               <svg
                 viewBox={`0 0 ${width} ${height}`}
-                className="w-full h-auto text-stone-800"
+                className="w-full h-auto text-zinc-800"
                 preserveAspectRatio="xMidYMid meet"
               >
                 {/* Background grid */}
@@ -569,11 +569,11 @@ export function WeeklyReviewCharts({
 
       {/* ───────────────── CHART 3: WEIGHT (Heart Failure Only) ───────────────── */}
       {isHF && (
-        <div className="bg-white p-4 rounded-xl border border-stone-200 shadow-2xs space-y-3">
+        <div className="bg-white p-4 rounded-xl border border-zinc-200 shadow-2xs space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-blue-600"></div>
-              <h4 className="text-xs sm:text-sm font-bold text-[#2A2119]">
+              <h4 className="text-xs sm:text-sm font-bold text-ink">
                 Weight Monitoring &bull; Heart Failure Fluid Retention
               </h4>
             </div>
@@ -595,7 +595,7 @@ export function WeeklyReviewCharts({
 
             if (weightPoints.length === 0) {
               return (
-                <div className="py-6 text-center text-xs text-stone-500 bg-stone-50 rounded-lg">
+                <div className="py-6 text-center text-xs text-zinc-500 bg-zinc-50 rounded-lg">
                   No weight entries recorded in this timeframe.
                 </div>
               );
@@ -613,7 +613,7 @@ export function WeeklyReviewCharts({
               <div className="relative w-full overflow-hidden">
                 <svg
                   viewBox={`0 0 ${width} ${height}`}
-                  className="w-full h-auto text-stone-800"
+                  className="w-full h-auto text-zinc-800"
                   preserveAspectRatio="xMidYMid meet"
                 >
                   <path d={pathD} fill="none" stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round" />

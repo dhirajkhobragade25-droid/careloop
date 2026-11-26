@@ -1,11 +1,12 @@
 "use client";
 
-import { Mic, MicOff, Square } from "lucide-react";
+import { Loader2, Mic, MicOff, Square } from "lucide-react";
 import { useDictation, type DictationError } from "@/lib/use-dictation";
 
-const TEXT: Record<string, { listening: string; start: string; errors: Record<DictationError, string> }> = {
+const TEXT: Record<string, { listening: string; transcribing: string; start: string; errors: Record<DictationError, string> }> = {
   English: {
-    listening: "Listening… speak now",
+    listening: "Recording… tap again to finish",
+    transcribing: "Writing down what you said…",
     start: "Voice typing",
     errors: {
       unsupported: "Voice typing isn't available in this browser. Please type, or open in Chrome.",
@@ -15,7 +16,8 @@ const TEXT: Record<string, { listening: string; start: string; errors: Record<Di
     },
   },
   Hindi: {
-    listening: "सुन रहे हैं… बोलिए",
+    listening: "रिकॉर्ड हो रहा है… खत्म करने के लिए फिर दबाएँ",
+    transcribing: "आपकी बात लिखी जा रही है…",
     start: "बोलकर लिखें",
     errors: {
       unsupported: "इस ब्राउज़र में बोलकर लिखना उपलब्ध नहीं है। कृपया टाइप करें।",
@@ -25,7 +27,8 @@ const TEXT: Record<string, { listening: string; start: string; errors: Record<Di
     },
   },
   Bengali: {
-    listening: "শুনছি… বলুন",
+    listening: "রেকর্ড হচ্ছে… শেষ করতে আবার চাপুন",
+    transcribing: "আপনার কথা লেখা হচ্ছে…",
     start: "বলে লিখুন",
     errors: {
       unsupported: "এই ব্রাউজারে বলে লেখা যায় না। অনুগ্রহ করে টাইপ করুন।",
@@ -35,7 +38,8 @@ const TEXT: Record<string, { listening: string; start: string; errors: Record<Di
     },
   },
   Marathi: {
-    listening: "ऐकत आहोत… बोला",
+    listening: "रेकॉर्डिंग सुरू आहे… संपवण्यासाठी पुन्हा दाबा",
+    transcribing: "तुमचे बोलणे लिहिले जात आहे…",
     start: "बोलून लिहा",
     errors: {
       unsupported: "या ब्राउझरमध्ये बोलून लिहिता येत नाही. कृपया टाइप करा.",
@@ -57,19 +61,28 @@ interface DictationButtonProps {
   testId?: string;
 }
 
-/** Mic button for voice typing. Shows what it hears above the button. */
+/** Mic button for voice typing: tap to record, tap again to finish; Gemini writes it out. */
 export function DictationButton({ language, uiLanguage, onText, className, testId }: DictationButtonProps) {
-  const { listening, interim, error, start, stop, clearError } = useDictation(onText);
+  const { listening, transcribing, seconds, error, start, stop, clearError } = useDictation(onText);
   const t = TEXT[uiLanguage || language] || TEXT.English;
-  const status = listening ? interim || t.listening : error ? t.errors[error] : "";
+  const clock = `0:${String(seconds).padStart(2, "0")}`;
+  const status = listening
+    ? `${clock} · ${t.listening}`
+    : transcribing
+      ? t.transcribing
+      : error
+        ? t.errors[error]
+        : "";
 
   return (
     <div className="relative shrink-0">
       <button
         type="button"
         data-testid={testId}
-        onClick={() => (listening ? stop() : start(language))}
+        onClick={() => (listening ? void stop() : void start(language))}
+        disabled={transcribing}
         aria-pressed={listening}
+        aria-busy={transcribing}
         aria-label={listening ? "Stop voice typing" : `${t.start} (${language})`}
         title={listening ? "Stop" : `${t.start} (${language})`}
         className={
@@ -77,18 +90,26 @@ export function DictationButton({ language, uiLanguage, onText, className, testI
           `p-2.5 rounded-xl border flex items-center justify-center transition cursor-pointer ${
             listening
               ? "bg-rose-600 border-rose-600 text-white animate-pulse"
-              : "bg-teal-50 border-teal-300 text-teal-800 hover:bg-teal-100"
+              : "bg-brand-soft border-brand/30 text-brand hover:bg-brand/10 disabled:opacity-60"
           }`
         }
       >
-        {listening ? <Square className="w-4 h-4" /> : error === "unsupported" ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+        {listening ? (
+          <Square className="w-4 h-4" />
+        ) : transcribing ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : error === "unsupported" ? (
+          <MicOff className="w-4 h-4" />
+        ) : (
+          <Mic className="w-4 h-4" />
+        )}
       </button>
       {status && (
         <div
           role="status"
           onClick={clearError}
           className={`absolute bottom-full left-0 mb-2 w-max max-w-[16rem] px-3 py-2 rounded-xl text-xs shadow-md z-20 ${
-            listening ? "bg-stone-900 text-white" : "bg-amber-50 text-amber-900 border border-amber-200"
+            listening || transcribing ? "bg-ink text-white" : "bg-amber-50 text-amber-900 border border-amber-200"
           }`}
         >
           {status}

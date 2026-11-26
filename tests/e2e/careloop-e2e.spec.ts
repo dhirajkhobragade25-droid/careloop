@@ -37,7 +37,8 @@ test.describe("CareLoop Senior Evaluator End-to-End Test Suite", () => {
     await expect(testsCardForDoc).toHaveCount(0);
 
     // 3. Patient sees their active prescription medicines in Weekly & Family sheet
-    await page.click('button:has-text("Weekly & Family")');
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("More")');
+    await page.click('button:has-text("Weekly & family")');
     await expect(page.locator("text=Telmisartan").first()).toBeVisible();
     await expect(page.locator("text=Amlodipine").first()).toBeVisible();
   });
@@ -53,8 +54,8 @@ test.describe("CareLoop Senior Evaluator End-to-End Test Suite", () => {
     await expect(page.locator("text=Ramesh Kumar").first()).toBeVisible({ timeout: 25000 });
     await acceptConsentIfShown(page);
 
-    // Switch to Chat tab
-    await page.click('button:has-text("Chat")');
+    // Messages is the first tab and opens by default
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("Messages")');
 
     // Verify Chat input is visible
     const chatInput = page.locator('input[placeholder*="Hindi, Bengali or English"]');
@@ -76,8 +77,9 @@ test.describe("CareLoop Senior Evaluator End-to-End Test Suite", () => {
     await expect(page.locator("text=Ramesh Kumar").first()).toBeVisible({ timeout: 25000 });
     await acceptConsentIfShown(page);
 
-    // Look for 'Talk to CareLoop' / 'Start Voice Check-in' banner
-    const voiceBannerBtn = page.locator('button:has-text("Start Voice Check-in")');
+    // Voice is the second tab
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("Voice")');
+    const voiceBannerBtn = page.locator('button:has-text("Start voice check-in")');
     await expect(voiceBannerBtn).toBeVisible();
 
     // Click to open voice modal

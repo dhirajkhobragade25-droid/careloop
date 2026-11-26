@@ -41,11 +41,11 @@ export function VoiceCheckInCard({ session }: VoiceCheckInCardProps) {
           ? "border-red-300 bg-red-50/50"
           : isIncomplete
           ? "border-amber-300 bg-amber-50/40"
-          : "border-slate-200 bg-white"
+          : "border-zinc-200 bg-white"
       }`}
     >
       {/* Top Header */}
-      <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-slate-100">
+      <div className="flex items-center justify-between gap-3 mb-3 pb-3 border-b border-zinc-100">
         <div className="flex items-center gap-2.5">
           <div
             className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold shadow-sm ${
@@ -53,14 +53,14 @@ export function VoiceCheckInCard({ session }: VoiceCheckInCardProps) {
                 ? "bg-red-600 text-white"
                 : isIncomplete
                 ? "bg-amber-500 text-white"
-                : "bg-teal-600 text-white"
+                : "bg-indigo-600 text-white"
             }`}
           >
             <Mic className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-800 text-sm">Voice check-in</span>
+              <span className="font-bold text-zinc-800 text-sm">Voice check-in</span>
               <span
                 className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
                   isEmergency
@@ -73,7 +73,7 @@ export function VoiceCheckInCard({ session }: VoiceCheckInCardProps) {
                 {session.triageColor || (isEmergency ? "RED" : isIncomplete ? "AMBER" : "GREEN")}
               </span>
             </div>
-            <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+            <p className="text-xs text-zinc-400 flex items-center gap-1 mt-0.5">
               <Calendar className="w-3 h-3" />
               <span>{formattedDate}</span>
               {session.durationSeconds && (
@@ -88,43 +88,43 @@ export function VoiceCheckInCard({ session }: VoiceCheckInCardProps) {
         </div>
 
         <div className="text-right">
-          <span className="text-xs text-slate-500 font-medium">
-            Language: <strong className="text-slate-700">{session.language}</strong>
+          <span className="text-xs text-zinc-500 font-medium">
+            Language: <strong className="text-zinc-700">{session.language}</strong>
           </span>
         </div>
       </div>
 
       {/* English Clinical Summary */}
       <div className="mb-4">
-        <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-          <FileText className="w-3.5 h-3.5 text-slate-400" />
+        <h4 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+          <FileText className="w-3.5 h-3.5 text-zinc-400" />
           Clinical Summary (English)
         </h4>
-        <p className="text-sm text-slate-800 font-medium bg-slate-50 p-3 rounded-xl border border-slate-100 leading-relaxed">
+        <p className="text-sm text-zinc-800 font-medium bg-zinc-50 p-3 rounded-xl border border-zinc-100 leading-relaxed">
           {session.summaryEn || "Voice check-in conversation recorded and processed."}
         </p>
       </div>
 
       {/* Plain Code Triage Reason */}
       <div className="mb-4 flex items-center gap-2 text-xs">
-        <ShieldCheck className="w-4 h-4 text-slate-400 shrink-0" />
-        <span className="text-slate-600">
-          Triage rule: <strong className="text-slate-800">{session.triageReason}</strong>
+        <ShieldCheck className="w-4 h-4 text-zinc-400 shrink-0" />
+        <span className="text-zinc-600">
+          Triage rule: <strong className="text-zinc-800">{session.triageReason}</strong>
         </span>
       </div>
 
       {/* Captured Health Readings & Doses */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4 text-xs">
         {/* Readings */}
-        <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-          <span className="font-semibold text-slate-600 block mb-1.5 flex items-center gap-1.5">
-            <Activity className="w-3.5 h-3.5 text-teal-600" />
+        <div className="bg-zinc-50 p-3 rounded-xl border border-zinc-100">
+          <span className="font-semibold text-zinc-600 block mb-1.5 flex items-center gap-1.5">
+            <Activity className="w-3.5 h-3.5 text-indigo-600" />
             Readings Captured:
           </span>
           {session.readingsCaptured && session.readingsCaptured.length > 0 ? (
             <ul className="space-y-1">
               {session.readingsCaptured.map((r, i) => (
-                <li key={i} className="text-slate-700 font-medium">
+                <li key={i} className="text-zinc-700 font-medium">
                   • {r.type.toUpperCase()}:{" "}
                   {r.values.systolic != null
                     ? `${r.values.systolic}/${r.values.diastolic} mmHg`
@@ -133,20 +133,20 @@ export function VoiceCheckInCard({ session }: VoiceCheckInCardProps) {
               ))}
             </ul>
           ) : (
-            <span className="text-slate-400 italic">No readings logged during session</span>
+            <span className="text-zinc-400 italic">No readings logged during session</span>
           )}
         </div>
 
         {/* Doses */}
-        <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
-          <span className="font-semibold text-slate-600 block mb-1.5 flex items-center gap-1.5">
+        <div className="bg-zinc-50 p-3 rounded-xl border border-zinc-100">
+          <span className="font-semibold text-zinc-600 block mb-1.5 flex items-center gap-1.5">
             <Pill className="w-3.5 h-3.5 text-indigo-600" />
             Medicines Confirmed:
           </span>
           {session.dosesCaptured && session.dosesCaptured.length > 0 ? (
             <ul className="space-y-1">
               {session.dosesCaptured.map((d, i) => (
-                <li key={i} className="text-slate-700 font-medium flex items-center gap-1.5">
+                <li key={i} className="text-zinc-700 font-medium flex items-center gap-1.5">
                   <CheckCircle2
                     className={`w-3 h-3 ${d.taken ? "text-emerald-600" : "text-amber-500"}`}
                   />
@@ -157,7 +157,7 @@ export function VoiceCheckInCard({ session }: VoiceCheckInCardProps) {
               ))}
             </ul>
           ) : (
-            <span className="text-slate-400 italic">No dose changes reported</span>
+            <span className="text-zinc-400 italic">No dose changes reported</span>
           )}
         </div>
       </div>
@@ -183,17 +183,17 @@ export function VoiceCheckInCard({ session }: VoiceCheckInCardProps) {
       )}
 
       {/* Show Original Transcript Toggle */}
-      <div className="pt-2 border-t border-slate-100">
+      <div className="pt-2 border-t border-zinc-100">
         <button
           onClick={() => setShowOriginal(!showOriginal)}
-          className="flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-900 transition-colors py-1"
+          className="flex items-center gap-1.5 text-xs font-semibold text-indigo-700 hover:text-indigo-900 transition-colors py-1"
         >
           <span>{showOriginal ? "Hide original transcript" : "Show original transcript"}</span>
           {showOriginal ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
         </button>
 
         {showOriginal && (
-          <div className="mt-3 bg-slate-900 text-slate-100 p-4 rounded-xl text-xs space-y-2.5 max-h-60 overflow-y-auto font-mono">
+          <div className="mt-3 bg-zinc-900 text-zinc-100 p-4 rounded-xl text-xs space-y-2.5 max-h-60 overflow-y-auto font-mono">
             {session.transcript && session.transcript.length > 0 ? (
               session.transcript.map((t, idx) => (
                 <div key={idx} className="leading-relaxed">
@@ -206,11 +206,11 @@ export function VoiceCheckInCard({ session }: VoiceCheckInCardProps) {
                   >
                     {t.speaker === "patient" ? "[Patient]" : "[CareLoop]"}:
                   </span>{" "}
-                  <span className="text-slate-200">{t.text}</span>
+                  <span className="text-zinc-200">{t.text}</span>
                 </div>
               ))
             ) : (
-              <p className="text-slate-400 italic">No verbatim transcript available for this session.</p>
+              <p className="text-zinc-400 italic">No verbatim transcript available for this session.</p>
             )}
           </div>
         )}

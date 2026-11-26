@@ -20,3 +20,16 @@ describe("Approval card display", () => {
     expect(isRuleTextNotPatientWords("")).toBe(false);
   });
 });
+
+import { isStillTranslating } from "@/lib/approval-display";
+
+describe("Doctor never sees 'Translating…' forever", () => {
+  const now = Date.parse("2026-11-26T12:00:00Z");
+  it("shows Translating only while pending, without English, for under two minutes", () => {
+    expect(isStillTranslating({ translationPending: true, timestamp: "2026-11-26T11:59:30Z" }, now)).toBe(true);
+    expect(isStillTranslating({ translationPending: true, timestamp: "2026-11-26T11:50:00Z" }, now)).toBe(false);
+    expect(isStillTranslating({ translationPending: true, englishText: "My feet are swollen", timestamp: "2026-11-26T11:59:30Z" }, now)).toBe(false);
+    expect(isStillTranslating({ translationPending: false, timestamp: "2026-11-26T11:59:30Z" }, now)).toBe(false);
+    expect(isStillTranslating({ translationPending: true, createdAt: now - 10_000 }, now)).toBe(true);
+  });
+});

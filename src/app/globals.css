@@ -1,20 +1,60 @@
 @import "tailwindcss";
 
+/* Poppins (SIL OFL, public/fonts/OFL.txt), Latin + Devanagari, self-hosted.
+   Bengali falls back to the phone's Noto Sans Bengali. */
+@font-face { font-family: "Poppins"; src: url("/fonts/poppins-300.woff") format("woff"); font-weight: 100 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "Poppins"; src: url("/fonts/poppins-400.woff") format("woff"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Poppins"; src: url("/fonts/poppins-500.woff") format("woff"); font-weight: 500 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Poppins"; src: url("/fonts/poppins-700.woff") format("woff"); font-weight: 700 900; font-style: normal; font-display: swap; }
+
+/* "Indigo ink" theme: white paper, zinc greys, one indigo accent.
+   Change the palette here; every screen reads these tokens.
+   Triage colours (red, amber, green) are clinical meaning and never follow the theme. */
+@theme {
+  --color-brand: #4f46e5;        /* accent: buttons, links, active tab */
+  --color-brand-strong: #4338ca; /* hover / pressed */
+  --color-brand-soft: #eef2ff;   /* tinted backgrounds, active pill */
+  --color-ink: #18181b;          /* main text */
+  --color-ink-2: #52525b;        /* secondary text (7.7:1 on white) */
+  --color-ink-3: #71717a;        /* captions (4.8:1 on white) */
+  --color-line: #e4e4e7;         /* borders and dividers */
+  --color-surface: #fafafa;      /* quiet panels on white */
+  --color-surface-2: #f4f4f5;    /* inputs, chips, segmented controls */
+
+  --font-sans: "Poppins", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  /* Soft layered shadows (from Urban Air's glass shadows, tuned for white) */
+  --shadow-card: 0 0 0 0.5px rgb(24 24 27 / 6%), 0 1px 2px rgb(24 24 27 / 4%), 0 8px 24px -16px rgb(24 24 27 / 18%);
+  --shadow-float: 0 0 0 0.5px rgb(24 24 27 / 8%), 0 2px 6px rgb(24 24 27 / 6%), 0 18px 40px -18px rgb(24 24 27 / 32%);
+}
+
 :root {
-  --background: #F7F2E8;
-  --foreground: #2A2119;
-  --teal: #0B7A68;
-  --teal-hover: #086153;
-  --card-border: #E3DACD;
+  --background: #ffffff;
+  --foreground: #18181b;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "kern", "liga";
+  -webkit-font-smoothing: antialiased;
   margin: 0;
   padding: 0;
   min-height: 100vh;
+}
+
+:focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Custom scrollbars */
@@ -26,11 +66,11 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D8CEBE;
+  background: #d4d4d8;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #C4B8A3;
+  background: #a1a1aa;
 }
 
 /* Print styles for Family Visit Sheet and clinical summaries */

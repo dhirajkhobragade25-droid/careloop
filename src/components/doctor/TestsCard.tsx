@@ -138,20 +138,20 @@ export function TestsCard({
   );
 
   return (
-    <div className="space-y-6 text-[#2A2119]">
+    <div className="space-y-6 text-ink">
       {/* Card Header & Safety Disclaimer */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E3DACD] shadow-xs flex flex-wrap items-start justify-between gap-4">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-line shadow-card flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <FlaskConical className="w-5 h-5 text-[#0B7A68]" />
-            <h3 className="text-base font-extrabold text-[#2A2119]">
+            <FlaskConical className="w-5 h-5 text-brand" />
+            <h3 className="text-base font-extrabold text-ink">
               Diagnostic Tests &amp; Clinical Follow-up Suggestions
             </h3>
-            <span className="bg-[#0B7A68]/10 text-[#0B7A68] text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+            <span className="bg-brand/10 text-brand text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
               Doctor View Only
             </span>
           </div>
-          <p className="text-xs text-stone-500 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs text-zinc-500 mt-1 max-w-2xl leading-relaxed">
             Suggestions come from <strong>plain code rules</strong> (safety floor) and <strong>Gemini AI</strong>.
             Goal: patients do not pay for repeat tests that were recently normal. Gemini never orders or prescribes; only your approval moves a line to the Approvals Log.
           </p>
@@ -161,9 +161,9 @@ export function TestsCard({
           type="button"
           onClick={fetchGeminiAdditions}
           disabled={isLoadingAi}
-          className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+          className="px-3 py-1.5 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoadingAi ? "animate-spin text-[#0B7A68]" : ""}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoadingAi ? "animate-spin text-brand" : ""}`} />
           <span>{isLoadingAi ? "Evaluating AI..." : "Re-evaluate"}</span>
         </button>
       </div>
@@ -176,23 +176,23 @@ export function TestsCard({
       )}
 
       {/* ───────────────── 1. RECENT TESTS TABLE ───────────────── */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-[#E3DACD] shadow-xs space-y-3">
+      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-line shadow-card space-y-3">
         <div className="flex items-center justify-between">
-          <h4 className="text-xs font-extrabold text-stone-800 uppercase tracking-wider flex items-center gap-1.5">
-            <FileText className="w-4 h-4 text-[#0B7A68]" />
+          <h4 className="text-xs font-extrabold text-zinc-800 uppercase tracking-wider flex items-center gap-1.5">
+            <FileText className="w-4 h-4 text-brand" />
             <span>Recent Tests ({sortedTests.length})</span>
           </h4>
-          <span className="text-[11px] text-stone-500">Normal vs Abnormal evaluated by lab reference range</span>
+          <span className="text-[11px] text-zinc-500">Normal vs Abnormal evaluated by lab reference range</span>
         </div>
 
         {sortedTests.length === 0 ? (
-          <div className="p-4 rounded-xl border border-stone-200 bg-stone-50 text-xs text-stone-500 italic">
+          <div className="p-4 rounded-xl border border-zinc-200 bg-zinc-50 text-xs text-zinc-500 italic">
             No recent laboratory tests recorded for this patient.
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-stone-200">
+          <div className="overflow-x-auto rounded-xl border border-zinc-200">
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-[#F7F2E8] text-stone-700 font-bold border-b border-[#E3DACD]">
+              <thead className="bg-surface text-zinc-700 font-bold border-b border-line">
                 <tr>
                   <th className="p-3">Test Name</th>
                   <th className="p-3">Date</th>
@@ -201,17 +201,17 @@ export function TestsCard({
                   <th className="p-3 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-zinc-100">
                 {sortedTests.map((t) => {
                   const abnormalInfo = isTestAbnormal(t);
                   return (
-                    <tr key={t.id} className="hover:bg-stone-50/70 transition">
-                      <td className="p-3 font-bold text-[#2A2119]">{t.name}</td>
-                      <td className="p-3 text-stone-600 font-mono">{t.date}</td>
-                      <td className="p-3 font-extrabold text-stone-900">
+                    <tr key={t.id} className="hover:bg-zinc-50/70 transition">
+                      <td className="p-3 font-bold text-ink">{t.name}</td>
+                      <td className="p-3 text-zinc-600 font-mono">{t.date}</td>
+                      <td className="p-3 font-extrabold text-zinc-900">
                         {t.value} {t.unit || ""}
                       </td>
-                      <td className="p-3 text-stone-500">{t.normalRange || "—"}</td>
+                      <td className="p-3 text-zinc-500">{t.normalRange || "—"}</td>
                       <td className="p-3 text-right">
                         {abnormalInfo.isAbnormal ? (
                           <span
@@ -263,20 +263,20 @@ export function TestsCard({
               key={group.group}
               className={`p-4 sm:p-5 rounded-2xl border ${containerStyle} shadow-2xs space-y-3`}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200/80 pb-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200/80 pb-2.5">
                 <div className="flex items-center gap-2">
                   <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${headerBadge} uppercase tracking-wider`}>
                     {group.title}
                   </span>
-                  <span className="text-xs font-bold text-stone-700">
+                  <span className="text-xs font-bold text-zinc-700">
                     ({visibleItems.length})
                   </span>
                 </div>
-                <p className="text-[11px] text-stone-500">{group.description}</p>
+                <p className="text-[11px] text-zinc-500">{group.description}</p>
               </div>
 
               {visibleItems.length === 0 ? (
-                <p className="text-xs text-stone-400 italic py-1">
+                <p className="text-xs text-zinc-400 italic py-1">
                   No suggestions in this category.
                 </p>
               ) : (
@@ -288,13 +288,13 @@ export function TestsCard({
                       <div
                         key={item.id}
                         className={`p-3.5 rounded-xl border bg-white shadow-2xs space-y-2 ${
-                          item.isAbnormal ? "border-red-300" : "border-stone-200"
+                          item.isAbnormal ? "border-red-300" : "border-zinc-200"
                         }`}
                       >
                         {/* Suggestion text line (Fixed wording: "may be needed" & "possible reason") */}
                         <div className="flex items-start justify-between gap-3">
                           <div className="space-y-1">
-                            <p className="text-xs sm:text-sm font-bold text-[#2A2119] leading-snug">
+                            <p className="text-xs sm:text-sm font-bold text-ink leading-snug">
                               {item.lineText}
                             </p>
 
@@ -311,20 +311,20 @@ export function TestsCard({
                                   <span>AI suggestion</span>
                                 </span>
                               ) : (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-stone-100 text-stone-800 border border-stone-200 px-2 py-0.5 rounded-md">
-                                  <ShieldCheck className="w-3 h-3 text-[#0B7A68]" />
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-zinc-100 text-zinc-800 border border-zinc-200 px-2 py-0.5 rounded-md">
+                                  <ShieldCheck className="w-3 h-3 text-brand" />
                                   <span>{item.sourceLabel}</span>
                                 </span>
                               )}
 
                               {item.dataUsed && (
-                                <span className="text-[10px] text-stone-500 bg-stone-50 px-2 py-0.5 rounded border border-stone-200">
+                                <span className="text-[10px] text-zinc-500 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-200">
                                   Data used: {item.dataUsed}
                                 </span>
                               )}
 
                               {item.guideline && (
-                                <span className="text-[10px] text-stone-500 bg-stone-50 px-2 py-0.5 rounded border border-stone-200">
+                                <span className="text-[10px] text-zinc-500 bg-zinc-50 px-2 py-0.5 rounded border border-zinc-200">
                                   Guideline: {item.guideline}
                                 </span>
                               )}
@@ -355,20 +355,20 @@ export function TestsCard({
                                       placeholder="Optional note e.g. 'Lab on Friday'"
                                       value={doctorNoteInput}
                                       onChange={(e) => setDoctorNoteInput(e.target.value)}
-                                      className="text-xs p-1.5 rounded-lg border border-stone-300 w-44 font-sans focus:outline-none focus:ring-1 focus:ring-[#0B7A68]"
+                                      className="text-xs p-1.5 rounded-lg border border-zinc-300 w-44 font-sans focus:outline-none focus:ring-1 focus:ring-brand"
                                       autoFocus
                                     />
                                     <button
                                       type="button"
                                       onClick={() => handleConfirmApproval(item)}
-                                      className="px-2 py-1.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-lg text-xs font-bold cursor-pointer"
+                                      className="px-2 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-bold cursor-pointer"
                                     >
                                       Confirm
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => setApprovingItemId(null)}
-                                      className="p-1.5 text-stone-400 hover:text-stone-700 cursor-pointer"
+                                      className="p-1.5 text-zinc-400 hover:text-zinc-700 cursor-pointer"
                                     >
                                       <X className="w-4 h-4" />
                                     </button>
@@ -378,7 +378,7 @@ export function TestsCard({
                                     <button
                                       type="button"
                                       onClick={() => setApprovingItemId(item.id)}
-                                      className="px-2.5 py-1 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-lg text-xs font-bold transition shadow-2xs cursor-pointer flex items-center gap-1"
+                                      className="px-2.5 py-1 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-bold transition shadow-2xs cursor-pointer flex items-center gap-1"
                                       title="Approve suggestion & move to Doctor Approvals log"
                                     >
                                       <Check className="w-3 h-3" />
@@ -387,7 +387,7 @@ export function TestsCard({
                                     <button
                                       type="button"
                                       onClick={() => handleDismiss(item)}
-                                      className="px-2 py-1 text-stone-500 hover:text-stone-800 hover:bg-stone-100 rounded-lg text-xs font-semibold cursor-pointer transition"
+                                      className="px-2 py-1 text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 rounded-lg text-xs font-semibold cursor-pointer transition"
                                       title="Mark Not Needed"
                                     >
                                       Not needed

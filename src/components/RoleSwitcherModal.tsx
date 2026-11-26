@@ -36,11 +36,11 @@ export function RoleSwitcherModal({
   return (
     <>
       {/* Floating Demo Mode Switcher Button (Bottom Right) */}
-      <div className="fixed bottom-3 right-3 z-40">
+      <div className="fixed bottom-28 right-3 z-40">
         <button
           onClick={() => setIsOpen(true)}
           aria-label="Demo: switch between doctor and patient"
-          className="px-2.5 py-1.5 bg-[#2A2119]/85 text-[#F7F2E8] hover:bg-stone-800 rounded-full text-[11px] font-semibold shadow-lg flex items-center gap-1.5 cursor-pointer transition"
+          className="px-2.5 py-1.5 bg-ink/85 text-surface hover:bg-zinc-800 rounded-full text-[11px] font-semibold shadow-lg flex items-center gap-1.5 cursor-pointer transition"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
           <span>Switch role</span>
@@ -50,10 +50,10 @@ export function RoleSwitcherModal({
       {/* Switcher Modal */}
       {isOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#FFFFFF] border border-[#E3DACD] rounded-3xl max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-[#FFFFFF] border border-line rounded-3xl max-w-md w-full p-6 shadow-2xl relative animate-in fade-in zoom-in-95 duration-150">
             <button
               onClick={() => setIsOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-stone-100 text-stone-500 cursor-pointer"
+              className="absolute top-4 right-4 p-1.5 rounded-full hover:bg-zinc-100 text-zinc-500 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -62,10 +62,10 @@ export function RoleSwitcherModal({
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
                 Demo Mode Active
               </span>
-              <span className="text-[11px] text-stone-400 font-mono">NEXT_PUBLIC_DEMO_MODE</span>
+              <span className="text-[11px] text-zinc-400 font-mono">NEXT_PUBLIC_DEMO_MODE</span>
             </div>
-            <h2 className="text-xl font-bold text-[#2A2119] mb-1">Jump Role for Testing</h2>
-            <p className="text-xs text-stone-600 mb-5">
+            <h2 className="text-xl font-bold text-ink mb-1">Jump Role for Testing</h2>
+            <p className="text-xs text-zinc-600 mb-5">
               Jump instantly to the Doctor Portal or any of the 5 fictional patients.
             </p>
 
@@ -78,12 +78,12 @@ export function RoleSwitcherModal({
                 }}
                 className={`w-full p-3.5 rounded-2xl border flex items-center justify-between text-left transition cursor-pointer ${
                   currentRole === "doctor"
-                    ? "bg-[#0B7A68]/10 border-[#0B7A68] text-[#0B7A68]"
-                    : "bg-[#F7F2E8]/60 hover:bg-[#F7F2E8] border-[#E3DACD] text-[#2A2119]"
+                    ? "bg-brand/10 border-brand text-brand"
+                    : "bg-surface/60 hover:bg-surface border-line text-ink"
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-[#0B7A68] text-white flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center">
                     <Stethoscope className="w-5 h-5" />
                   </div>
                   <div>
@@ -92,7 +92,7 @@ export function RoleSwitcherModal({
                   </div>
                 </div>
                 {currentRole === "doctor" && (
-                  <span className="text-xs bg-[#0B7A68] text-white px-2 py-0.5 rounded-full font-medium">
+                  <span className="text-xs bg-brand text-white px-2 py-0.5 rounded-full font-medium">
                     Active
                   </span>
                 )}
@@ -101,7 +101,7 @@ export function RoleSwitcherModal({
 
             {/* Patients list */}
             <div>
-              <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider block mb-2">
+              <label className="text-xs font-semibold text-zinc-500 uppercase tracking-wider block mb-2">
                 Jump to Demo Patient
               </label>
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
@@ -116,12 +116,12 @@ export function RoleSwitcherModal({
                       }}
                       className={`w-full p-2.5 rounded-xl border flex items-center justify-between text-left transition cursor-pointer ${
                         isSelected
-                          ? "bg-[#0B7A68]/10 border-[#0B7A68] text-[#0B7A68]"
-                          : "bg-white hover:bg-stone-50 border-[#E3DACD] text-[#2A2119]"
+                          ? "bg-brand/10 border-brand text-brand"
+                          : "bg-white hover:bg-zinc-50 border-line text-ink"
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-full bg-stone-200 text-stone-700 flex items-center justify-center font-bold text-xs">
+                        <div className="w-7 h-7 rounded-full bg-zinc-200 text-zinc-700 flex items-center justify-center font-bold text-xs">
                           {p.name
                             .split(" ")
                             .map((w) => w[0])
@@ -129,17 +129,17 @@ export function RoleSwitcherModal({
                         </div>
                         <div>
                           <div className="font-bold text-xs">{p.name}</div>
-                          <div className="text-[10px] text-stone-500">
+                          <div className="text-[10px] text-zinc-500">
                             {p.conditions.join(", ")} &bull; Code: <strong>{p.joinCode}</strong>
                           </div>
                         </div>
                       </div>
                       {isSelected ? (
-                        <span className="text-[10px] bg-[#0B7A68] text-white px-2 py-0.5 rounded-full font-medium">
+                        <span className="text-[10px] bg-brand text-white px-2 py-0.5 rounded-full font-medium">
                           Active
                         </span>
                       ) : (
-                        <span className="text-[11px] text-stone-400 font-medium">Open &rarr;</span>
+                        <span className="text-[11px] text-zinc-400 font-medium">Open &rarr;</span>
                       )}
                     </button>
                   );
@@ -148,7 +148,7 @@ export function RoleSwitcherModal({
             </div>
 
             {/* Quick Demo Controls */}
-            <div className="mt-5 pt-4 border-t border-[#E3DACD] flex items-center justify-between gap-2">
+            <div className="mt-5 pt-4 border-t border-line flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={async () => {
@@ -161,7 +161,7 @@ export function RoleSwitcherModal({
                     }
                   }
                 }}
-                className="px-3 py-1.5 rounded-xl border border-stone-300 bg-stone-50 hover:bg-stone-100 text-[#2A2119] text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
+                className="px-3 py-1.5 rounded-xl border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 text-ink text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-amber-600" />
                 <span>Reset Demo Data</span>
@@ -170,7 +170,7 @@ export function RoleSwitcherModal({
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="px-4 py-1.5 rounded-xl bg-[#0B7A68] hover:bg-[#086153] text-white text-xs font-bold cursor-pointer transition shadow-2xs"
+                className="px-4 py-1.5 rounded-xl bg-brand hover:bg-brand-strong text-white text-xs font-bold cursor-pointer transition shadow-2xs"
               >
                 Close
               </button>

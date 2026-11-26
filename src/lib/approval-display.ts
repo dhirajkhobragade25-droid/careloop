@@ -29,3 +29,25 @@ export function isRuleTextNotPatientWords(text?: string | null): boolean {
     text
   );
 }
+
+/**
+ * True only while a translation is genuinely on its way: flagged pending, no
+ * usable English yet, and less than two minutes old. After that the doctor sees
+ * the patient's own words marked "not translated", never "Translating…" forever.
+ */
+export function isStillTranslating(
+  m: {
+    translationPending?: boolean;
+    englishText?: string;
+    timestamp?: string;
+    createdAt?: string | number;
+  },
+  nowMs: number = Date.now()
+): boolean {
+  if (!m.translationPending) return false;
+  const english = (m.englishText || "").trim();
+  if (english && english !== "Translating…") return false;
+  const raw = m.timestamp ?? m.createdAt;
+  const at = typeof raw === "number" ? raw : Date.parse(String(raw || ""));
+  return Number.isFinite(at) && nowMs - at < 2 * 60 * 1000;
+}

@@ -68,19 +68,19 @@ export function AdherenceCard({
     : "Missed doses happen when life gets busy. If timing is difficult, you can tell your doctor in the note box below.";
 
   return (
-    <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E3DACD] shadow-xs space-y-3.5">
+    <div className="bg-white rounded-2xl p-4 sm:p-5 border border-line shadow-card space-y-3.5">
       {/* Top Header */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-[#0B7A68]/10 text-[#0B7A68] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center shrink-0">
             <Pill className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#2A2119] flex items-center gap-2">
+            <h3 className="text-sm font-bold text-ink flex items-center gap-2">
               <span>Medication Adherence Card</span>
-              <span className="text-[10px] font-normal text-stone-500 hidden sm:inline">(7-day record)</span>
+              <span className="text-[10px] font-normal text-zinc-500 hidden sm:inline">(7-day record)</span>
             </h3>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-zinc-500">
               {todayTotal > 0
                 ? `Today: ${todayTaken} of ${todayTotal} doses recorded`
                 : "Your prescription adherence tracker"}
@@ -105,16 +105,16 @@ export function AdherenceCard({
 
       {/* Progress Bar */}
       <div className="space-y-1.5">
-        <div className="flex justify-between text-[11px] text-stone-600 font-medium">
+        <div className="flex justify-between text-[11px] text-zinc-600 font-medium">
           <span>{statusLabel}</span>
-          <span className="font-mono text-stone-500">
+          <span className="font-mono text-zinc-500">
             {takenCount7} taken &bull; {missedCount7} missed in last 7 days
           </span>
         </div>
-        <div className="w-full h-2 bg-stone-100 rounded-full overflow-hidden border border-stone-200/60">
+        <div className="w-full h-2 bg-zinc-100 rounded-full overflow-hidden border border-zinc-200/60">
           <div
             className={`h-full transition-all duration-300 ${
-              isHigh ? "bg-[#0B7A68]" : isModerate ? "bg-amber-500" : "bg-rose-600"
+              isHigh ? "bg-brand" : isModerate ? "bg-amber-500" : "bg-rose-600"
             }`}
             style={{ width: `${Math.max(5, Math.min(100, adherenceRate7))}%` }}
           />
@@ -122,30 +122,30 @@ export function AdherenceCard({
       </div>
 
       {/* Today's Mini Ticks Summary */}
-      <div className="grid grid-cols-3 gap-2 bg-[#FAF6F0] p-2.5 rounded-xl border border-[#E3DACD]/70 text-xs">
+      <div className="grid grid-cols-3 gap-2 bg-surface p-2.5 rounded-xl border border-line/70 text-xs">
         <div className="flex items-center gap-1.5">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-          <span className="text-stone-700">
+          <span className="text-zinc-700">
             <strong>{todayTaken}</strong> taken today
           </span>
         </div>
         <div className="flex items-center gap-1.5">
           <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
-          <span className="text-stone-700">
+          <span className="text-zinc-700">
             <strong>{todayDoses.filter((d) => d.taken === false).length}</strong> missed
           </span>
         </div>
         <div className="flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-          <span className="text-stone-700">
+          <span className="text-zinc-700">
             <strong>{todayPending}</strong> pending
           </span>
         </div>
       </div>
 
       {/* Supportive Message and Family Visit Sheet CTA */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-stone-100">
-        <p className="text-xs text-stone-600 italic leading-relaxed flex-1">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1 border-t border-zinc-100">
+        <p className="text-xs text-zinc-600 italic leading-relaxed flex-1">
           &ldquo;{supportiveNote}&rdquo;
         </p>
 
@@ -153,7 +153,7 @@ export function AdherenceCard({
           <button
             type="button"
             onClick={onOpenVisitSheet}
-            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-[#FAF6F0] hover:bg-[#F2ECE1] border border-[#E3DACD] text-[#0B7A68] hover:text-[#086153] rounded-xl font-bold text-xs cursor-pointer transition shrink-0 shadow-2xs"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 bg-surface hover:bg-surface-2 border border-line text-brand hover:text-brand-strong rounded-xl font-bold text-xs cursor-pointer transition shrink-0 shadow-2xs"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Family Visit Sheet</span>

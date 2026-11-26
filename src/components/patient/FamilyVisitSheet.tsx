@@ -101,21 +101,21 @@ export function FamilyVisitSheet({
   return (
     <div className="space-y-4 font-sans">
       {/* Top Action Bar (hidden when printing) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-[#E3DACD] shadow-xs print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-line shadow-card print:hidden">
         <div className="flex items-center gap-2">
           {onBack && (
             <button
               type="button"
               onClick={onBack}
-              className="p-1.5 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-600 cursor-pointer"
+              className="p-1.5 rounded-xl border border-zinc-200 hover:bg-zinc-100 text-zinc-600 cursor-pointer"
               title="Back"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
           )}
           <div>
-            <h2 className="text-sm font-bold text-[#2A2119]">Family Visit Sheet</h2>
-            <p className="text-[11px] text-stone-500">
+            <h2 className="text-sm font-bold text-ink">Family Visit Sheet</h2>
+            <p className="text-[11px] text-zinc-500">
               One-page printable summary for family &amp; caregivers
             </p>
           </div>
@@ -125,7 +125,7 @@ export function FamilyVisitSheet({
           {patient.familyContact?.phone && (
             <a
               href={`tel:${patient.familyContact.phone}`}
-              className="px-3.5 py-2 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition"
+              className="px-3.5 py-2 bg-brand hover:bg-brand-strong text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-card transition"
               title={`Call ${patient.familyContact.name}`}
             >
               <PhoneCall className="w-3.5 h-3.5" />
@@ -138,7 +138,7 @@ export function FamilyVisitSheet({
           <button
             type="button"
             onClick={() => window.print()}
-            className="px-3.5 py-2 bg-stone-800 hover:bg-black text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition"
+            className="px-3.5 py-2 bg-zinc-800 hover:bg-black text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-card cursor-pointer transition"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Print Sheet</span>
@@ -147,35 +147,35 @@ export function FamilyVisitSheet({
       </div>
 
       {/* ONE-PAGE PRINTABLE CONTAINER (page-break-inside: avoid) */}
-      <div className="bg-white p-5 sm:p-7 rounded-2xl border border-[#E3DACD] shadow-sm text-[#2A2119] print:p-0 print:border-none print:shadow-none print:m-0 space-y-5">
+      <div className="bg-white p-5 sm:p-7 rounded-2xl border border-line shadow-sm text-ink print:p-0 print:border-none print:shadow-none print:m-0 space-y-5">
         {/* Document Header */}
-        <div className="border-b-2 border-[#0B7A68] pb-3.5 flex flex-wrap items-start justify-between gap-4">
+        <div className="border-b-2 border-brand pb-3.5 flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#0B7A68]"></span>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0B7A68]">
+              <span className="w-2.5 h-2.5 rounded-full bg-brand"></span>
+              <span className="text-xs font-bold uppercase tracking-wider text-brand">
                 CareLoop &bull; Chronic Disease Follow-up
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#2A2119] mt-0.5">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-ink mt-0.5">
               Family Visit &amp; Care Sheet
             </h1>
-            <p className="text-xs text-stone-500">
+            <p className="text-xs text-zinc-500">
               Printed on: {todayDateFormatted} &bull; Confidential Clinical Summary for Family
             </p>
           </div>
 
-          <div className="text-left sm:text-right text-xs text-stone-600 bg-[#FAF6F0] p-2.5 rounded-xl border border-[#E3DACD] print:border-stone-300">
+          <div className="text-left sm:text-right text-xs text-zinc-600 bg-surface p-2.5 rounded-xl border border-line print:border-zinc-300">
             <div>
-              <strong className="text-stone-900">Patient:</strong> {patient.name} ({patient.age}y &bull;{" "}
+              <strong className="text-zinc-900">Patient:</strong> {patient.name} ({patient.age}y &bull;{" "}
               {patient.gender || "Patient"})
             </div>
             <div>
-              <strong className="text-stone-900">Conditions:</strong> {patient.conditions.join(", ")}
+              <strong className="text-zinc-900">Conditions:</strong> {patient.conditions.join(", ")}
             </div>
             <div>
-              <strong className="text-stone-900">Language:</strong> {patient.language} &bull;{" "}
-              <strong className="text-stone-900">Code:</strong> {patient.joinCode}
+              <strong className="text-zinc-900">Language:</strong> {patient.language} &bull;{" "}
+              <strong className="text-zinc-900">Code:</strong> {patient.joinCode}
             </div>
           </div>
         </div>
@@ -183,7 +183,7 @@ export function FamilyVisitSheet({
         {/* Family Contact & Helpline Call Bar */}
         <div className="p-3 bg-emerald-50/80 rounded-xl border border-emerald-200 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
-            <Heart className="w-4 h-4 text-[#0B7A68] shrink-0" />
+            <Heart className="w-4 h-4 text-brand shrink-0" />
             <div>
               <span className="font-semibold text-emerald-950">Family Contact: </span>
               <strong>{patient.familyContact?.name || "Family Member"}</strong> (
@@ -196,13 +196,13 @@ export function FamilyVisitSheet({
             {patient.familyContact?.phone && (
               <a
                 href={`tel:${patient.familyContact.phone}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-lg text-xs font-bold shadow-2xs print:hidden"
+                className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand hover:bg-brand-strong text-white rounded-lg text-xs font-bold shadow-2xs print:hidden"
               >
                 <PhoneCall className="w-3 h-3" />
                 <span>Call {patient.familyContact.name}</span>
               </a>
             )}
-            <span className="text-[11px] text-stone-600 hidden sm:inline">
+            <span className="text-[11px] text-zinc-600 hidden sm:inline">
               Emergency: <strong>108 / 112</strong>
             </span>
           </div>
@@ -212,38 +212,38 @@ export function FamilyVisitSheet({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* SECTION 1: MEDICINES */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between border-b border-stone-200 pb-1">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#0B7A68] flex items-center gap-1.5">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-1">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-brand flex items-center gap-1.5">
                 <Pill className="w-3.5 h-3.5" />
                 <span>1. Active Prescription Medicines ({medicines.length})</span>
               </h3>
-              <span className="text-[10px] text-stone-500">Doctor Prescribed</span>
+              <span className="text-[10px] text-zinc-500">Doctor Prescribed</span>
             </div>
 
             <div className="space-y-2">
               {medicines.length === 0 ? (
-                <div className="p-3 bg-stone-50 rounded-xl text-stone-400 text-xs text-center">
+                <div className="p-3 bg-zinc-50 rounded-xl text-zinc-400 text-xs text-center">
                   No active medicines listed.
                 </div>
               ) : (
                 medicines.map((m) => (
                   <div
                     key={m.id}
-                    className="p-2.5 rounded-xl border border-[#E3DACD] bg-[#FDFBF7] text-xs space-y-0.5"
+                    className="p-2.5 rounded-xl border border-line bg-surface text-xs space-y-0.5"
                   >
                     <div className="flex items-center justify-between">
-                      <strong className="text-stone-900 text-sm">
+                      <strong className="text-zinc-900 text-sm">
                         {m.name} {m.dose}
                       </strong>
-                      <span className="text-[10px] px-2 py-0.5 rounded font-mono font-semibold bg-stone-200/80 text-stone-800">
+                      <span className="text-[10px] px-2 py-0.5 rounded font-mono font-semibold bg-zinc-200/80 text-zinc-800">
                         {m.frequency}
                       </span>
                     </div>
-                    <div className="text-stone-600 text-[11px]">
+                    <div className="text-zinc-600 text-[11px]">
                       <strong>Timing:</strong> {m.timing}
                     </div>
                     {m.rawText && m.rawText !== `${m.name} ${m.dose}` && (
-                      <div className="text-stone-500 text-[10px] italic">
+                      <div className="text-zinc-500 text-[10px] italic">
                         Prescription note: &ldquo;{m.rawText}&rdquo;
                       </div>
                     )}
@@ -255,8 +255,8 @@ export function FamilyVisitSheet({
 
           {/* SECTION 2: TODAY'S TICKS */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between border-b border-stone-200 pb-1">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#0B7A68] flex items-center gap-1.5">
+            <div className="flex items-center justify-between border-b border-zinc-200 pb-1">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-brand flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>2. Today&apos;s Medicine Ticks ({todayDoses.length})</span>
               </h3>
@@ -267,7 +267,7 @@ export function FamilyVisitSheet({
 
             <div className="space-y-2">
               {todayDoses.length === 0 ? (
-                <div className="p-3 bg-stone-50 rounded-xl text-stone-400 text-xs text-center">
+                <div className="p-3 bg-zinc-50 rounded-xl text-zinc-400 text-xs text-center">
                   No scheduled doses logged for today.
                 </div>
               ) : (
@@ -288,10 +288,10 @@ export function FamilyVisitSheet({
                       }`}
                     >
                       <div>
-                        <div className="text-[10px] font-bold text-stone-500 uppercase tracking-wider">
+                        <div className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">
                           {d.timeOfDay}
                         </div>
-                        <div className="font-bold text-stone-900 text-sm">
+                        <div className="font-bold text-zinc-900 text-sm">
                           {d.rawText || d.medicine}
                         </div>
                       </div>
@@ -327,18 +327,18 @@ export function FamilyVisitSheet({
         {/* 2-Column Grid for Next Check-In and Doctor's Latest Message */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
           {/* SECTION 3: NEXT CHECK-IN */}
-          <div className="p-4 rounded-xl border border-[#E3DACD] bg-[#FAF6F0] space-y-2 text-xs">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0B7A68] flex items-center gap-1.5 border-b border-[#E3DACD] pb-1">
+          <div className="p-4 rounded-xl border border-line bg-surface space-y-2 text-xs">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-brand flex items-center gap-1.5 border-b border-line pb-1">
               <Calendar className="w-3.5 h-3.5" />
               <span>3. Next Scheduled Check-In</span>
             </h3>
 
             <div className="space-y-1">
-              <div className="text-sm font-bold text-stone-900">{nextCheckInDisplay}</div>
-              <p className="text-stone-600 text-xs leading-relaxed">{nextCheckInAction}</p>
+              <div className="text-sm font-bold text-zinc-900">{nextCheckInDisplay}</div>
+              <p className="text-zinc-600 text-xs leading-relaxed">{nextCheckInAction}</p>
             </div>
 
-            <div className="pt-2 border-t border-stone-200/80 text-[11px] text-stone-500 space-y-0.5">
+            <div className="pt-2 border-t border-zinc-200/80 text-[11px] text-zinc-500 space-y-0.5">
               <div>
                 <strong>BP Target:</strong> &lt; {patient.targets.bp_systolic || 130}/
                 {patient.targets.bp_diastolic || 80} mmHg
@@ -359,30 +359,30 @@ export function FamilyVisitSheet({
           {/* SECTION 4: DOCTOR'S LATEST MESSAGE */}
           <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 space-y-2 text-xs">
             <div className="flex items-center justify-between border-b border-emerald-200 pb-1">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#0B7A68] flex items-center gap-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-brand flex items-center gap-1.5">
                 <MessageSquare className="w-3.5 h-3.5" />
                 <span>4. Doctor&apos;s Latest Message</span>
               </h3>
-              {doctorMsgDate && <span className="text-[10px] text-stone-500">{doctorMsgDate}</span>}
+              {doctorMsgDate && <span className="text-[10px] text-zinc-500">{doctorMsgDate}</span>}
             </div>
 
             <div className="space-y-1.5">
               <div className="text-xs font-semibold text-emerald-900 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#0B7A68]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-brand" />
                 <span>From your doctor:</span>
               </div>
-              <p className="text-sm font-bold text-stone-950 leading-relaxed bg-white p-3 rounded-lg border border-emerald-200 shadow-2xs">
+              <p className="text-sm font-bold text-zinc-950 leading-relaxed bg-white p-3 rounded-lg border border-emerald-200 shadow-2xs">
                 &ldquo;{doctorMsgText}&rdquo;
               </p>
               {doctorMsgEnglish && doctorMsgEnglish !== doctorMsgText && (
-                <div className="text-[11px] text-stone-600 italic">
+                <div className="text-[11px] text-zinc-600 italic">
                   English copy: &ldquo;{doctorMsgEnglish}&rdquo;
                 </div>
               )}
             </div>
 
             {latestDoctorMessage?.doctorName && (
-              <div className="text-[10px] text-stone-500 text-right">
+              <div className="text-[10px] text-zinc-500 text-right">
                 Sent by {latestDoctorMessage.doctorName}
               </div>
             )}
@@ -390,7 +390,7 @@ export function FamilyVisitSheet({
         </div>
 
         {/* Footer Notice */}
-        <div className="pt-2 border-t border-[#E3DACD] text-[10px] text-stone-500 flex flex-wrap items-center justify-between gap-2">
+        <div className="pt-2 border-t border-line text-[10px] text-zinc-500 flex flex-wrap items-center justify-between gap-2">
           <span>
             CareLoop Chronic Care Follow-up &bull; Patient-owned summary &bull; Emergency Ambulance: 108 &bull; National: 112
           </span>

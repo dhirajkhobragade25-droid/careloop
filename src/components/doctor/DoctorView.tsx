@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Patient, ApprovalCard, ChatMessage, PatientNote, Reading, DoseRecord, Medicine } from "@/types/careloop";
 import { authenticatedFetch } from "@/lib/api-client";
 import { DictationButton } from "@/components/DictationButton";
-import { cleanReasonList, isRuleTextNotPatientWords } from "@/lib/approval-display";
+import { cleanReasonList, isRuleTextNotPatientWords, isStillTranslating } from "@/lib/approval-display";
 import {
   subscribePatients,
   subscribeApprovals,
@@ -70,6 +70,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
   // Approvals response state per card
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
   const [approvalNotice, setApprovalNotice] = useState<string | null>(null);
+  // Opening a patient shows Messages first; the Weekly Reviews list opens their weekly review
+  const [profileTab, setProfileTab] = useState<"messages" | "weekly_review">("messages");
   const [clinicDates, setClinicDates] = useState<Record<string, string>>({});
   const [medChangeInputs, setMedChangeInputs] = useState<
     Record<string, { show: boolean; oldPlan: string; newPlan: string; note: string }>
@@ -584,21 +586,21 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
   return (
     <div className="flex-1 flex flex-col max-w-6xl w-full mx-auto p-3 sm:p-6">
       {/* Top Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#E3DACD]">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-line">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#0B7A68] text-white flex items-center justify-center shadow-md">
+          <div className="w-11 h-11 rounded-2xl bg-brand text-white flex items-center justify-center shadow-md">
             <Stethoscope className="w-6 h-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#2A2119]">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink">
                 Doctor Portal &bull; CareLoop
               </h1>
               <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
                 Live Firestore
               </span>
             </div>
-            <p className="text-xs text-stone-600">
+            <p className="text-xs text-zinc-600">
               Chronic Care Clinic Follow-Up Queue &bull; Patient-Doctor Boundary Enforced
             </p>
           </div>
@@ -611,7 +613,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
             type="button"
             onClick={handleRunDailyRound}
             disabled={isRunningDailyRound}
-            className="hidden sm:flex px-3.5 py-1.5 rounded-xl bg-[#0B7A68] hover:bg-[#086153] text-white text-xs sm:text-sm font-bold items-center gap-1.5 shadow-xs cursor-pointer transition disabled:opacity-50"
+            className="hidden sm:flex px-3.5 py-1.5 rounded-xl bg-brand hover:bg-brand-strong text-white text-xs sm:text-sm font-bold items-center gap-1.5 shadow-card cursor-pointer transition disabled:opacity-50"
             title="Execute rules & agent across all patients (Cloud Scheduler 8:00 AM IST)"
           >
             <Sparkles className={`w-3.5 h-3.5 text-amber-300 ${isRunningDailyRound ? "animate-spin" : ""}`} />
@@ -626,7 +628,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
             type="button"
             onClick={handleResetDemo}
             disabled={isResettingDemo}
-            className="hidden sm:flex px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold items-center gap-1 cursor-pointer shadow-2xs transition disabled:opacity-50"
+            className="hidden sm:flex px-3 py-1.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 text-xs sm:text-sm font-semibold items-center gap-1 cursor-pointer shadow-2xs transition disabled:opacity-50"
             title="Restore seed data for live demo"
           >
             <RotateCcw className={`w-3.5 h-3.5 text-amber-600 ${isResettingDemo ? "animate-spin" : ""}`} />
@@ -637,29 +639,29 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
           <button
             type="button"
             onClick={() => setShowAboutModal(true)}
-            className="hidden sm:flex px-3 py-1.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-semibold items-center gap-1 cursor-pointer shadow-2xs transition"
+            className="hidden sm:flex px-3 py-1.5 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 text-xs sm:text-sm font-semibold items-center gap-1 cursor-pointer shadow-2xs transition"
             title="CareLoop Safety Architecture & Fictional Data Policy"
           >
-            <Info className="w-3.5 h-3.5 text-[#0B7A68]" />
+            <Info className="w-3.5 h-3.5 text-brand" />
             <span>About</span>
           </button>
 
           <div className="text-right hidden md:block ml-1">
-            <div className="text-sm font-semibold text-[#2A2119]">{doctorUser?.name}</div>
-            <div className="text-xs text-stone-500">Treating Physician</div>
+            <div className="text-sm font-semibold text-ink">{doctorUser?.name}</div>
+            <div className="text-xs text-zinc-500">Treating Physician</div>
           </div>
 
           <button
             onClick={handleGoogleSignIn}
-            className="px-3 py-1.5 rounded-xl border border-[#E3DACD] bg-white text-xs font-semibold text-[#2A2119] hover:bg-stone-50 flex items-center gap-1 shadow-2xs cursor-pointer"
+            className="px-3 py-1.5 rounded-xl border border-line bg-white text-xs font-semibold text-ink hover:bg-zinc-50 flex items-center gap-1 shadow-2xs cursor-pointer"
           >
-            <LogIn className="w-3.5 h-3.5 text-[#0B7A68]" />
+            <LogIn className="w-3.5 h-3.5 text-brand" />
             <span>Google</span>
           </button>
           {onLogout && (
             <button
               onClick={onLogout}
-              className="px-3 py-1.5 rounded-xl border border-stone-200 bg-stone-100 text-xs font-semibold text-stone-700 hover:bg-stone-200 flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-zinc-200 bg-zinc-100 text-xs font-semibold text-zinc-700 hover:bg-zinc-200 flex items-center gap-1 cursor-pointer"
               title="Return to portal selection"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -700,7 +702,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
               setSelectedPatient(unacknowledgedRedPatients[0]);
               setActiveTab("triage");
             }}
-            className="min-h-[44px] px-5 py-2 rounded-xl bg-white text-[#B91C1C] font-extrabold text-xs sm:text-sm hover:bg-stone-50 cursor-pointer shadow-md shrink-0 flex items-center justify-center gap-1.5 transition active:scale-95"
+            className="min-h-[44px] px-5 py-2 rounded-xl bg-white text-[#B91C1C] font-extrabold text-xs sm:text-sm hover:bg-zinc-50 cursor-pointer shadow-md shrink-0 flex items-center justify-center gap-1.5 transition active:scale-95"
           >
             <span>Review Patient</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -710,13 +712,13 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 my-5">
-        <div className="grid grid-cols-2 gap-1 w-full sm:w-auto sm:flex bg-[#F0E8DC] p-1 rounded-2xl border border-[#E3DACD]">
+        <div className="grid grid-cols-2 gap-1 w-full sm:w-auto sm:flex bg-surface-2 p-1 rounded-2xl border border-line">
           <button
             onClick={() => setActiveTab("triage")}
             className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
               activeTab === "triage"
-                ? "bg-[#0B7A68] text-white shadow-xs"
-                : "text-stone-700 hover:text-[#2A2119]"
+                ? "bg-brand text-white shadow-card"
+                : "text-zinc-700 hover:text-ink"
             }`}
           >
             <ActivityIcon className="w-4 h-4" />
@@ -733,8 +735,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
             onClick={() => setActiveTab("weekly_reviews")}
             className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
               activeTab === "weekly_reviews"
-                ? "bg-[#0B7A68] text-white shadow-xs"
-                : "text-stone-700 hover:text-[#2A2119]"
+                ? "bg-brand text-white shadow-card"
+                : "text-zinc-700 hover:text-ink"
             }`}
           >
             <Calendar className="w-4 h-4" />
@@ -745,8 +747,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
             onClick={() => setActiveTab("approvals")}
             className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
               activeTab === "approvals"
-                ? "bg-[#0B7A68] text-white shadow-xs"
-                : "text-stone-700 hover:text-[#2A2119]"
+                ? "bg-brand text-white shadow-card"
+                : "text-zinc-700 hover:text-ink"
             }`}
           >
             <UserCheck className="w-4 h-4" />
@@ -762,8 +764,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
             onClick={() => setActiveTab("new_patient")}
             className={`px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
               activeTab === "new_patient"
-                ? "bg-[#0B7A68] text-white shadow-xs"
-                : "text-stone-700 hover:text-[#2A2119]"
+                ? "bg-brand text-white shadow-card"
+                : "text-zinc-700 hover:text-ink"
             }`}
           >
             <PlusCircle className="w-4 h-4" />
@@ -776,7 +778,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
             <button
               onClick={handleRunDailyRound}
               disabled={isRunningDailyRound}
-              className="px-3.5 py-2 rounded-xl bg-[#0B7A68] hover:bg-[#086153] text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl bg-brand hover:bg-brand-strong text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 cursor-pointer shadow-card disabled:opacity-50"
               title="Runs plain code rules & agent loop across all patients (8:00 AM IST Cloud Scheduler)"
             >
               <Sparkles className={`w-3.5 h-3.5 text-amber-300 ${isRunningDailyRound ? "animate-spin" : ""}`} />
@@ -785,19 +787,19 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
             <button
               onClick={handleRunAgent}
               disabled={isRunningAgent}
-              className="px-3.5 py-2 rounded-xl border border-teal-300 bg-teal-50 hover:bg-teal-100 text-teal-900 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
               title="Execute 7-step CareLoop Agent Loop across all patients"
             >
-              <Sparkles className={`w-3.5 h-3.5 text-[#0B7A68] ${isRunningAgent ? "animate-spin" : ""}`} />
+              <Sparkles className={`w-3.5 h-3.5 text-brand ${isRunningAgent ? "animate-spin" : ""}`} />
               <span>{isRunningAgent ? "Running Agent..." : "Run Agent"}</span>
             </button>
             <button
               onClick={handleRerunTriage}
               disabled={isRerunningTriage}
-              className="px-3.5 py-2 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 text-zinc-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs disabled:opacity-50"
               title="Re-run plain code triage engine across all patients"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-[#0B7A68] ${isRerunningTriage ? "animate-spin" : ""}`} />
+              <RefreshCw className={`w-3.5 h-3.5 text-brand ${isRerunningTriage ? "animate-spin" : ""}`} />
               <span>{isRerunningTriage ? "Running Triage..." : "Re-run Triage"}</span>
             </button>
             <button
@@ -813,18 +815,18 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
       {/* Main Content Area */}
       {loading ? (
-        <div className="text-center py-20 text-stone-400 text-sm">Loading clinic records...</div>
+        <div className="text-center py-20 text-zinc-400 text-sm">Loading clinic records...</div>
       ) : (
         <>
           {/* TAB 1: TRIAGE QUEUE */}
           {activeTab === "triage" && (
             <div className="space-y-3">
-              <div className="text-xs text-stone-600 px-1 flex justify-between items-center">
+              <div className="text-xs text-zinc-600 px-1 flex justify-between items-center">
                 <span>
                   Sorted by urgency: <strong>Red &rarr; Amber &rarr; Green</strong>. Tap any row to view
                   patient readings, compliance, notes and chat.
                 </span>
-                <span className="text-stone-400 font-mono text-[11px]">
+                <span className="text-zinc-400 font-mono text-[11px]">
                   Total {patients.length} patients
                 </span>
               </div>
@@ -857,7 +859,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                     <div
                       key={p.id}
                       onClick={() => handleOpenPatientProfile(p)}
-                      className={`p-4 sm:p-5 rounded-2xl border transition shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:shadow-md ${
+                      className={`p-4 sm:p-5 rounded-2xl border transition shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer hover:shadow-md ${
                         isRed
                           ? "border-l-4 border-l-[#DC2626] border-[#FECACA] bg-[#FEF2F2] hover:bg-red-50/80"
                           : isAmber
@@ -873,11 +875,11 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-base sm:text-lg text-[#0F172A]">{p.name}</span>
-                            <span className="text-xs text-[#475569]">
+                            <span className="font-bold text-base sm:text-lg text-ink">{p.name}</span>
+                            <span className="text-xs text-ink-2">
                               {p.age}y &bull; {p.language} &bull; {p.conditions.join(", ")}
                             </span>
-                            <span className="text-[10px] font-mono bg-white/80 border border-stone-200 text-stone-700 px-1.5 py-0.5 rounded">
+                            <span className="text-[10px] font-mono bg-white/80 border border-zinc-200 text-zinc-700 px-1.5 py-0.5 rounded">
                               {p.joinCode}
                             </span>
 
@@ -923,20 +925,20 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                           </div>
 
                           {/* Line 1: What patient actually said (time, English, Show original toggle, never welcome or system reply) */}
-                          <div className="mt-2 text-xs text-[#0F172A] bg-white p-3 rounded-xl border border-stone-200/80 shadow-2xs">
+                          <div className="mt-2 text-xs text-ink bg-white p-3 rounded-xl border border-zinc-200/80 shadow-2xs">
                             {latestStatement ? (
                               <div>
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                   <div>
-                                    <span className="font-medium text-[#475569]">
+                                    <span className="font-medium text-ink-2">
                                       Patient said ({latestStatement.timeStr}):{" "}
                                     </span>
-                                    <span className="font-semibold text-base text-[#0F172A]">
+                                    <span className="font-semibold text-base text-ink">
                                       &ldquo;
-                                      {latestStatement.translationPending
+                                      {isStillTranslating(latestStatement)
                                         ? "Translating…"
                                         : latestStatement.translationError && (!latestStatement.englishText || latestStatement.englishText === latestStatement.originalText)
-                                        ? "Untranslated message, doctor to review"
+                                        ? `${latestStatement.originalText || ""} (not translated)`
                                         : latestStatement.englishText}
                                       &rdquo;
                                     </span>
@@ -948,7 +950,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                         e.stopPropagation();
                                         toggleShowOriginalQueueRow(p.id);
                                       }}
-                                      className="text-[11px] font-semibold text-[#0B7A68] hover:underline cursor-pointer"
+                                      className="text-[11px] font-semibold text-brand hover:underline cursor-pointer"
                                     >
                                       {showOriginalQueueRows[p.id] ? "Hide original" : "Show original"}
                                     </button>
@@ -956,8 +958,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                 </div>
                                 {showOriginalQueueRows[p.id] &&
                                   latestStatement.originalText && (
-                                    <div className="mt-1.5 p-2 bg-stone-50 rounded-lg border border-stone-200 text-xs italic text-[#475569] font-serif">
-                                      <span className="font-sans font-semibold text-[#475569] not-italic mr-1.5 text-[10px]">
+                                    <div className="mt-1.5 p-2 bg-zinc-50 rounded-lg border border-zinc-200 text-xs italic text-ink-2 font-serif">
+                                      <span className="font-sans font-semibold text-ink-2 not-italic mr-1.5 text-[10px]">
                                         Original ({latestStatement.originalLanguage || p.language}):
                                       </span>
                                       &ldquo;{latestStatement.originalText}&rdquo;
@@ -965,7 +967,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                   )}
                               </div>
                             ) : (
-                              <div className="text-[#475569] italic">No patient message or note yet</div>
+                              <div className="text-ink-2 italic">No patient message or note yet</div>
                             )}
                           </div>
 
@@ -975,7 +977,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                               <>
                                 {(expandedReasons[p.id] ? dedupReasons : dedupReasons.slice(0, 2)).map(
                                   (cleanReason, rIdx) => (
-                                    <div key={rIdx} className="text-[#475569] font-medium leading-snug">
+                                    <div key={rIdx} className="text-ink-2 font-medium leading-snug">
                                       {cleanReason}
                                     </div>
                                   )
@@ -987,7 +989,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                       e.stopPropagation();
                                       toggleExpandedReasons(p.id);
                                     }}
-                                    className="text-[11px] font-bold text-[#0B7A68] hover:underline cursor-pointer pt-0.5 block"
+                                    className="text-[11px] font-bold text-brand hover:underline cursor-pointer pt-0.5 block"
                                   >
                                     {expandedReasons[p.id]
                                       ? "Show less"
@@ -996,7 +998,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                 )}
                               </>
                             ) : (
-                              <div className="text-[#475569] font-medium">
+                              <div className="text-ink-2 font-medium">
                                 {(p.triageReason || "Routine chronic care follow-up")
                                   .replace(/\s*\([A-Z0-9_-]+\)/g, "")
                                   .replace(/\b(?:RED|AMBER)-[A-Z0-9_-]+\b:?\s*/g, "")
@@ -1007,7 +1009,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
                           {/* Line 3 (only if sent): Automatic safety message sent to patient (small plain text with a small warning icon, no big red box) */}
                           {sentSafetyMsg && (
-                            <div className="mt-1.5 text-[11px] text-[#475569] flex items-center gap-1.5">
+                            <div className="mt-1.5 text-[11px] text-ink-2 flex items-center gap-1.5">
                               <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
                               <span>
                                 Automatic safety message sent to patient (fixed text) (
@@ -1024,8 +1026,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
                           {/* Line 4: Agent run status */}
                           {p.lastAgentRun && (
-                            <div className="mt-1 text-[11px] text-stone-500 flex items-center gap-1.5">
-                              <Sparkles className="w-3 h-3 text-[#0B7A68] shrink-0" />
+                            <div className="mt-1 text-[11px] text-zinc-500 flex items-center gap-1.5">
+                              <Sparkles className="w-3 h-3 text-brand shrink-0" />
                               <span>
                                 Agent: last run{" "}
                                 {new Date(p.lastAgentRun.time).toLocaleTimeString([], {
@@ -1060,7 +1062,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                           </button>
                         )}
 
-                        <span className="text-xs font-medium text-[#0B7A68] flex items-center gap-0.5">
+                        <span className="text-xs font-medium text-brand flex items-center gap-0.5">
                           Profile <ChevronRight className="w-3.5 h-3.5" />
                         </span>
                       </div>
@@ -1079,14 +1081,17 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
               patientDoses={patientDoses}
               patientNotes={patientNotes}
               patientMedicines={patientMedicines}
-              onSelectPatientReview={(p) => setSelectedPatient(p)}
+              onSelectPatientReview={(p) => {
+                setProfileTab("weekly_review");
+                setSelectedPatient(p);
+              }}
             />
           )}
 
           {/* TAB 2: DOCTOR APPROVALS */}
           {activeTab === "approvals" && (
             <div className="space-y-4">
-              <div className="text-xs text-stone-600">
+              <div className="text-xs text-zinc-600">
                 Items waiting for your decision. Anything pending for more than 24 hours is pinned to the top.
               </div>
               {approvalNotice && (
@@ -1099,7 +1104,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
               )}
 
               {approvals.length === 0 ? (
-                <div className="text-center py-12 bg-white rounded-2xl border border-[#E3DACD] text-stone-400 text-sm">
+                <div className="text-center py-12 bg-white rounded-2xl border border-line text-zinc-400 text-sm">
                   No approval cards at this time.
                 </div>
               ) : (
@@ -1127,16 +1132,16 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                             ? "border-red-400 bg-red-50/50"
                             : isPending
                             ? "border-amber-300 bg-amber-50/30"
-                            : "border-stone-200 bg-white"
+                            : "border-zinc-200 bg-white"
                         }`}
                       >
                         {/* Header badge */}
-                        <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E3DACD]/60 text-xs">
+                        <div className="flex items-center justify-between gap-2 pb-3 border-b border-line/60 text-xs">
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm text-[#2A2119]">
+                            <span className="font-bold text-sm text-ink">
                               {card.patientName}
                             </span>
-                            <span className="text-stone-500 font-mono text-[11px]">
+                            <span className="text-zinc-500 font-mono text-[11px]">
                               {hoursAgo}h ago
                             </span>
                             {isOver24h && (
@@ -1159,9 +1164,9 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                         {/* 3 Explicit Approval Card Sections: "Patient wrote", "Why flagged", "Proposed action" */}
                         <div className="my-3 space-y-3">
                           {/* Section 1: Patient wrote (English + Show original) */}
-                          <div className="bg-white p-3.5 rounded-xl border border-stone-200 shadow-2xs space-y-1.5">
+                          <div className="bg-white p-3.5 rounded-xl border border-zinc-200 shadow-2xs space-y-1.5">
                             <div className="flex items-center justify-between text-xs">
-                              <span className="font-bold uppercase tracking-wider text-stone-700 text-[11px]">
+                              <span className="font-bold uppercase tracking-wider text-zinc-700 text-[11px]">
                                 Patient wrote:
                               </span>
                               {card.translationError ? (
@@ -1176,16 +1181,16 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                             </div>
 
                             {wordsAreRuleText ? (
-                              <p className="text-xs text-stone-600 italic">
+                              <p className="text-xs text-zinc-600 italic">
                                 This alert came from earlier messages. Open the patient to read their chat.
                               </p>
                             ) : (
-                              <blockquote className="text-sm font-semibold text-[#2A2119] leading-relaxed">
+                              <blockquote className="text-sm font-semibold text-ink leading-relaxed">
                                 &ldquo;
-                                {card.translationPending
+                                {isStillTranslating(card)
                                   ? "Translating…"
                                   : card.translationError && (!card.englishText || card.englishText === card.patientWordsOriginal)
-                                  ? "Untranslated message, doctor to review"
+                                  ? `${card.patientWordsOriginal || ""} (not translated)`
                                   : quoteText}
                                 &rdquo;
                               </blockquote>
@@ -1196,13 +1201,13 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                 <button
                                   type="button"
                                   onClick={() => toggleShowOriginal(card.id)}
-                                  className="text-xs text-[#0B7A68] hover:text-[#086153] font-semibold flex items-center gap-1 cursor-pointer"
+                                  className="text-xs text-brand hover:text-brand-strong font-semibold flex items-center gap-1 cursor-pointer"
                                 >
                                   {showOriginalCards[card.id] ? "Hide original" : "Show original"}
                                 </button>
                                 {showOriginalCards[card.id] && (
-                                  <div className="mt-1.5 p-2.5 bg-stone-50 border border-stone-200 rounded-lg text-xs italic text-stone-700 font-serif">
-                                    <span className="font-sans font-semibold text-stone-500 not-italic mr-1.5 text-[11px]">
+                                  <div className="mt-1.5 p-2.5 bg-zinc-50 border border-zinc-200 rounded-lg text-xs italic text-zinc-700 font-serif">
+                                    <span className="font-sans font-semibold text-zinc-500 not-italic mr-1.5 text-[11px]">
                                       Original ({card.originalLanguage || "Patient language"}):
                                     </span>
                                     &ldquo;{card.patientWordsOriginal || card.patientWords}&rdquo;
@@ -1213,18 +1218,18 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                           </div>
 
                           {/* Section 2: Why flagged (deduplicated reasons with sources) */}
-                          <div className="bg-[#FAF6F0] p-3 rounded-xl border border-[#E3DACD] text-xs">
-                            <div className="font-bold text-stone-700 text-[11px] uppercase tracking-wider mb-1">
+                          <div className="bg-surface p-3 rounded-xl border border-line text-xs">
+                            <div className="font-bold text-zinc-700 text-[11px] uppercase tracking-wider mb-1">
                               Why flagged:
                             </div>
                             {cardReasons.length > 0 ? (
-                              <ul className="list-disc pl-4 space-y-1 text-stone-800 leading-relaxed">
+                              <ul className="list-disc pl-4 space-y-1 text-zinc-800 leading-relaxed">
                                 {cardReasons.map((r) => (
                                   <li key={r}>{r}</li>
                                 ))}
                               </ul>
                             ) : (
-                              <div className="text-stone-800 leading-relaxed">
+                              <div className="text-zinc-800 leading-relaxed">
                                 Patient report triggered safety follow-up criteria.
                               </div>
                             )}
@@ -1243,7 +1248,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
                         {/* Doctor Response Section */}
                         {isPending ? (
-                          <div className="space-y-3 pt-2 border-t border-[#E3DACD]/60">
+                          <div className="space-y-3 pt-2 border-t border-line/60">
                             {/* Approve / Edit / Reject Primary Action Bar */}
                             <div className="flex flex-wrap items-center gap-2 pt-1 pb-1">
                               <button
@@ -1252,7 +1257,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                   const defaultReply = card.details?.action || "Your update has been reviewed and approved.";
                                   handleResolve(card.id, defaultReply, "approved");
                                 }}
-                                className="px-3.5 py-1.5 rounded-xl bg-[#0B7A68] hover:bg-[#086153] text-white text-xs font-bold cursor-pointer shadow-xs flex items-center gap-1.5"
+                                className="px-3.5 py-1.5 rounded-xl bg-brand hover:bg-brand-strong text-white text-xs font-bold cursor-pointer shadow-card flex items-center gap-1.5"
                               >
                                 <Check className="w-3.5 h-3.5" />
                                 <span>Approve</span>
@@ -1262,7 +1267,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                 onClick={() => {
                                   setReplyInputs({ ...replyInputs, [card.id]: card.details?.action || "" });
                                 }}
-                                className="px-3.5 py-1.5 rounded-xl bg-white border border-[#E3DACD] hover:bg-stone-50 text-[#2A2119] text-xs font-semibold cursor-pointer"
+                                className="px-3.5 py-1.5 rounded-xl bg-white border border-line hover:bg-zinc-50 text-ink text-xs font-semibold cursor-pointer"
                               >
                                 Edit Reply
                               </button>
@@ -1276,7 +1281,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                               </button>
                             </div>
 
-                            <div className="text-xs font-semibold text-[#2A2119]">
+                            <div className="text-xs font-semibold text-ink">
                               Choose Doctor Reply (delivers to patient labeled &quot;From your doctor&quot;):
                             </div>
 
@@ -1285,7 +1290,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                               {card.details?.severity === "urgent" && (
                                 <button
                                   onClick={() => handleResolve(card.id, "Please go to the nearest emergency department immediately or call 108 / 112.")}
-                                  className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer shadow-xs flex items-center gap-1.5"
+                                  className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold cursor-pointer shadow-card flex items-center gap-1.5"
                                 >
                                   <PhoneCall className="w-3.5 h-3.5" />
                                   <span>Go to hospital now / Call 108</span>
@@ -1293,20 +1298,20 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                               )}
                               <button
                                 onClick={() => handleResolve(card.id, "You can take it.")}
-                                className="px-3 py-1.5 rounded-xl bg-white border border-[#E3DACD] hover:bg-stone-50 text-[#2A2119] font-medium cursor-pointer"
+                                className="px-3 py-1.5 rounded-xl bg-white border border-line hover:bg-zinc-50 text-ink font-medium cursor-pointer"
                               >
                                 &ldquo;You can take it&rdquo;
                               </button>
                               <button
                                 onClick={() => handleResolve(card.id, "Do not take it.")}
-                                className="px-3 py-1.5 rounded-xl bg-white border border-[#E3DACD] hover:bg-stone-50 text-red-700 font-medium cursor-pointer"
+                                className="px-3 py-1.5 rounded-xl bg-white border border-line hover:bg-zinc-50 text-red-700 font-medium cursor-pointer"
                               >
                                 &ldquo;Do not take it&rdquo;
                               </button>
 
                               {/* Please come to clinic with date */}
-                              <div className="flex items-center gap-1 bg-white border border-[#E3DACD] rounded-xl px-2.5 py-1">
-                                <Calendar className="w-3.5 h-3.5 text-stone-400" />
+                              <div className="flex items-center gap-1 bg-white border border-line rounded-xl px-2.5 py-1">
+                                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
                                 <input
                                   type="date"
                                   value={clinicDates[card.id] || ""}
@@ -1323,7 +1328,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                       `Please come to the clinic on ${d} for a check-up.`
                                     );
                                   }}
-                                  className="text-xs text-[#0B7A68] font-bold hover:underline cursor-pointer ml-1"
+                                  className="text-xs text-brand font-bold hover:underline cursor-pointer ml-1"
                                 >
                                   &ldquo;Come to clinic&rdquo;
                                 </button>
@@ -1341,7 +1346,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                     },
                                   })
                                 }
-                                className="px-3 py-1.5 rounded-xl bg-[#0B7A68]/10 text-[#0B7A68] hover:bg-[#0B7A68]/20 font-medium flex items-center gap-1 cursor-pointer"
+                                className="px-3 py-1.5 rounded-xl bg-brand/10 text-brand hover:bg-brand/20 font-medium flex items-center gap-1 cursor-pointer"
                               >
                                 <Pill className="w-3.5 h-3.5" />
                                 <span>Change Medicine Plan</span>
@@ -1350,8 +1355,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
                             {/* Optional Med Change Expansion */}
                             {medChangeInputs[card.id]?.show && (
-                              <div className="p-3 bg-white rounded-xl border border-[#0B7A68]/40 space-y-2 text-xs">
-                                <div className="font-semibold text-[#0B7A68]">
+                              <div className="p-3 bg-white rounded-xl border border-brand/40 space-y-2 text-xs">
+                                <div className="font-semibold text-brand">
                                   Adjust Prescription (Saved to medChanges)
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1398,7 +1403,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                 onChange={(e) =>
                                   setReplyInputs({ ...replyInputs, [card.id]: e.target.value })
                                 }
-                                className="flex-1 px-3 py-2 bg-white border border-[#E3DACD] rounded-xl text-xs focus:outline-[#0B7A68]"
+                                className="flex-1 px-3 py-2 bg-white border border-line rounded-xl text-xs focus:outline-brand"
                               />
                               <DictationButton
                                 language="English"
@@ -1416,7 +1421,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                     handleResolve(card.id, replyInputs[card.id].trim());
                                   }
                                 }}
-                                className="px-4 py-2 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                                className="px-4 py-2 bg-brand hover:bg-brand-strong text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                               >
                                 <Send className="w-3.5 h-3.5" />
                                 <span>Send</span>
@@ -1424,7 +1429,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                             </div>
                           </div>
                         ) : (
-                          <div className="pt-2 border-t border-stone-100 text-xs bg-emerald-50/60 p-3 rounded-xl space-y-1">
+                          <div className="pt-2 border-t border-zinc-100 text-xs bg-emerald-50/60 p-3 rounded-xl space-y-1">
                             <div>
                               <strong className="text-emerald-900">
                                 Resolved by {card.doctorName || "Doctor"}:
@@ -1432,12 +1437,12 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                               &quot;{card.doctorReply}&quot;
                             </div>
                             {card.doctorReplyTranslated && card.doctorReplyTranslated !== card.doctorReply && (
-                              <div className="text-stone-600 text-[11px]">
+                              <div className="text-zinc-600 text-[11px]">
                                 <strong>Sent to patient in {card.originalLanguage || "their language"}:</strong> &quot;{card.doctorReplyTranslated}&quot;
                               </div>
                             )}
                             {card.medicationChange && (
-                              <div className="text-stone-600 mt-1">
+                              <div className="text-zinc-600 mt-1">
                                 <strong>Updated Prescription:</strong> {card.medicationChange}
                               </div>
                             )}
@@ -1453,11 +1458,11 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
           {/* TAB 3: FIRST VISIT NEW PATIENT */}
           {activeTab === "new_patient" && (
-            <div className="bg-white p-6 rounded-2xl border border-[#E3DACD] shadow-sm max-w-3xl mx-auto">
-              <h2 className="text-lg font-bold text-[#2A2119] mb-1">
+            <div className="bg-white p-6 rounded-2xl border border-line shadow-sm max-w-3xl mx-auto">
+              <h2 className="text-lg font-bold text-ink mb-1">
                 First Visit: New Patient Enrollment
               </h2>
-              <p className="text-xs text-stone-600 mb-6">
+              <p className="text-xs text-zinc-600 mb-6">
                 Fill the one short clinic form. The free-text prescription is parsed into medicine,
                 dose, frequency, and timing. This is the only source of the patient&apos;s medicine list.
               </p>
@@ -1466,29 +1471,29 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                 {/* Name, Age, Language */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="font-semibold block text-stone-700 mb-1">Full Name *</label>
+                    <label className="font-semibold block text-zinc-700 mb-1">Full Name *</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Rajesh Gupta"
                       value={newPatientForm.name}
                       onChange={(e) => setNewPatientForm({ ...newPatientForm, name: e.target.value })}
-                      className="w-full p-2.5 border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                      className="w-full p-2.5 border border-line rounded-xl focus:outline-brand"
                     />
                   </div>
                   <div>
-                    <label className="font-semibold block text-stone-700 mb-1">Age *</label>
+                    <label className="font-semibold block text-zinc-700 mb-1">Age *</label>
                     <input
                       type="number"
                       required
                       placeholder="e.g. 52"
                       value={newPatientForm.age}
                       onChange={(e) => setNewPatientForm({ ...newPatientForm, age: e.target.value })}
-                      className="w-full p-2.5 border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                      className="w-full p-2.5 border border-line rounded-xl focus:outline-brand"
                     />
                   </div>
                   <div>
-                    <label className="font-semibold block text-stone-700 mb-1">Language</label>
+                    <label className="font-semibold block text-zinc-700 mb-1">Language</label>
                     <select
                       value={newPatientForm.language}
                       onChange={(e) =>
@@ -1497,7 +1502,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                           language: e.target.value as "Hindi" | "Bengali" | "English",
                         })
                       }
-                      className="w-full p-2.5 border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                      className="w-full p-2.5 border border-line rounded-xl focus:outline-brand"
                     >
                       <option value="Hindi">Hindi (हिंदी)</option>
                       <option value="Bengali">Bengali (বাংলা)</option>
@@ -1508,7 +1513,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
                 {/* Chronic Conditions */}
                 <div>
-                  <label className="font-semibold block text-stone-700 mb-1.5">
+                  <label className="font-semibold block text-zinc-700 mb-1.5">
                     Diagnosed Chronic Conditions
                   </label>
                   <div className="flex flex-wrap gap-2">
@@ -1527,8 +1532,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                             }}
                             className={`px-3 py-1.5 rounded-xl border text-xs font-medium cursor-pointer transition ${
                               checked
-                                ? "bg-[#0B7A68] text-white border-[#0B7A68]"
-                                : "bg-[#F7F2E8]/50 border-[#E3DACD] text-stone-700"
+                                ? "bg-brand text-white border-brand"
+                                : "bg-surface/50 border-line text-zinc-700"
                             }`}
                           >
                             {checked ? "✓ " : "+ "}
@@ -1541,53 +1546,53 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                 </div>
 
                 {/* Targets */}
-                <div className="p-3.5 rounded-xl bg-[#F7F2E8]/50 border border-[#E3DACD]">
-                  <label className="font-semibold block text-[#0B7A68] mb-2">
+                <div className="p-3.5 rounded-xl bg-surface/50 border border-line">
+                  <label className="font-semibold block text-brand mb-2">
                     Doctor-Set Clinical Targets
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
-                      <span className="text-stone-500 text-[11px]">BP Systolic (&lt;)</span>
+                      <span className="text-zinc-500 text-[11px]">BP Systolic (&lt;)</span>
                       <input
                         type="number"
                         value={newPatientForm.bpSystolic}
                         onChange={(e) =>
                           setNewPatientForm({ ...newPatientForm, bpSystolic: e.target.value })
                         }
-                        className="w-full p-2 bg-white border border-[#E3DACD] rounded-lg mt-0.5"
+                        className="w-full p-2 bg-white border border-line rounded-lg mt-0.5"
                       />
                     </div>
                     <div>
-                      <span className="text-stone-500 text-[11px]">BP Diastolic (&lt;)</span>
+                      <span className="text-zinc-500 text-[11px]">BP Diastolic (&lt;)</span>
                       <input
                         type="number"
                         value={newPatientForm.bpDiastolic}
                         onChange={(e) =>
                           setNewPatientForm({ ...newPatientForm, bpDiastolic: e.target.value })
                         }
-                        className="w-full p-2 bg-white border border-[#E3DACD] rounded-lg mt-0.5"
+                        className="w-full p-2 bg-white border border-line rounded-lg mt-0.5"
                       />
                     </div>
                     <div>
-                      <span className="text-stone-500 text-[11px]">Fasting Sugar (&lt;)</span>
+                      <span className="text-zinc-500 text-[11px]">Fasting Sugar (&lt;)</span>
                       <input
                         type="number"
                         value={newPatientForm.sugarFasting}
                         onChange={(e) =>
                           setNewPatientForm({ ...newPatientForm, sugarFasting: e.target.value })
                         }
-                        className="w-full p-2 bg-white border border-[#E3DACD] rounded-lg mt-0.5"
+                        className="w-full p-2 bg-white border border-line rounded-lg mt-0.5"
                       />
                     </div>
                     <div>
-                      <span className="text-stone-500 text-[11px]">Post-Meal Sugar (&lt;)</span>
+                      <span className="text-zinc-500 text-[11px]">Post-Meal Sugar (&lt;)</span>
                       <input
                         type="number"
                         value={newPatientForm.sugarAfterMeal}
                         onChange={(e) =>
                           setNewPatientForm({ ...newPatientForm, sugarAfterMeal: e.target.value })
                         }
-                        className="w-full p-2 bg-white border border-[#E3DACD] rounded-lg mt-0.5"
+                        className="w-full p-2 bg-white border border-line rounded-lg mt-0.5"
                       />
                     </div>
                   </div>
@@ -1596,7 +1601,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                 {/* Family Contact & Consent */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="font-semibold block text-stone-700 mb-1">
+                    <label className="font-semibold block text-zinc-700 mb-1">
                       Family Contact Name
                     </label>
                     <input
@@ -1606,11 +1611,11 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                       onChange={(e) =>
                         setNewPatientForm({ ...newPatientForm, familyName: e.target.value })
                       }
-                      className="w-full p-2.5 border border-[#E3DACD] rounded-xl"
+                      className="w-full p-2.5 border border-line rounded-xl"
                     />
                   </div>
                   <div>
-                    <label className="font-semibold block text-stone-700 mb-1">Relation</label>
+                    <label className="font-semibold block text-zinc-700 mb-1">Relation</label>
                     <input
                       type="text"
                       placeholder="e.g. Wife / Son"
@@ -1618,11 +1623,11 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                       onChange={(e) =>
                         setNewPatientForm({ ...newPatientForm, familyRelation: e.target.value })
                       }
-                      className="w-full p-2.5 border border-[#E3DACD] rounded-xl"
+                      className="w-full p-2.5 border border-line rounded-xl"
                     />
                   </div>
                   <div>
-                    <label className="font-semibold block text-stone-700 mb-1">Phone</label>
+                    <label className="font-semibold block text-zinc-700 mb-1">Phone</label>
                     <input
                       type="tel"
                       placeholder="+91 98765 43210"
@@ -1630,12 +1635,12 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                       onChange={(e) =>
                         setNewPatientForm({ ...newPatientForm, familyPhone: e.target.value })
                       }
-                      className="w-full p-2.5 border border-[#E3DACD] rounded-xl"
+                      className="w-full p-2.5 border border-line rounded-xl"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 p-3 bg-stone-50 rounded-xl border border-stone-200">
+                <div className="flex items-center gap-2 p-3 bg-zinc-50 rounded-xl border border-zinc-200">
                   <input
                     type="checkbox"
                     id="consent"
@@ -1644,9 +1649,9 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                     onChange={(e) =>
                       setNewPatientForm({ ...newPatientForm, patientConsented: e.target.checked })
                     }
-                    className="w-4 h-4 text-[#0B7A68] rounded cursor-pointer"
+                    className="w-4 h-4 text-brand rounded cursor-pointer"
                   />
-                  <label htmlFor="consent" className="text-stone-800 font-semibold cursor-pointer">
+                  <label htmlFor="consent" className="text-zinc-800 font-semibold cursor-pointer">
                     Patient has given explicit informed consent for CareLoop follow-up with their
                     treating physician.
                   </label>
@@ -1654,7 +1659,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
                 {/* Past Medical History / Known Allergies */}
                 <div>
-                  <label className="font-semibold block text-stone-700 mb-1">
+                  <label className="font-semibold block text-zinc-700 mb-1">
                     Past Medical History / Known Allergies (Optional)
                   </label>
                   <textarea
@@ -1664,21 +1669,21 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                       setNewPatientForm({ ...newPatientForm, medicalHistoryText: e.target.value })
                     }
                     placeholder="e.g. Diagnosed with hypertension 5 yrs ago, Sulfa allergy, prior appendectomy..."
-                    className="w-full p-2.5 bg-white border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                    className="w-full p-2.5 bg-white border border-line rounded-xl focus:outline-brand"
                   />
                 </div>
 
                 {/* Prescription Free Text Box & Parsing */}
                 <div className="space-y-2 pt-2">
                   <div className="flex items-center justify-between">
-                    <label className="font-semibold text-stone-800 block">
+                    <label className="font-semibold text-zinc-800 block">
                       Prescription Free-Text Lines (One per medicine)
                     </label>
                     <button
                       type="button"
                       disabled={isParsing}
                       onClick={handleParsePrescription}
-                      className="px-3 py-1.5 bg-[#0B7A68] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 hover:bg-[#086153] cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1.5 bg-brand text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 hover:bg-brand-strong cursor-pointer disabled:opacity-50"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       <span>{isParsing ? "Parsing lines..." : "Parse Prescription Lines"}</span>
@@ -1692,28 +1697,28 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                       setNewPatientForm({ ...newPatientForm, prescriptionText: e.target.value })
                     }
                     placeholder="e.g.&#10;Amlodipine 5 mg OD at dinner&#10;Telmisartan 40 mg OD 7 am"
-                    className="w-full p-3 font-mono text-xs border border-[#E3DACD] rounded-xl bg-stone-50 focus:outline-[#0B7A68]"
+                    className="w-full p-3 font-mono text-xs border border-line rounded-xl bg-zinc-50 focus:outline-brand"
                   />
 
                   {/* Parsed Preview Table */}
                   {parsedMeds.length > 0 && (
-                    <div className="mt-3 p-3 bg-[#F7F2E8]/60 border border-[#0B7A68]/30 rounded-xl">
-                      <div className="text-xs font-bold text-[#0B7A68] mb-2 flex items-center gap-1">
+                    <div className="mt-3 p-3 bg-surface/60 border border-brand/30 rounded-xl">
+                      <div className="text-xs font-bold text-brand mb-2 flex items-center gap-1">
                         <Check className="w-4 h-4" />
                         <span>Parsed Schedule (Doctor Confirmation Required)</span>
                       </div>
-                      <div className="divide-y divide-stone-200">
+                      <div className="divide-y divide-zinc-200">
                         {parsedMeds.map((m, idx) => (
                           <div key={idx} className="py-2 flex items-center justify-between text-xs">
                             <div>
-                              <strong className="text-[#2A2119]">
+                              <strong className="text-ink">
                                 {m.name} {m.dose}
                               </strong>
-                              <span className="text-stone-500 ml-2">
+                              <span className="text-zinc-500 ml-2">
                                 ({m.frequency} &bull; {m.timing})
                               </span>
                             </div>
-                            <span className="font-mono text-[11px] text-stone-400">&quot;{m.rawText}&quot;</span>
+                            <span className="font-mono text-[11px] text-zinc-400">&quot;{m.rawText}&quot;</span>
                           </div>
                         ))}
                       </div>
@@ -1722,10 +1727,10 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                 </div>
 
                 {/* Submit button */}
-                <div className="pt-4 border-t border-[#E3DACD]">
+                <div className="pt-4 border-t border-line">
                   <button
                     type="submit"
-                    className="w-full py-3 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl font-bold text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3 bg-brand hover:bg-brand-strong text-white rounded-xl font-bold text-sm shadow-md transition cursor-pointer flex items-center justify-center gap-2"
                   >
                     <span>Save Patient &amp; Generate Join Code / QR</span>
                   </button>
@@ -1735,28 +1740,28 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
               {/* Created Result Modal */}
               {createdResult && (
                 <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-                  <div className="bg-white rounded-3xl p-6 max-w-md w-full text-center border border-[#E3DACD] shadow-2xl animate-in zoom-in-95">
+                  <div className="bg-white rounded-3xl p-6 max-w-md w-full text-center border border-line shadow-2xl animate-in zoom-in-95">
                     <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-800 mx-auto flex items-center justify-center mb-3">
                       <CheckCircle className="w-6 h-6" />
                     </div>
-                    <h3 className="text-xl font-bold text-[#2A2119]">Patient Enrolled!</h3>
-                    <p className="text-xs text-stone-600 mb-4">
+                    <h3 className="text-xl font-bold text-ink">Patient Enrolled!</h3>
+                    <p className="text-xs text-zinc-600 mb-4">
                       Share this Join Code or QR with <strong>{createdResult.patient.name}</strong> so
                       they can open their personal CareLoop portal in{" "}
                       <strong>{createdResult.patient.language}</strong>.
                     </p>
 
-                    <div className="bg-[#F7F2E8] p-4 rounded-2xl border border-[#E3DACD] my-4 inline-block">
+                    <div className="bg-surface p-4 rounded-2xl border border-line my-4 inline-block">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={createdResult.qrDataUrl}
                         alt="Join Code QR"
                         className="w-48 h-48 mx-auto rounded-xl"
                       />
-                      <div className="mt-3 font-mono font-bold text-xl text-[#0B7A68] tracking-widest">
+                      <div className="mt-3 font-mono font-bold text-xl text-brand tracking-widest">
                         {createdResult.patient.joinCode}
                       </div>
-                      <div className="text-[11px] text-stone-500 mt-0.5">
+                      <div className="text-[11px] text-zinc-500 mt-0.5">
                         Patient Join Code (6 Characters)
                       </div>
                     </div>
@@ -1766,7 +1771,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                         setCreatedResult(null);
                         setActiveTab("triage");
                       }}
-                      className="w-full py-2.5 bg-[#0B7A68] text-white rounded-xl text-sm font-semibold cursor-pointer"
+                      className="w-full py-2.5 bg-brand text-white rounded-xl text-sm font-semibold cursor-pointer"
                     >
                       Done &bull; Return to Queue
                     </button>
@@ -1781,8 +1786,13 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
       {/* Patient Profile Modal */}
       {selectedPatient && (
         <PatientProfileModal
+          key={`${selectedPatient.id}-${profileTab}`}
           patient={selectedPatient}
-          onClose={() => setSelectedPatient(null)}
+          initialTab={profileTab}
+          onClose={() => {
+            setSelectedPatient(null);
+            setProfileTab("messages");
+          }}
         />
       )}
 

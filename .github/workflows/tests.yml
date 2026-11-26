@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches-ignore: [ci-logs]
   workflow_dispatch:
 
 # write is needed only for the temporary step that saves logs to the ci-logs branch

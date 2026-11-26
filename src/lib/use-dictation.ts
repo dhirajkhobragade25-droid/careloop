@@ -1,135 +1,160 @@
 "use client";
 
 /**
- * Voice typing (speech-to-text) with the browser's built-in speech recognition.
- * Works in Chrome on Android and desktop. The spoken text is put into the text
- * box for the person to check and send; nothing is sent automatically.
+ * Voice typing: records the person's voice in the browser, then Gemini writes
+ * out what was said in their own script. The text goes into the text box for
+ * them to check and send; nothing is sent automatically.
+ *
+ * Recording uses the Web Audio API (works in every modern phone browser,
+ * including in-app browsers where built-in speech recognition does not).
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-
-export const DICTATION_LOCALES: Record<string, string> = {
-  English: "en-IN",
-  Hindi: "hi-IN",
-  Bengali: "bn-IN",
-  Marathi: "mr-IN",
-};
+import { authenticatedFetch } from "@/lib/api-client";
+import { bytesToBase64, downsample, encodeWav, joinChunks, rmsLevel, TARGET_SAMPLE_RATE } from "@/lib/wav";
 
 export type DictationError = "unsupported" | "denied" | "no-speech" | "failed";
+export type DictationState = "idle" | "recording" | "transcribing";
 
-interface SpeechRecognitionLike {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  maxAlternatives: number;
-  start(): void;
-  stop(): void;
-  abort(): void;
-  onresult: ((event: any) => void) | null;
-  onerror: ((event: any) => void) | null;
-  onend: (() => void) | null;
-}
+/** Longest single recording, in seconds */
+export const MAX_RECORDING_SECONDS = 30;
+/** Below this loudness the recording is treated as silence and not sent */
+const SILENCE_RMS = 0.004;
 
-function getRecognitionConstructor(): (new () => SpeechRecognitionLike) | null {
-  if (typeof window === "undefined") return null;
-  const w = window as any;
-  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
+interface Recorder {
+  stream: MediaStream;
+  context: AudioContext;
+  source: MediaStreamAudioSourceNode;
+  processor: ScriptProcessorNode;
+  chunks: Float32Array[];
 }
 
 export function isDictationSupported(): boolean {
-  return getRecognitionConstructor() !== null;
+  if (typeof window === "undefined") return false;
+  const w = window as any;
+  return Boolean(navigator.mediaDevices?.getUserMedia && (w.AudioContext || w.webkitAudioContext));
 }
 
 export function useDictation(onFinalText: (text: string) => void) {
-  const [listening, setListening] = useState(false);
-  const [interim, setInterim] = useState("");
+  const [state, setState] = useState<DictationState>("idle");
+  const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<DictationError | null>(null);
-  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const recorderRef = useRef<Recorder | null>(null);
+  const languageRef = useRef("English");
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const callbackRef = useRef(onFinalText);
 
   useEffect(() => {
     callbackRef.current = onFinalText;
   }, [onFinalText]);
 
-  useEffect(() => {
-    return () => {
-      try {
-        recognitionRef.current?.abort();
-      } catch {
-        // already stopped
-      }
-    };
-  }, []);
-
-  const stop = useCallback(() => {
+  const release = useCallback(() => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = null;
+    const r = recorderRef.current;
+    recorderRef.current = null;
+    if (!r) return null;
     try {
-      recognitionRef.current?.stop();
+      r.source.disconnect();
+      r.processor.disconnect();
     } catch {
-      // already stopped
+      // already disconnected
     }
+    r.stream.getTracks().forEach((t) => t.stop());
+    const sampleRate = r.context.sampleRate;
+    r.context.close().catch(() => {});
+    return { chunks: r.chunks, sampleRate };
   }, []);
 
-  const start = useCallback((language: string) => {
-    const Recognition = getRecognitionConstructor();
-    if (!Recognition) {
-      setError("unsupported");
+  useEffect(() => () => void release(), [release]);
+
+  const stop = useCallback(async () => {
+    const recorded = release();
+    if (!recorded) return;
+    const samples = downsample(joinChunks(recorded.chunks), recorded.sampleRate, TARGET_SAMPLE_RATE);
+    if (samples.length < TARGET_SAMPLE_RATE * 0.4 || rmsLevel(samples) < SILENCE_RMS) {
+      setState("idle");
+      setError("no-speech");
       return;
     }
+
+    setState("transcribing");
     try {
-      recognitionRef.current?.abort();
-    } catch {
-      // nothing to stop
-    }
-
-    const recognition = new Recognition();
-    recognition.lang = DICTATION_LOCALES[language] || "en-IN";
-    recognition.interimResults = true;
-    // One phrase per tap: continuous mode repeats words on some Android phones.
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
-
-    recognition.onresult = (event: any) => {
-      let finalText = "";
-      let interimText = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const result = event.results[i];
-        const transcript = result?.[0]?.transcript || "";
-        if (result.isFinal) finalText += transcript;
-        else interimText += transcript;
+      const audio = bytesToBase64(encodeWav(samples, TARGET_SAMPLE_RATE));
+      const res = await authenticatedFetch("/api/transcribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ audio, language: languageRef.current }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const transcript = typeof data?.transcript === "string" ? data.transcript.trim() : "";
+      if (transcript) {
+        callbackRef.current(transcript);
+        setError(null);
+      } else {
+        setError(res.ok ? "no-speech" : "failed");
       }
-      setInterim(interimText);
-      if (finalText.trim()) callbackRef.current(finalText.trim());
-    };
-    recognition.onerror = (event: any) => {
-      const code = event?.error;
-      setError(
-        code === "not-allowed" || code === "service-not-allowed"
-          ? "denied"
-          : code === "no-speech"
-            ? "no-speech"
-            : code === "aborted"
-              ? null
-              : "failed"
-      );
-    };
-    recognition.onend = () => {
-      setListening(false);
-      setInterim("");
-      recognitionRef.current = null;
-    };
-
-    recognitionRef.current = recognition;
-    setError(null);
-    setListening(true);
-    try {
-      recognition.start();
     } catch {
-      setListening(false);
       setError("failed");
+    } finally {
+      setState("idle");
     }
-  }, []);
+  }, [release]);
+
+  const start = useCallback(
+    async (language: string) => {
+      if (state !== "idle") return;
+      if (!isDictationSupported()) {
+        setError("unsupported");
+        return;
+      }
+      setError(null);
+      languageRef.current = language;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+        const AudioCtx = (window as any).AudioContext || (window as any).webkitAudioContext;
+        const context: AudioContext = new AudioCtx();
+        if (context.state === "suspended") await context.resume().catch(() => {});
+        const source = context.createMediaStreamSource(stream);
+        const processor = context.createScriptProcessor(4096, 1, 1);
+        const chunks: Float32Array[] = [];
+        processor.onaudioprocess = (e) => {
+          chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+        };
+        source.connect(processor);
+        processor.connect(context.destination); // output stays silent; needed for capture in some browsers
+        recorderRef.current = { stream, context, source, processor, chunks };
+
+        setSeconds(0);
+        setState("recording");
+        const startedAt = Date.now();
+        timerRef.current = setInterval(() => {
+          const s = Math.floor((Date.now() - startedAt) / 1000);
+          setSeconds(s);
+          if (s >= MAX_RECORDING_SECONDS) void stop();
+        }, 250);
+      } catch (err) {
+        const name = (err as { name?: string })?.name;
+        setError(name === "NotAllowedError" || name === "SecurityError" ? "denied" : "failed");
+        release();
+        setState("idle");
+      }
+    },
+    [release, state, stop]
+  );
 
   const clearError = useCallback(() => setError(null), []);
 
-  return { listening, interim, error, start, stop, clearError };
+  return {
+    state,
+    listening: state === "recording",
+    transcribing: state === "transcribing",
+    seconds,
+    error,
+    start,
+    stop,
+    clearError,
+  };
 }

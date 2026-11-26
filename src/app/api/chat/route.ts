@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { doc, getDoc } from "firebase/firestore";
+import { getFirebaseDb } from "@/lib/firebase";
+import { safeUpdateDoc } from "@/lib/data-store";
 import { z } from "zod";
 import { getGeminiClient } from "@/lib/gemini";
 import { CARELOOP_SYSTEM_INSTRUCTION } from "@/lib/careloop-rules";
@@ -27,7 +30,42 @@ const ChatSchema = z.object({
   patientId: PatientIdSchema,
   isHeartFailure: z.boolean().optional(),
   patientLanguage: AllowedLanguageSchema.optional(),
+  /** The saved message to receive the English translation (server-side, so it completes even if the app closes). */
+  messageId: z.string().max(120).regex(/^[A-Za-z0-9_-]+$/).optional(),
 });
+
+/** A translation the doctor can read: never the "Translating…" placeholder, never empty. */
+function finalEnglish(message: string, englishText?: string, translationError?: boolean) {
+  const english = (englishText || "").trim();
+  const usable = Boolean(english) && english !== "Translating…";
+  return {
+    englishText: usable ? english : message,
+    translationError: !usable || Boolean(translationError),
+    translationPending: false,
+  };
+}
+
+/** Saves the translation on the patient's message. Only touches a message that belongs to this patient. */
+async function saveTranslationOnServer(
+  patientId: string,
+  messageId: string | undefined,
+  data: Record<string, unknown>
+): Promise<void> {
+  if (!messageId) return;
+  try {
+    const db = getFirebaseDb();
+    if (!db) return;
+    const own = await getDoc(doc(db, "patients", patientId, "messages", messageId));
+    if (!own.exists()) return;
+    await safeUpdateDoc(doc(db, "patients", patientId, "messages", messageId), data).catch(() => {});
+    const shared = await getDoc(doc(db, "messages", messageId));
+    if (shared.exists() && shared.data()?.patientId === patientId) {
+      await safeUpdateDoc(doc(db, "messages", messageId), data).catch(() => {});
+    }
+  } catch (err) {
+    console.warn("[Chat API] Could not save translation:", err instanceof Error ? err.message : err);
+  }
+}
 
 function withTimeout<T>(promise: Promise<T>, ms = 4000): Promise<T> {
   return Promise.race([
@@ -44,7 +82,7 @@ export async function POST(req: NextRequest) {
     const validated = validateInput(ChatSchema, rawBody);
     if (!validated.success) return validated.response;
 
-    const { message, patientId, isHeartFailure, patientLanguage = "English" } = validated.data;
+    const { message, patientId, messageId, isHeartFailure, patientLanguage = "English" } = validated.data;
 
     // Verify Auth: patient only for their own patientId
     const auth = await verifyApiAuth(req, {
@@ -68,8 +106,16 @@ export async function POST(req: NextRequest) {
         ? FIXED_SELF_HARM_MESSAGES[lk] || FIXED_SELF_HARM_MESSAGES.en
         : FIXED_EMERGENCY_MESSAGES[lk] || FIXED_EMERGENCY_MESSAGES.en;
 
+      // The doctor must be able to read an emergency: translate it properly, too.
       const offlineTrans = translateOfflineFallback(message, patientLanguage);
-      const englishText = offlineTrans.englishText || message;
+      const redTranslation = await translatePatientToEnglish(message, patientLanguage).catch(() => offlineTrans);
+      const redFinal = finalEnglish(message, redTranslation.englishText, redTranslation.translationError);
+      const englishText = redFinal.englishText;
+      await saveTranslationOnServer(patientId, messageId, {
+        ...redFinal,
+        detectedLanguage: redTranslation.detectedLanguage || patientLanguage,
+        originalLanguage: redTranslation.detectedLanguage || patientLanguage,
+      });
 
       return NextResponse.json({
         originalText: message,
@@ -161,6 +207,15 @@ Output strictly in this JSON format:
     }
 
     const translation = await translationPromise;
+    const final = finalEnglish(message, translation.englishText, translation.translationError);
+    translation.englishText = final.englishText;
+    translation.translationError = final.translationError;
+    await saveTranslationOnServer(patientId, messageId, {
+      ...final,
+      detectedLanguage: translation.detectedLanguage || patientLanguage,
+      originalLanguage: translation.detectedLanguage || patientLanguage,
+      script: translation.script,
+    });
     const detLang = translation.detectedLanguage;
     if (detLang && ["Hindi", "Bengali", "Marathi", "English", "en", "hi", "bn", "mr"].includes(detLang)) {
       extracted.language = detLang as any;
@@ -267,7 +322,8 @@ Output strictly in this JSON format:
       {
         originalText: "",
         originalLanguage: "English",
-        englishText: "Message received.",
+        englishText: "",
+        translationError: true,
         reply: "Thank you. Your message has been safely recorded for your doctor.",
         isEmergency: false,
       },

@@ -62,22 +62,22 @@ export function MorningSummaryModal({
 }: MorningSummaryModalProps) {
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-      <div className="bg-white border border-[#E3DACD] rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 my-auto">
+      <div className="bg-white border border-line rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 my-auto">
         {/* Header - Large, readable on projector */}
-        <div className="p-5 sm:p-6 border-b border-[#E3DACD] bg-[#FAF6F0] flex items-start justify-between shrink-0">
+        <div className="p-5 sm:p-6 border-b border-line bg-surface flex items-start justify-between shrink-0">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="px-2.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-[#0B7A68] text-white">
+              <span className="px-2.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-brand text-white">
                 Daily Round
               </span>
-              <span className="text-xs text-stone-500 font-mono">
+              <span className="text-xs text-zinc-500 font-mono">
                 {summary.runAt} &bull; 8:00 AM IST
               </span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#2A2119] mt-1 tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-ink mt-1 tracking-tight">
               Morning Clinic Summary
             </h2>
-            <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
+            <p className="text-xs sm:text-sm text-zinc-600 mt-0.5">
               Automated rules and agent execution across all patients &bull; {summary.schedulerCadence}
             </p>
           </div>
@@ -85,7 +85,7 @@ export function MorningSummaryModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-full hover:bg-stone-200 text-stone-500 cursor-pointer transition"
+            className="p-2 rounded-full hover:bg-zinc-200 text-zinc-500 cursor-pointer transition"
             title="Close summary"
           >
             <X className="w-6 h-6" />
@@ -117,9 +117,9 @@ export function MorningSummaryModal({
               </div>
             </div>
 
-            <div className="bg-[#FAF6F0] border-2 border-[#E3DACD] rounded-2xl p-4 text-center">
-              <div className="text-2xl sm:text-4xl font-black text-[#0B7A68]">{summary.remindersSent}</div>
-              <div className="text-xs sm:text-sm font-bold text-[#2A2119] uppercase tracking-wide mt-1">
+            <div className="bg-surface border-2 border-line rounded-2xl p-4 text-center">
+              <div className="text-2xl sm:text-4xl font-black text-brand">{summary.remindersSent}</div>
+              <div className="text-xs sm:text-sm font-bold text-ink uppercase tracking-wide mt-1">
                 Reminders Sent
               </div>
             </div>
@@ -148,14 +148,14 @@ export function MorningSummaryModal({
                   >
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <span className="text-base sm:text-lg font-black text-[#2A2119]">{p.name}</span>
+                        <span className="text-base sm:text-lg font-black text-ink">{p.name}</span>
                         <span className="text-xs px-2 py-0.5 rounded-full bg-red-200 text-red-900 font-bold uppercase">
                           RED ALERT
                         </span>
-                        <span className="text-xs font-mono text-stone-500">{p.age} yrs &bull; {p.joinCode}</span>
+                        <span className="text-xs font-mono text-zinc-500">{p.age} yrs &bull; {p.joinCode}</span>
                       </div>
 
-                      <div className="text-xs text-stone-600 mt-0.5">
+                      <div className="text-xs text-zinc-600 mt-0.5">
                         Conditions: <strong>{p.conditions.join(", ")}</strong>
                       </div>
 
@@ -200,18 +200,18 @@ export function MorningSummaryModal({
                 {summary.amberPatients.map((p) => (
                   <div
                     key={p.id}
-                    className="p-4 sm:p-5 rounded-2xl border-2 border-amber-300 bg-amber-50/70 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-4 sm:p-5 rounded-2xl border-2 border-amber-300 bg-amber-50/70 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <span className="text-base sm:text-lg font-black text-[#2A2119]">{p.name}</span>
+                        <span className="text-base sm:text-lg font-black text-ink">{p.name}</span>
                         <span className="text-xs px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 font-bold uppercase">
                           AMBER
                         </span>
-                        <span className="text-xs font-mono text-stone-500">{p.age} yrs &bull; {p.joinCode}</span>
+                        <span className="text-xs font-mono text-zinc-500">{p.age} yrs &bull; {p.joinCode}</span>
                       </div>
 
-                      <div className="text-xs text-stone-600 mt-0.5">
+                      <div className="text-xs text-zinc-600 mt-0.5">
                         Conditions: <strong>{p.conditions.join(", ")}</strong>
                       </div>
 
@@ -226,7 +226,7 @@ export function MorningSummaryModal({
                         onSelectPatient(p.id);
                         onClose();
                       }}
-                      className="px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-xs transition cursor-pointer shrink-0 self-end sm:self-center"
+                      className="px-4 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-card transition cursor-pointer shrink-0 self-end sm:self-center"
                     >
                       <span>Open Profile</span>
                       <ChevronRight className="w-4 h-4" />
@@ -261,8 +261,8 @@ export function MorningSummaryModal({
           </div>
 
           {/* ─── 4. PENDING APPROVALS & CLOUD SCHEDULER NOTICE ───────────────── */}
-          <div className="p-4 rounded-2xl bg-[#FAF6F0] border border-[#E3DACD] text-xs text-stone-700 space-y-1.5">
-            <div className="font-bold text-[#0B7A68] flex items-center gap-1.5 text-xs sm:text-sm">
+          <div className="p-4 rounded-2xl bg-surface border border-line text-xs text-zinc-700 space-y-1.5">
+            <div className="font-bold text-brand flex items-center gap-1.5 text-xs sm:text-sm">
               <ShieldCheck className="w-4 h-4" />
               <span>Production Automation &amp; Safety Compliance:</span>
             </div>
@@ -275,14 +275,14 @@ export function MorningSummaryModal({
         </div>
 
         {/* Footer */}
-        <div className="p-4 sm:p-5 border-t border-[#E3DACD] bg-[#FAF6F0] flex items-center justify-between">
-          <span className="text-xs text-stone-500 hidden sm:inline">
+        <div className="p-4 sm:p-5 border-t border-line bg-surface flex items-center justify-between">
+          <span className="text-xs text-zinc-500 hidden sm:inline">
             CareLoop Clinical Decision Support
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2.5 bg-[#0B7A68] hover:bg-[#086153] text-white font-bold text-sm rounded-xl cursor-pointer shadow-xs transition"
+            className="px-6 py-2.5 bg-brand hover:bg-brand-strong text-white font-bold text-sm rounded-xl cursor-pointer shadow-card transition"
           >
             Go to Triage Queue
           </button>

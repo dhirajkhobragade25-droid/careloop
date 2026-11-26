@@ -69,6 +69,7 @@ import {
   Paperclip,
   Image as ImageIcon,
   Mic,
+  MoreHorizontal,
 } from "lucide-react";
 import { LiveVoiceModal } from "./LiveVoiceModal";
 import { DictationButton } from "@/components/DictationButton";
@@ -96,7 +97,9 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   const [loading, setLoading] = useState(true);
 
   // Tabs: "today" | "chat" | "readings" | "history" | "summary"
-  const [activeTab, setActiveTab] = useState<"today" | "chat" | "readings" | "history" | "summary">("today");
+  // Messages first, then voice (patients mostly write or speak to their doctor)
+  const [activeTab, setActiveTab] = useState<"chat" | "voice" | "today" | "readings" | "history" | "summary">("chat");
+  const [showMoreTabs, setShowMoreTabs] = useState(false);
 
   // Gemini Live Voice Check-in state
   const [showVoiceModal, setShowVoiceModal] = useState(false);
@@ -111,10 +114,6 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   const [noteStatusFeedback, setNoteStatusFeedback] = useState<string | null>(null);
 
   // English translation toggles for doctor replies
-  const [showEnglishNotes, setShowEnglishNotes] = useState<Record<string, boolean>>({});
-  const toggleSeeEnglish = (id: string) => {
-    setShowEnglishNotes((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
 
   // Chat tab state
   const [chatInput, setChatInput] = useState("");
@@ -316,12 +315,15 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
           if (res.ok) {
             const data = await res.json();
-            if (data.englishText && savedNote?.id) {
+            if (savedNote?.id) {
+              const noteEnglish = typeof data.englishText === "string" ? data.englishText.trim() : "";
+              const noteUsable = Boolean(noteEnglish) && noteEnglish !== "Translating…";
               await updatePatientNoteTranslation(patient.id, savedNote.id, {
-                englishText: data.englishText,
+                translationPending: false,
+                englishText: noteUsable ? noteEnglish : userText,
                 originalLanguage: data.detectedLanguage || data.originalLanguage || patient.language,
                 extracted: data.extracted,
-                translationError: Boolean(data.translationError),
+                translationError: !noteUsable || Boolean(data.translationError),
               });
             }
           }
@@ -399,23 +401,27 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             body: JSON.stringify({
               message: userText,
               patientId: patient.id,
+              messageId: savedMsg.id,
               isHeartFailure: isHF,
-              patientLanguage: patient.lastLanguage || patient.language,
+              patientLanguage: patient.language,
             }),
           });
 
           const data = await res.json();
 
-          // 3. Update saved message with English translation & language detection
-          if (data.englishText) {
-            await updateChatMessageTranslation(patient.id, savedMsg.id, {
-              englishText: data.englishText,
-              originalLanguage: data.detectedLanguage || data.originalLanguage || patient.language,
-              detectedLanguage: data.detectedLanguage || patient.language,
-              script: data.script,
-              translationError: Boolean(data.translationError),
-            });
-          }
+          // 3. Update saved message with English translation & language detection.
+          //    The server also saves this (so it completes if the patient closes the app);
+          //    "pending" is always cleared so the doctor never sees "Translating…" forever.
+          const english = typeof data.englishText === "string" ? data.englishText.trim() : "";
+          const usable = Boolean(english) && english !== "Translating…";
+          await updateChatMessageTranslation(patient.id, savedMsg.id, {
+            englishText: usable ? english : userText,
+            originalLanguage: data.detectedLanguage || data.originalLanguage || patient.language,
+            detectedLanguage: data.detectedLanguage || patient.language,
+            script: data.script,
+            translationError: !usable || Boolean(data.translationError),
+            translationPending: false,
+          });
 
           // 4. Save agent reply (if not emergency, which was already sent by code)
           if (data.reply && !data.isEmergency) {
@@ -448,6 +454,11 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           }
         } catch (aiErr) {
           console.warn("[PatientView Chat] Background AI error:", aiErr);
+          await updateChatMessageTranslation(patient.id, savedMsg.id, {
+            englishText: userText,
+            translationError: true,
+            translationPending: false,
+          }).catch(() => {});
         }
       })();
     } catch (saveErr) {
@@ -523,7 +534,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
   if (loading || !patient) {
     return (
-      <div className="flex-1 flex items-center justify-center p-8 text-stone-500">
+      <div className="flex-1 flex items-center justify-center p-8 text-zinc-500">
         Loading your care records...
       </div>
     );
@@ -593,19 +604,19 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           : ["BP 125/82, fasting sugar 108", "Took my morning pills on time", "Mild fatigue today"];
 
   return (
-    <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto p-3 sm:p-5">
+    <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto p-3 sm:p-5 pb-32">
       {/* Patient Header - NO patient switcher, NO other patients, NO colours, NO AI wording */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E3DACD] shadow-xs mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-line shadow-card mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-full bg-[#0B7A68]/10 text-[#0B7A68] flex items-center justify-center font-bold text-lg">
+          <div className="w-12 h-12 rounded-full bg-brand/10 text-brand flex items-center justify-center font-bold text-lg">
             {patient.name
               .split(" ")
               .map((w) => w[0])
               .join("")}
           </div>
           <div>
-            <h1 className="text-xl font-bold text-[#2A2119]">{patient.name}</h1>
-            <p className="text-xs text-stone-500">
+            <h1 className="text-xl font-bold text-ink">{patient.name}</h1>
+            <p className="text-xs text-zinc-500">
               {patient.age} years &bull; {patient.conditions.join(", ")} &bull; Language: {patient.language}
             </p>
           </div>
@@ -615,7 +626,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           {patient.familyContact?.phone && (
             <a
               href={`tel:${patient.familyContact.phone}`}
-              className="px-3 py-1.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition"
+              className="px-3 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs transition"
               title={`Call ${patient.familyContact.name} (${patient.familyContact.relation}): ${patient.familyContact.phone}`}
             >
               <PhoneCall className="w-3.5 h-3.5" />
@@ -627,7 +638,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           {/* DPDP My Data Button */}
           <button
             onClick={() => setShowMyDataModal(true)}
-            className="text-xs text-[#0B7A68] hover:bg-[#0B7A68]/10 border border-[#0B7A68]/30 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
+            className="text-xs text-brand hover:bg-brand/10 border border-brand/30 px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition cursor-pointer"
             title="My Data & Privacy Rights under DPDP Act, 2023"
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -637,7 +648,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           {onLogout && (
             <button
               onClick={onLogout}
-              className="text-xs text-stone-600 hover:text-stone-900 border border-stone-200 px-3 py-1.5 rounded-xl font-medium flex items-center gap-1 cursor-pointer"
+              className="text-xs text-zinc-600 hover:text-zinc-900 border border-zinc-200 px-3 py-1.5 rounded-xl font-medium flex items-center gap-1 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -693,14 +704,14 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                     <>
                       <a
                         href="tel:14416"
-                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-[#B91C1C] hover:bg-stone-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
+                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-[#B91C1C] hover:bg-zinc-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
                       >
                         <PhoneCall className="w-5 h-5 text-[#B91C1C]" />
                         <span>Call Tele-MANAS 14416 (24/7 Free)</span>
                       </a>
                       <a
                         href="tel:112"
-                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-white text-[#B91C1C] hover:bg-stone-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
+                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-white text-[#B91C1C] hover:bg-zinc-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
                       >
                         <PhoneCall className="w-4 h-4 text-[#B91C1C]" />
                         <span>Call 112 (National Help)</span>
@@ -710,7 +721,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                     <>
                       <a
                         href="tel:108"
-                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-[#B91C1C] hover:bg-stone-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
+                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-[#B91C1C] hover:bg-zinc-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
                       >
                         <PhoneCall className="w-5 h-5 text-[#B91C1C]" />
                         <span>
@@ -726,7 +737,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
                       <a
                         href="tel:112"
-                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-white text-[#B91C1C] hover:bg-stone-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
+                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-white text-[#B91C1C] hover:bg-zinc-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
                       >
                         <PhoneCall className="w-4 h-4 text-[#B91C1C]" />
                         <span>Call 112 (National Help)</span>
@@ -742,10 +753,10 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
       {/* AMBER ATTENTION NOTICE - 4px left accent bar + calm tint */}
       {patient.triageColor === "amber" && (
-        <div className="mb-4 bg-[#FFFBEB] border border-[#FDE68A] border-l-4 border-l-[#D97706] rounded-2xl p-4 flex items-start gap-3 text-[#0F172A] text-xs sm:text-sm shadow-xs animate-in fade-in duration-200">
+        <div className="mb-4 bg-[#FFFBEB] border border-[#FDE68A] border-l-4 border-l-[#D97706] rounded-2xl p-4 flex items-start gap-3 text-ink text-xs sm:text-sm shadow-card animate-in fade-in duration-200">
           <AlertCircle className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
           <div className="flex-1">
-            <span className="font-semibold text-[#0F172A] leading-relaxed">
+            <span className="font-semibold text-ink leading-relaxed">
               {FIXED_AMBER_MESSAGES[langKey(patient.language)]}
             </span>
           </div>
@@ -754,98 +765,106 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
       {/* STABLE NOTICE (GREEN) - 4px left accent bar + calm tint */}
       {patient.triageColor === "green" && (
-        <div className="mb-4 bg-[#ECFDF5] border border-[#A7F3D0] border-l-4 border-l-[#059669] rounded-2xl p-3.5 flex items-center gap-3 text-[#0F172A] text-xs sm:text-sm shadow-xs animate-in fade-in duration-200">
+        <div className="mb-4 bg-[#ECFDF5] border border-[#A7F3D0] border-l-4 border-l-[#059669] rounded-2xl p-3.5 flex items-center gap-3 text-ink text-xs sm:text-sm shadow-card animate-in fade-in duration-200">
           <CheckCircle2 className="w-5 h-5 text-[#059669] shrink-0" />
-          <span className="font-medium text-[#0F172A]">{FIXED_STABLE_MESSAGES[langKey(patient.language)]}</span>
+          <span className="font-medium text-ink">{FIXED_STABLE_MESSAGES[langKey(patient.language)]}</span>
         </div>
       )}
 
-      {/* VOICE CHECK-IN HERO BANNER (Gemini Live API) */}
-      <div className="mb-4 bg-gradient-to-r from-teal-700 via-teal-800 to-emerald-800 rounded-2xl p-4 text-white shadow-md flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-white/10 backdrop-blur-sm flex items-center justify-center shrink-0 border border-white/20">
-            <Mic className="w-6 h-6 text-emerald-300 animate-pulse" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="font-extrabold text-base sm:text-lg">Talk to CareLoop</h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-400 text-emerald-950 uppercase tracking-wider">
-                Gemini Live
-              </span>
+      {/* Bottom tab bar: floating, frosted, thumb-reachable (same pattern as Urban Air Assistant) */}
+      <nav
+        aria-label="CareLoop sections"
+        className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(env(safe-area-inset-bottom)+12px)] pointer-events-none"
+      >
+        <div className="relative mx-auto max-w-md pointer-events-auto">
+          {showMoreTabs && (
+            <div className="absolute bottom-full right-0 mb-2 w-52 bg-white rounded-2xl border border-line shadow-float p-1.5">
+              {([
+                ["history", "History", History],
+                ["summary", "Weekly & family", FileText],
+              ] as const).map(([tab, label, Icon]) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab);
+                    setShowMoreTabs(false);
+                  }}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm cursor-pointer transition ${
+                    activeTab === tab ? "bg-brand-soft text-brand font-semibold" : "text-ink hover:bg-surface"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" aria-hidden="true" />
+                  {label}
+                </button>
+              ))}
             </div>
-            <p className="text-xs text-teal-100">
-              Speak naturally in {patient.language || "Hindi"} • Report readings, medicines &amp; symptoms by voice
-            </p>
+          )}
+          <div className="grid grid-cols-5 gap-1 p-1.5 bg-white/90 backdrop-blur-xl rounded-[24px] border border-line shadow-float">
+            {([
+              ["chat", "Messages", MessageCircle],
+              ["voice", "Voice", Mic],
+              ["today", "Medicines", Pill],
+              ["readings", "Readings", Activity],
+            ] as const).map(([tab, label, Icon]) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab);
+                  setShowMoreTabs(false);
+                }}
+                aria-current={activeTab === tab ? "page" : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-[18px] text-[11px] font-medium cursor-pointer transition ${
+                  activeTab === tab ? "bg-brand-soft text-brand" : "text-ink-3 hover:text-ink"
+                }`}
+              >
+                <Icon className="w-5 h-5" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setShowMoreTabs((v) => !v)}
+              aria-expanded={showMoreTabs}
+              className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-[18px] text-[11px] font-medium cursor-pointer transition ${
+                activeTab === "history" || activeTab === "summary" || showMoreTabs ? "bg-brand-soft text-brand" : "text-ink-3 hover:text-ink"
+              }`}
+            >
+              <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
+              <span>More</span>
+            </button>
           </div>
         </div>
+      </nav>
 
-        <button
-          type="button"
-          onClick={handleChatMicClick}
-          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-white text-teal-900 font-extrabold text-xs sm:text-sm shadow-md hover:bg-teal-50 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer"
-        >
-          <Mic className="w-4 h-4 text-teal-700" />
-          <span>🎤 Start Voice Check-in</span>
-        </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="grid grid-cols-5 gap-1 bg-[#EAE2D5] p-1 rounded-2xl mb-4 text-[11px] sm:text-xs font-semibold">
-        <button
-          onClick={() => setActiveTab("today")}
-          className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "today"
-            ? "bg-[#0B7A68] text-white shadow-xs"
-            : "text-stone-700 hover:text-[#2A2119]"
-            }`}
-        >
-          <Pill className="w-3.5 h-3.5" />
-          <span>Medicines</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("chat")}
-          className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "chat"
-            ? "bg-[#0B7A68] text-white shadow-xs"
-            : "text-stone-700 hover:text-[#2A2119]"
-            }`}
-        >
-          <MessageCircle className="w-3.5 h-3.5" />
-          <span>Chat</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("readings")}
-          className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "readings"
-            ? "bg-[#0B7A68] text-white shadow-xs"
-            : "text-stone-700 hover:text-[#2A2119]"
-            }`}
-        >
-          <Activity className="w-3.5 h-3.5" />
-          <span>Readings</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("history")}
-          className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "history"
-            ? "bg-[#0B7A68] text-white shadow-xs"
-            : "text-stone-700 hover:text-[#2A2119]"
-            }`}
-        >
-          <History className="w-3.5 h-3.5" />
-          <span>History</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab("summary")}
-          className={`py-2 rounded-xl transition cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 ${activeTab === "summary"
-            ? "bg-[#0B7A68] text-white shadow-xs"
-            : "text-stone-700 hover:text-[#2A2119]"
-            }`}
-        >
-          <FileText className="w-3.5 h-3.5" />
-          <span>Weekly &amp; Family</span>
-        </button>
-      </div>
+      {/* VOICE: talk to CareLoop (Gemini Live) */}
+      {activeTab === "voice" && (
+        <section aria-labelledby="voice-heading" className="space-y-3">
+          <div className="bg-white rounded-[22px] border border-line shadow-card p-6 text-center">
+            <div className="mx-auto w-20 h-20 rounded-full bg-brand-soft flex items-center justify-center mb-4">
+              <Mic className="w-9 h-9 text-brand" aria-hidden="true" />
+            </div>
+            <h2 id="voice-heading" className="text-lg font-semibold text-ink">Talk to CareLoop</h2>
+            <p className="text-sm text-ink-2 mt-1">
+              Speak in {patient.language || "your language"}. Tell us your readings, your medicines and how you feel.
+            </p>
+            <button
+              type="button"
+              onClick={handleChatMicClick}
+              className="mt-5 w-full py-3.5 rounded-2xl bg-brand hover:bg-brand-strong text-white font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer transition active:scale-[0.98]"
+            >
+              <Mic className="w-4 h-4" aria-hidden="true" />
+              Start voice check-in
+            </button>
+            <p className="text-xs text-ink-3 mt-3">Powered by Gemini Live. Your doctor sees what you said.</p>
+          </div>
+          <p className="text-xs text-ink-2 px-2 flex items-start gap-2">
+            <span className="text-brand" aria-hidden="true">◆</span>
+            To write a message by voice, open Messages and tap the mic next to the message box.
+          </p>
+        </section>
+      )}
 
       {/* TAB 1: TODAY'S MEDICINES */}
       {activeTab === "today" && (
@@ -858,8 +877,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             onOpenVisitSheet={() => setActiveTab("summary")}
           />
 
-          <div className="bg-[#FAF6F0] p-3.5 rounded-xl border border-[#E3DACD] text-xs text-stone-700 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#0B7A68] shrink-0" />
+          <div className="bg-surface p-3.5 rounded-xl border border-line text-xs text-zinc-700 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-brand shrink-0" />
             <span>
               Your doctor&apos;s prescribed doses for today. Tick each dose after you have taken it.
             </span>
@@ -868,7 +887,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           {/* Cards per dose due today */}
           <div className="space-y-3">
             {doses.length === 0 ? (
-              <div className="bg-white p-8 rounded-2xl border border-[#E3DACD] text-center text-stone-400 text-sm">
+              <div className="bg-white p-8 rounded-2xl border border-line text-center text-zinc-400 text-sm">
                 No doses scheduled for today.
               </div>
             ) : (
@@ -880,23 +899,23 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                 return (
                   <div
                     key={dose.id}
-                    className={`p-4 sm:p-5 rounded-2xl border transition shadow-xs ${isTaken
+                    className={`p-4 sm:p-5 rounded-2xl border transition shadow-card ${isTaken
                       ? "bg-emerald-50/60 border-emerald-300"
                       : isNotTaken
                         ? "bg-red-50/60 border-red-300"
-                        : "bg-white border-[#E3DACD]"
+                        : "bg-white border-line"
                       }`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <div className="text-xs font-semibold text-stone-500 uppercase tracking-wider">
+                        <div className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                           {dose.timeOfDay}
                         </div>
-                        <div className="text-base sm:text-lg font-bold text-[#2A2119] mt-0.5">
+                        <div className="text-base sm:text-lg font-bold text-ink mt-0.5">
                           {dose.rawText || dose.medicine}
                         </div>
 
-                        <div className="text-xs text-stone-500 mt-1 flex items-center gap-1.5">
+                        <div className="text-xs text-zinc-500 mt-1 flex items-center gap-1.5">
                           {isTaken && (
                             <span className="text-emerald-700 font-semibold flex items-center gap-1">
                               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -921,7 +940,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                       <div className="flex items-center gap-2 self-end sm:self-center">
                         <button
                           onClick={() => handleToggleDose(dose.id, true)}
-                          className={`px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 transition cursor-pointer shadow-xs ${isTaken
+                          className={`px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 transition cursor-pointer shadow-card ${isTaken
                             ? "bg-emerald-700 text-white"
                             : "bg-emerald-600 hover:bg-emerald-700 text-white"
                             }`}
@@ -934,7 +953,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                           onClick={() => handleToggleDose(dose.id, false)}
                           className={`px-3 py-2 rounded-xl font-semibold text-xs transition cursor-pointer border ${isNotTaken
                             ? "bg-red-700 text-white border-red-700"
-                            : "bg-white text-stone-600 hover:bg-stone-100 border-[#E3DACD]"
+                            : "bg-white text-zinc-600 hover:bg-zinc-100 border-line"
                             }`}
                         >
                           <X className="w-3.5 h-3.5 inline mr-1" />
@@ -949,11 +968,11 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           </div>
 
           {/* Text box: Anything to tell your doctor? */}
-          <div className="bg-white p-5 rounded-2xl border border-[#E3DACD] shadow-xs mt-6">
-            <h3 className="text-sm sm:text-base font-bold text-[#2A2119] mb-1">
+          <div className="bg-white p-5 rounded-2xl border border-line shadow-card mt-6">
+            <h3 className="text-sm sm:text-base font-bold text-ink mb-1">
               Anything to tell your doctor?
             </h3>
-            <p className="text-xs sm:text-sm text-stone-500 mb-3">
+            <p className="text-xs sm:text-sm text-zinc-500 mb-3">
               (for example: today I missed a dose, or any other problem). You can type in Hindi,
               Bengali or English.
             </p>
@@ -985,7 +1004,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                     type="button"
                     onClick={() => submitNote("Amlodipine लेने के बाद भी BP कम नहीं हो रहा, क्या मैं डबल ले लूँ?")}
                     disabled={isSendingNote}
-                    className="px-3.5 py-1.5 bg-[#0B7A68] hover:bg-[#086153] text-white text-xs font-extrabold rounded-xl cursor-pointer shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                    className="px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white text-xs font-extrabold rounded-xl cursor-pointer shadow-card transition flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>Tap to Send Note</span>
@@ -1000,17 +1019,17 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 placeholder="Type your message for your doctor here (e.g. ye dawai kaam nahi kar rahi)..."
-                className="w-full p-3 text-sm sm:text-base bg-[#F7F2E8]/40 border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                className="w-full p-3 text-sm sm:text-base bg-surface/40 border border-line rounded-xl focus:outline-brand"
               />
 
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-stone-400">
+                <span className="text-[11px] text-zinc-400">
                   Delivers directly to your treating doctor.
                 </span>
                 <button
                   type="submit"
                   disabled={isSendingNote || !noteText.trim()}
-                  className="px-4 py-2 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="px-4 py-2 bg-brand hover:bg-brand-strong text-white rounded-xl text-xs font-bold transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>{isSendingNote ? "Sending..." : "Send to Doctor"}</span>
@@ -1028,49 +1047,34 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           {/* Past Notes & Doctor Replies */}
           {notes.length > 0 && (
             <div className="mt-4 space-y-3">
-              <h4 className="text-xs font-bold text-[#2A2119] uppercase tracking-wider">
+              <h4 className="text-xs font-bold text-ink uppercase tracking-wider">
                 Doctor Communications History
               </h4>
               {notes.map((n) => (
                 <div
                   key={n.id}
-                  className="bg-white p-4 rounded-xl border border-[#E3DACD] text-xs space-y-2 shadow-2xs"
+                  className="bg-white p-4 rounded-xl border border-line text-xs space-y-2 shadow-2xs"
                 >
-                  <div className="flex justify-between text-stone-400 text-[11px]">
+                  <div className="flex justify-between text-zinc-400 text-[11px]">
                     <span>You wrote:</span>
                     <span>{n.date}</span>
                   </div>
-                  <p className="text-stone-800 italic bg-[#F7F2E8]/50 p-2.5 rounded-lg border border-[#E3DACD]/50 font-serif">
+                  <p className="text-zinc-800 italic bg-surface/50 p-2.5 rounded-lg border border-line/50 font-serif">
                     &ldquo;{n.text}&rdquo;
                   </p>
 
                   {n.status === "doctor_replied" && (n.doctorReply || n.doctorReplyTranslated) ? (
                     <div className="bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl text-emerald-950 space-y-2">
-                      <div className="font-bold text-xs text-[#0B7A68] flex items-center justify-between">
+                      <div className="font-bold text-xs text-brand flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>From your doctor:</span>
                         </div>
-                        {n.doctorReply && n.doctorReplyTranslated && n.doctorReply !== n.doctorReplyTranslated && (
-                          <button
-                            type="button"
-                            onClick={() => toggleSeeEnglish(n.id)}
-                            className="text-[11px] font-semibold text-[#0B7A68] hover:underline cursor-pointer bg-white px-2 py-0.5 rounded border border-emerald-300 shadow-2xs"
-                          >
-                            {showEnglishNotes[n.id] ? "Hide English" : "See English"}
-                          </button>
-                        )}
                       </div>
                       <p className="font-bold text-sm text-emerald-950 leading-relaxed">
                         &ldquo;{n.doctorReplyTranslated || n.doctorReply}&rdquo;
                       </p>
-                      {showEnglishNotes[n.id] && n.doctorReply && (
-                        <div className="text-xs bg-white/90 p-2.5 rounded-lg border border-emerald-200 text-stone-700">
-                          <span className="font-semibold text-stone-500">Doctor&apos;s English: </span>
-                          &ldquo;{n.doctorReply}&rdquo;
-                        </div>
-                      )}
-                      <div className="text-[10px] text-stone-500">
+                      <div className="text-[10px] text-zinc-500">
                         Replied by {n.doctorName || "Your doctor"}
                       </div>
                     </div>
@@ -1089,13 +1093,13 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
       {/* TAB 2: PATIENT CHAT */}
       {activeTab === "chat" && (
-        <div className="bg-white rounded-2xl border border-[#E3DACD] shadow-xs flex flex-col h-[580px] overflow-hidden">
-          <div className="p-3.5 bg-[#FAF6F0] border-b border-[#E3DACD] flex items-center justify-between text-xs">
+        <div className="bg-white rounded-2xl border border-line shadow-card flex flex-col h-[580px] overflow-hidden">
+          <div className="p-3.5 bg-surface border-b border-line flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
-              <span className="font-bold text-[#2A2119]">CareLoop Assistant</span>
+              <span className="font-bold text-ink">CareLoop Assistant</span>
             </div>
-            <span className="text-stone-500">Supports Hindi, Bengali &amp; English</span>
+            <span className="text-zinc-500">Supports Hindi, Bengali &amp; English</span>
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -1113,42 +1117,27 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                 >
                   <div
                     className={`max-w-[85%] p-3.5 rounded-2xl text-sm ${isUser
-                      ? "bg-[#0B7A68] text-white rounded-br-xs"
+                      ? "bg-brand text-white rounded-br-xs"
                       : isDoctor
                         ? "bg-emerald-50 text-emerald-950 border border-emerald-300 rounded-bl-xs shadow-2xs"
                         : msg.isEmergency
                           ? "bg-red-50 text-red-950 border border-red-300 font-semibold"
-                          : "bg-[#F7F2E8] text-[#2A2119] border border-[#E3DACD] rounded-bl-xs"
+                          : "bg-surface text-ink border border-line rounded-bl-xs"
                       }`}
                   >
                     {isDoctor ? (
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-3 text-xs border-b border-emerald-200/80 pb-1">
-                          <span className="font-bold text-[#0B7A68] flex items-center gap-1">
+                          <span className="font-bold text-brand flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>From your doctor</span>
                           </span>
-                          {msg.englishText && displayText !== msg.englishText && (
-                            <button
-                              type="button"
-                              onClick={() => toggleSeeEnglish(msg.id)}
-                              className="text-[10px] font-bold text-[#0B7A68] bg-white px-1.5 py-0.5 rounded border border-emerald-200 cursor-pointer hover:bg-emerald-100"
-                            >
-                              {showEnglishNotes[msg.id] ? "Hide English" : "See English"}
-                            </button>
-                          )}
                         </div>
                         <p className="font-semibold text-sm">{displayText}</p>
-                        {showEnglishNotes[msg.id] && msg.englishText && (
-                          <div className="mt-1 text-xs bg-white/90 p-2 rounded border border-emerald-200 text-stone-700">
-                            <span className="font-semibold text-stone-500">Doctor&apos;s English: </span>
-                            {msg.englishText}
-                          </div>
-                        )}
                       </div>
                     ) : isAssistant || isSystem ? (
                       <div className="space-y-1">
-                        <div className="text-[11px] font-bold text-stone-600">
+                        <div className="text-[11px] font-bold text-zinc-600">
                           CareLoop assistant
                         </div>
                         <p>{displayText}</p>
@@ -1181,7 +1170,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                       </div>
                     )}
                   </div>
-                  <span className="text-[10px] text-stone-400 mt-1 px-1">
+                  <span className="text-[10px] text-zinc-400 mt-1 px-1">
                     {msg.timestamp
                       ? new Date(msg.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
                       : ""}
@@ -1190,10 +1179,10 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
               );
             })}
             {isChatSending && (
-              <div className="text-xs text-stone-400 italic">CareLoop assistant is typing...</div>
+              <div className="text-xs text-zinc-400 italic">CareLoop assistant is typing...</div>
             )}
             {isProcessingUpload && (
-              <div className="text-xs text-[#0B7A68] italic flex items-center gap-1.5 font-medium animate-pulse">
+              <div className="text-xs text-brand italic flex items-center gap-1.5 font-medium animate-pulse">
                 <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                 <span>Gemini is reading and extracting your medical report...</span>
               </div>
@@ -1208,9 +1197,9 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
           {/* Staged Report Upload Preview Bar */}
           {uploadPreview && (
-            <div className="px-3.5 py-2.5 bg-[#FAF6F0] border-t border-[#E3DACD] flex items-center justify-between text-xs animate-in fade-in">
-              <div className="flex items-center gap-2 text-stone-700">
-                <FileText className="w-4 h-4 text-[#0B7A68] shrink-0" />
+            <div className="px-3.5 py-2.5 bg-surface border-t border-line flex items-center justify-between text-xs animate-in fade-in">
+              <div className="flex items-center gap-2 text-zinc-700">
+                <FileText className="w-4 h-4 text-brand shrink-0" />
                 <span className="font-semibold truncate max-w-[200px]">{uploadFileName}</span>
                 <span className="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                   Compressed (&lt; 200 KB)
@@ -1223,7 +1212,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   setUploadFileName(null);
                   setUploadMimeType(null);
                 }}
-                className="p-1 hover:bg-stone-200 rounded-full text-stone-500 cursor-pointer"
+                className="p-1 hover:bg-zinc-200 rounded-full text-zinc-500 cursor-pointer"
                 title="Remove attached document"
               >
                 <X className="w-4 h-4" />
@@ -1254,7 +1243,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   type="button"
                   onClick={() => submitChatMessage("आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया")}
                   disabled={isChatSending}
-                  className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-card transition flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Tap to Send</span>
@@ -1286,7 +1275,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   type="button"
                   onClick={() => submitChatMessage("আজ সকালে সুগার ২৬০, মাথা ঘুরছে")}
                   disabled={isChatSending}
-                  className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs transition flex items-center gap-1.5 disabled:opacity-50"
+                  className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-card transition flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Tap to Send</span>
@@ -1295,13 +1284,13 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             </div>
           )}
 
-          <div className="px-3 py-2 bg-stone-50 border-t border-[#E3DACD] flex flex-wrap gap-1.5 text-xs">
-            <span className="text-[11px] text-stone-400 self-center">Try:</span>
+          <div className="px-3 py-2 bg-zinc-50 border-t border-line flex flex-wrap gap-1.5 text-xs">
+            <span className="text-[11px] text-zinc-400 self-center">Try:</span>
             {suggestionChips.map((chip, idx) => (
               <button
                 key={idx}
                 onClick={() => setChatInput(chip)}
-                className="px-2.5 py-1 bg-white border border-[#E3DACD] rounded-full hover:bg-stone-100 text-stone-700 text-xs cursor-pointer"
+                className="px-2.5 py-1 bg-white border border-line rounded-full hover:bg-zinc-100 text-zinc-700 text-xs cursor-pointer"
               >
                 {chip}
               </button>
@@ -1340,7 +1329,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             </div>
           )}
 
-          <form onSubmit={handleSendChat} className="p-3 bg-white border-t border-[#E3DACD] flex items-center gap-2">
+          <form onSubmit={handleSendChat} className="p-3 bg-white border-t border-line flex items-center gap-2">
             <DictationButton
               language={patient.language || "English"}
               testId="patient-voice-typing"
@@ -1350,7 +1339,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             />
 
             <label
-              className="p-2.5 rounded-xl border border-[#E3DACD] bg-[#F7F2E8]/60 hover:bg-[#F7F2E8] text-stone-600 hover:text-[#0B7A68] cursor-pointer flex items-center justify-center transition shrink-0"
+              className="p-2.5 rounded-xl border border-line bg-surface/60 hover:bg-surface text-zinc-600 hover:text-brand cursor-pointer flex items-center justify-center transition shrink-0"
               title="Upload photo or PDF of medical report or prescription"
             >
               <Paperclip className="w-4 h-4" />
@@ -1371,13 +1360,13 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   ? "Add note for doctor (e.g. Aaj ka blood report)..."
                   : "Type message in Hindi, Bengali or English, or attach report..."
               }
-              className="flex-1 min-w-0 px-3.5 py-2.5 bg-[#F7F2E8]/40 border border-[#E3DACD] rounded-xl text-sm focus:outline-[#0B7A68]"
+              className="flex-1 min-w-0 px-3.5 py-2.5 bg-surface/40 border border-line rounded-xl text-sm focus:outline-brand"
             />
             <button
               type="submit"
               disabled={isChatSending || isProcessingUpload || (!chatInput.trim() && !uploadPreview)}
               aria-label="Send"
-              className="shrink-0 px-3 sm:px-4 py-2.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
+              className="shrink-0 px-3 sm:px-4 py-2.5 bg-brand hover:bg-brand-strong text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-card"
             >
               <Send className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Send</span>
@@ -1389,14 +1378,14 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       {/* TAB 3: MY READINGS */}
       {activeTab === "readings" && (
         <div className="space-y-4">
-          <div className="bg-[#FAF6F0] p-3.5 rounded-xl border border-[#E3DACD] text-xs text-stone-700">
+          <div className="bg-surface p-3.5 rounded-xl border border-line text-xs text-zinc-700">
             <strong>Your Personal Health Records:</strong> Below are your recorded blood pressure, blood
             sugar, and weight measurements.
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#E3DACD] overflow-hidden shadow-xs">
+          <div className="bg-white rounded-2xl border border-line overflow-hidden shadow-card">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#F7F2E8] border-b border-[#E3DACD] text-[#2A2119] font-bold">
+              <thead className="bg-surface border-b border-line text-ink font-bold">
                 <tr>
                   <th className="py-3 px-3.5">Date</th>
                   <th className="py-3 px-3.5">Blood Pressure</th>
@@ -1405,9 +1394,9 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   <th className="py-3 px-3.5">Weight</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100 text-stone-700">
+              <tbody className="divide-y divide-zinc-100 text-zinc-700">
                 {readings.slice(0, 14).map((r) => (
-                  <tr key={r.id} className="hover:bg-stone-50">
+                  <tr key={r.id} className="hover:bg-zinc-50">
                     <td className="py-2.5 px-3.5 font-mono">{r.date}</td>
                     <td className="py-2.5 px-3.5 font-medium">
                       {r.bp_systolic && r.bp_diastolic
@@ -1434,15 +1423,15 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold text-[#2A2119]">My Medical History</h2>
-              <p className="text-xs text-stone-500">
+              <h2 className="text-sm font-bold text-ink">My Medical History</h2>
+              <p className="text-xs text-zinc-500">
                 Your illnesses, past surgeries, allergies, and reports.
               </p>
             </div>
 
             <button
               onClick={() => setShowAddHistoryForm(!showAddHistoryForm)}
-              className="px-3.5 py-1.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-3.5 py-1.5 bg-brand hover:bg-brand-strong text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-card"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{showAddHistoryForm ? "Cancel" : "Add my history"}</span>
@@ -1451,12 +1440,12 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
           {/* Add History Form */}
           {showAddHistoryForm && (
-            <div className="bg-white p-5 rounded-2xl border border-[#E3DACD] shadow-sm space-y-3.5 text-xs animate-in fade-in">
-              <h3 className="font-bold text-sm text-[#0B7A68]">Record a Background Medical Event</h3>
+            <div className="bg-white p-5 rounded-2xl border border-line shadow-sm space-y-3.5 text-xs animate-in fade-in">
+              <h3 className="font-bold text-sm text-brand">Record a Background Medical Event</h3>
 
               {/* Hard Rule Warning Callout */}
-              <div className="p-3 bg-[#FAF6F0] border border-[#E3DACD] rounded-xl text-stone-700 space-y-1">
-                <span className="font-bold text-[#0B7A68] flex items-center gap-1">
+              <div className="p-3 bg-surface border border-line rounded-xl text-zinc-700 space-y-1">
+                <span className="font-bold text-brand flex items-center gap-1">
                   <ShieldCheck className="w-4 h-4" />
                   Prescription Safety Rule:
                 </span>
@@ -1470,11 +1459,11 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
               <form onSubmit={handleAddHistorySubmit} className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="font-semibold block text-stone-700 mb-1">Category *</label>
+                    <label className="font-semibold block text-zinc-700 mb-1">Category *</label>
                     <select
                       value={histType}
                       onChange={(e) => setHistType(e.target.value as HistoryEntryType)}
-                      className="w-full p-2.5 bg-stone-50 border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                      className="w-full p-2.5 bg-zinc-50 border border-line rounded-xl focus:outline-brand"
                     >
                       <option value="past illness">Past Illness</option>
                       <option value="surgery">Surgery</option>
@@ -1486,33 +1475,33 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   </div>
 
                   <div>
-                    <label className="font-semibold block text-stone-700 mb-1">Date or Year</label>
+                    <label className="font-semibold block text-zinc-700 mb-1">Date or Year</label>
                     <input
                       type="date"
                       value={histDate}
                       onChange={(e) => setHistDate(e.target.value)}
-                      className="w-full p-2.5 bg-stone-50 border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                      className="w-full p-2.5 bg-zinc-50 border border-line rounded-xl focus:outline-brand"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="font-semibold block text-stone-700 mb-1">Description / Notes *</label>
+                  <label className="font-semibold block text-zinc-700 mb-1">Description / Notes *</label>
                   <textarea
                     rows={3}
                     required
                     value={histText}
                     onChange={(e) => setHistText(e.target.value)}
                     placeholder="e.g. Diagnosed with asthma 10 years ago, or Sulfa allergy..."
-                    className="w-full p-2.5 bg-stone-50 border border-[#E3DACD] rounded-xl focus:outline-[#0B7A68]"
+                    className="w-full p-2.5 bg-zinc-50 border border-line rounded-xl focus:outline-brand"
                   />
                 </div>
 
                 <div>
-                  <label className="font-semibold block text-stone-700 mb-1">Attach Photo or Report (Optional)</label>
+                  <label className="font-semibold block text-zinc-700 mb-1">Attach Photo or Report (Optional)</label>
                   <div className="flex items-center gap-2">
-                    <label className="px-3 py-2 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-xl text-xs cursor-pointer flex items-center gap-1.5 font-medium">
-                      <Upload className="w-3.5 h-3.5 text-stone-600" />
+                    <label className="px-3 py-2 bg-zinc-100 hover:bg-zinc-200 border border-zinc-300 rounded-xl text-xs cursor-pointer flex items-center gap-1.5 font-medium">
+                      <Upload className="w-3.5 h-3.5 text-zinc-600" />
                       <span>Choose File / Photo</span>
                       <input
                         type="file"
@@ -1524,7 +1513,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                       />
                     </label>
                     {histFileName && (
-                      <span className="text-xs text-stone-600 font-mono">{histFileName}</span>
+                      <span className="text-xs text-zinc-600 font-mono">{histFileName}</span>
                     )}
                   </div>
                 </div>
@@ -1532,7 +1521,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                 <button
                   type="submit"
                   disabled={isAddingHistory}
-                  className="w-full py-2.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl font-bold text-xs shadow-xs cursor-pointer disabled:opacity-50"
+                  className="w-full py-2.5 bg-brand hover:bg-brand-strong text-white rounded-xl font-bold text-xs shadow-card cursor-pointer disabled:opacity-50"
                 >
                   {isAddingHistory ? "Saving..." : "Add to Medical History"}
                 </button>
@@ -1549,7 +1538,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           {/* List of Entries (Patient sees only their own) */}
           <div className="space-y-3">
             {medicalHistory.length === 0 ? (
-              <div className="bg-white p-8 rounded-2xl border border-[#E3DACD] text-center text-stone-400 text-xs">
+              <div className="bg-white p-8 rounded-2xl border border-line text-center text-zinc-400 text-xs">
                 No medical history recorded yet. Click &quot;Add my history&quot; above to add illnesses,
                 allergies or surgeries.
               </div>
@@ -1561,14 +1550,14 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                 return (
                   <div
                     key={entry.id}
-                    className="p-4 rounded-2xl border border-[#E3DACD] bg-white shadow-xs space-y-2 text-xs"
+                    className="p-4 rounded-2xl border border-line bg-white shadow-card space-y-2 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-bold uppercase tracking-wider text-[10px] px-2 py-0.5 rounded-full bg-stone-100 text-stone-700">
+                        <span className="font-bold uppercase tracking-wider text-[10px] px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-700">
                           {entry.type}
                         </span>
-                        <span className="font-mono text-stone-400 text-[11px]">
+                        <span className="font-mono text-zinc-400 text-[11px]">
                           {entry.date || "Date unspecified"}
                         </span>
                       </div>
@@ -1577,7 +1566,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                       <div className="flex items-center gap-2">
                         {isPatientAdded ? (
                           <>
-                            <span className="text-[10px] text-stone-500 font-medium">Added by you</span>
+                            <span className="text-[10px] text-zinc-500 font-medium">Added by you</span>
                             {isVerified ? (
                               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                 ✓ Verified by doctor
@@ -1596,11 +1585,11 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                       </div>
                     </div>
 
-                    <p className="text-sm text-[#2A2119] font-medium leading-relaxed">{entry.text}</p>
+                    <p className="text-sm text-ink font-medium leading-relaxed">{entry.text}</p>
 
                     {entry.fileName && (
-                      <div className="text-[11px] text-stone-500 flex items-center gap-1.5 bg-stone-50 p-2 rounded-lg border border-stone-200">
-                        <FileText className="w-3.5 h-3.5 text-[#0B7A68]" />
+                      <div className="text-[11px] text-zinc-500 flex items-center gap-1.5 bg-zinc-50 p-2 rounded-lg border border-zinc-200">
+                        <FileText className="w-3.5 h-3.5 text-brand" />
                         <span>Attached report: <strong>{entry.fileName}</strong></span>
                       </div>
                     )}
@@ -1616,14 +1605,14 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       {activeTab === "summary" && (
         <div className="space-y-4">
           {/* Sub-tab Switcher (hidden when printing) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#E3DACD] shadow-xs print:hidden">
-            <div className="inline-flex rounded-xl border border-stone-200 bg-stone-100 p-1 text-xs font-bold">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-line shadow-card print:hidden">
+            <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-1 text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setSummaryMode("weekly")}
                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${summaryMode === "weekly"
-                  ? "bg-[#0B7A68] text-white shadow-2xs"
-                  : "text-stone-700 hover:text-black"
+                  ? "bg-brand text-white shadow-2xs"
+                  : "text-zinc-700 hover:text-black"
                   }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
@@ -1633,8 +1622,8 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                 type="button"
                 onClick={() => setSummaryMode("family")}
                 className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${summaryMode === "family"
-                  ? "bg-[#0B7A68] text-white shadow-2xs"
-                  : "text-stone-700 hover:text-black"
+                  ? "bg-brand text-white shadow-2xs"
+                  : "text-zinc-700 hover:text-black"
                   }`}
               >
                 <FileText className="w-3.5 h-3.5" />
@@ -1650,7 +1639,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                 setSummaryMode("weekly");
                 setTimeout(() => setIsGeneratingWeeklySummary(false), 500);
               }}
-              className="px-3.5 py-1.5 bg-stone-800 hover:bg-black text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer transition"
+              className="px-3.5 py-1.5 bg-zinc-800 hover:bg-black text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-card cursor-pointer transition"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isGeneratingWeeklySummary ? "animate-spin" : ""}`} />
               <span>Generate weekly summary</span>
@@ -1681,16 +1670,16 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
               />
 
               {/* 7 Days Health Measurements */}
-              <div className="bg-white p-5 rounded-2xl border border-[#E3DACD] shadow-xs print:hidden space-y-3">
+              <div className="bg-white p-5 rounded-2xl border border-line shadow-card print:hidden space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-[#2A2119] uppercase tracking-wider">
+                  <h3 className="text-xs font-bold text-ink uppercase tracking-wider">
                     Last 7 Days Health Measurements (Readings History)
                   </h3>
-                  <span className="text-[11px] text-stone-500">Patient-owned data</span>
+                  <span className="text-[11px] text-zinc-500">Patient-owned data</span>
                 </div>
-                <div className="border border-[#E3DACD] rounded-xl overflow-hidden text-xs">
+                <div className="border border-line rounded-xl overflow-hidden text-xs">
                   <table className="w-full text-left">
-                    <thead className="bg-[#F7F2E8] border-b border-[#E3DACD] font-bold text-[#2A2119]">
+                    <thead className="bg-surface border-b border-line font-bold text-ink">
                       <tr>
                         <th className="py-2 px-3">Date</th>
                         <th className="py-2 px-3">Blood Pressure</th>
@@ -1698,7 +1687,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                         <th className="py-2 px-3">Weight</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-stone-100">
+                    <tbody className="divide-y divide-zinc-100">
                       {readings.slice(0, 7).map((r) => (
                         <tr key={r.id}>
                           <td className="py-2 px-3 font-mono">{r.date}</td>
