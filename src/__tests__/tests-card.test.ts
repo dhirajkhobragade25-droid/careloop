@@ -24,7 +24,10 @@ import {
 } from "@/lib/seed-data";
 
 describe("A6: Plain TypeScript Test Intervals & Code Rules (Safety Floor)", () => {
-  const refDate = new Date("2026-11-21T12:00:00Z");
+  // The seed patients' test dates are relative to today (getPastDate), so the
+  // reference date must be today too. A fixed date here made "3 weeks ago"
+  // drift to "2 weeks ago" a few days after it was written.
+  const refDate = new Date();
 
   it("config table defines intervals and sources for all 5 guideline test types", () => {
     const keys = TEST_INTERVAL_CONFIG.map((c) => c.testKey);
