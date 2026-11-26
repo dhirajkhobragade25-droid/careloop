@@ -1371,15 +1371,16 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   ? "Add note for doctor (e.g. Aaj ka blood report)..."
                   : "Type message in Hindi, Bengali or English, or attach report..."
               }
-              className="flex-1 px-3.5 py-2.5 bg-[#F7F2E8]/40 border border-[#E3DACD] rounded-xl text-sm focus:outline-[#0B7A68]"
+              className="flex-1 min-w-0 px-3.5 py-2.5 bg-[#F7F2E8]/40 border border-[#E3DACD] rounded-xl text-sm focus:outline-[#0B7A68]"
             />
             <button
               type="submit"
               disabled={isChatSending || isProcessingUpload || (!chatInput.trim() && !uploadPreview)}
-              className="px-4 py-2.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
+              aria-label="Send"
+              className="shrink-0 px-3 sm:px-4 py-2.5 bg-[#0B7A68] hover:bg-[#086153] text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 disabled:opacity-50 cursor-pointer shadow-xs"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Send</span>
+              <span className="hidden sm:inline">Send</span>
             </button>
           </form>
         </div>
