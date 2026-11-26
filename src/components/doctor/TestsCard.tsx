@@ -140,7 +140,7 @@ export function TestsCard({
   return (
     <div className="space-y-6 text-ink">
       {/* Card Header & Safety Disclaimer */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-line shadow-card flex flex-wrap items-start justify-between gap-4">
+      <div className="glass p-4 sm:p-5 rounded-2xl border border-line shadow-card flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <FlaskConical className="w-5 h-5 text-brand" />
@@ -176,7 +176,7 @@ export function TestsCard({
       )}
 
       {/* ───────────────── 1. RECENT TESTS TABLE ───────────────── */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-line shadow-card space-y-3">
+      <div className="glass p-4 sm:p-5 rounded-2xl border border-line shadow-card space-y-3">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-extrabold text-zinc-800 uppercase tracking-wider flex items-center gap-1.5">
             <FileText className="w-4 h-4 text-brand" />

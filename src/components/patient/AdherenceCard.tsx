@@ -68,7 +68,7 @@ export function AdherenceCard({
     : "Missed doses happen when life gets busy. If timing is difficult, you can tell your doctor in the note box below.";
 
   return (
-    <div className="bg-white rounded-2xl p-4 sm:p-5 border border-line shadow-card space-y-3.5">
+    <div className="glass rounded-2xl p-4 sm:p-5 border border-line shadow-card space-y-3.5">
       {/* Top Header */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2.5">

@@ -101,7 +101,7 @@ export function FamilyVisitSheet({
   return (
     <div className="space-y-4 font-sans">
       {/* Top Action Bar (hidden when printing) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-line shadow-card print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 glass p-3.5 rounded-2xl border border-line shadow-card print:hidden">
         <div className="flex items-center gap-2">
           {onBack && (
             <button
@@ -147,7 +147,7 @@ export function FamilyVisitSheet({
       </div>
 
       {/* ONE-PAGE PRINTABLE CONTAINER (page-break-inside: avoid) */}
-      <div className="bg-white p-5 sm:p-7 rounded-2xl border border-line shadow-sm text-ink print:p-0 print:border-none print:shadow-none print:m-0 space-y-5">
+      <div className="glass p-5 sm:p-7 rounded-2xl border border-line shadow-sm text-ink print:p-0 print:border-none print:shadow-none print:m-0 space-y-5">
         {/* Document Header */}
         <div className="border-b-2 border-brand pb-3.5 flex flex-wrap items-start justify-between gap-4">
           <div>

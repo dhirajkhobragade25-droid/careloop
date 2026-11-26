@@ -83,7 +83,7 @@ export function ReportsBriefCard({
       </div>
 
       {/* BRIEF CONTAINER (Single page printable & readable card) */}
-      <div className="bg-white rounded-2xl border border-line p-5 sm:p-6 shadow-sm space-y-6">
+      <div className="glass rounded-2xl border border-line p-5 sm:p-6 shadow-sm space-y-6">
         {/* Card Header */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div>

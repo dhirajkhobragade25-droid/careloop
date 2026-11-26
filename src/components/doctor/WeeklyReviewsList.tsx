@@ -44,7 +44,7 @@ export function WeeklyReviewsList({
   return (
     <div className="space-y-4">
       {/* Overview Card */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-line shadow-card flex flex-wrap items-center justify-between gap-4">
+      <div className="glass p-4 sm:p-5 rounded-2xl border border-line shadow-card flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <Calendar className="w-5 h-5 text-brand" />

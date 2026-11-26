@@ -73,6 +73,7 @@ import {
 } from "lucide-react";
 import { LiveVoiceModal } from "./LiveVoiceModal";
 import { DictationButton } from "@/components/DictationButton";
+import { findRecentEmergency } from "@/lib/patient-alerts";
 import { ConsentModal } from "./ConsentModal";
 import { MyDataModal } from "./MyDataModal";
 
@@ -606,7 +607,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   return (
     <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto p-3 sm:p-5 pb-32">
       {/* Patient Header - NO patient switcher, NO other patients, NO colours, NO AI wording */}
-      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-line shadow-card mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="glass rounded-2xl p-4 sm:p-5 border border-line shadow-card mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-12 h-12 rounded-full bg-brand/10 text-brand flex items-center justify-center font-bold text-lg">
             {patient.name
@@ -658,8 +659,9 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       </div>
 
       {/* RED FLAG EMERGENCY NOTICE - Plain code, no AI, no colours or rules exposed */}
-      {patient.triageColor === "red" && (() => {
+      {findRecentEmergency(chatMessages, patient.triageClearedAt) && (() => {
         const isSelfHarm =
+          Object.values(FIXED_SELF_HARM_MESSAGES).includes(findRecentEmergency(chatMessages, patient.triageClearedAt)?.text || "") ||
           patient.triageReason?.includes("SELF_HARM") ||
           patient.triageReason?.toLowerCase().includes("self-harm") ||
           patient.triageReason?.toLowerCase().includes("marna") ||
@@ -778,7 +780,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       >
         <div className="relative mx-auto max-w-md pointer-events-auto">
           {showMoreTabs && (
-            <div className="absolute bottom-full right-0 mb-2 w-52 bg-white rounded-2xl border border-line shadow-float p-1.5">
+            <div className="absolute bottom-full right-0 mb-2 w-52 glass rounded-2xl border border-line shadow-float p-1.5">
               {([
                 ["history", "History", History],
                 ["summary", "Weekly & family", FileText],
@@ -800,7 +802,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
               ))}
             </div>
           )}
-          <div className="grid grid-cols-5 gap-1 p-1.5 bg-white/90 backdrop-blur-xl rounded-[24px] border border-line shadow-float">
+          <div className="glass grid grid-cols-5 gap-1 p-1.5 rounded-[24px] border border-line shadow-float">
             {([
               ["chat", "Messages", MessageCircle],
               ["voice", "Voice", Mic],
@@ -841,7 +843,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       {/* VOICE: talk to CareLoop (Gemini Live) */}
       {activeTab === "voice" && (
         <section aria-labelledby="voice-heading" className="space-y-3">
-          <div className="bg-white rounded-[22px] border border-line shadow-card p-6 text-center">
+          <div className="glass rounded-[22px] border border-line shadow-card p-6 text-center">
             <div className="mx-auto w-20 h-20 rounded-full bg-brand-soft flex items-center justify-center mb-4">
               <Mic className="w-9 h-9 text-brand" aria-hidden="true" />
             </div>
@@ -887,7 +889,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           {/* Cards per dose due today */}
           <div className="space-y-3">
             {doses.length === 0 ? (
-              <div className="bg-white p-8 rounded-2xl border border-line text-center text-zinc-400 text-sm">
+              <div className="glass p-8 rounded-2xl border border-line text-center text-zinc-400 text-sm">
                 No doses scheduled for today.
               </div>
             ) : (
@@ -968,7 +970,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           </div>
 
           {/* Text box: Anything to tell your doctor? */}
-          <div className="bg-white p-5 rounded-2xl border border-line shadow-card mt-6">
+          <div className="glass p-5 rounded-2xl border border-line shadow-card mt-6">
             <h3 className="text-sm sm:text-base font-bold text-ink mb-1">
               Anything to tell your doctor?
             </h3>
@@ -1093,7 +1095,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
       {/* TAB 2: PATIENT CHAT */}
       {activeTab === "chat" && (
-        <div className="bg-white rounded-2xl border border-line shadow-card flex flex-col h-[580px] overflow-hidden">
+        <div className="glass rounded-2xl border border-line shadow-card flex flex-col h-[580px] overflow-hidden">
           <div className="p-3.5 bg-surface border-b border-line flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
@@ -1383,7 +1385,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             sugar, and weight measurements.
           </div>
 
-          <div className="bg-white rounded-2xl border border-line overflow-hidden shadow-card">
+          <div className="glass rounded-2xl border border-line overflow-hidden shadow-card">
             <table className="w-full text-left text-xs">
               <thead className="bg-surface border-b border-line text-ink font-bold">
                 <tr>
@@ -1440,7 +1442,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
           {/* Add History Form */}
           {showAddHistoryForm && (
-            <div className="bg-white p-5 rounded-2xl border border-line shadow-sm space-y-3.5 text-xs animate-in fade-in">
+            <div className="glass p-5 rounded-2xl border border-line shadow-sm space-y-3.5 text-xs animate-in fade-in">
               <h3 className="font-bold text-sm text-brand">Record a Background Medical Event</h3>
 
               {/* Hard Rule Warning Callout */}
@@ -1538,7 +1540,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           {/* List of Entries (Patient sees only their own) */}
           <div className="space-y-3">
             {medicalHistory.length === 0 ? (
-              <div className="bg-white p-8 rounded-2xl border border-line text-center text-zinc-400 text-xs">
+              <div className="glass p-8 rounded-2xl border border-line text-center text-zinc-400 text-xs">
                 No medical history recorded yet. Click &quot;Add my history&quot; above to add illnesses,
                 allergies or surgeries.
               </div>
@@ -1550,7 +1552,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                 return (
                   <div
                     key={entry.id}
-                    className="p-4 rounded-2xl border border-line bg-white shadow-card space-y-2 text-xs"
+                    className="p-4 rounded-2xl border border-line glass shadow-card space-y-2 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
@@ -1605,7 +1607,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
       {activeTab === "summary" && (
         <div className="space-y-4">
           {/* Sub-tab Switcher (hidden when printing) */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-line shadow-card print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 glass p-3 rounded-2xl border border-line shadow-card print:hidden">
             <div className="inline-flex rounded-xl border border-zinc-200 bg-zinc-100 p-1 text-xs font-bold">
               <button
                 type="button"
@@ -1670,7 +1672,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
               />
 
               {/* 7 Days Health Measurements */}
-              <div className="bg-white p-5 rounded-2xl border border-line shadow-card print:hidden space-y-3">
+              <div className="glass p-5 rounded-2xl border border-line shadow-card print:hidden space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-bold text-ink uppercase tracking-wider">
                     Last 7 Days Health Measurements (Readings History)

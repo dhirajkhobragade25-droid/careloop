@@ -1031,6 +1031,29 @@ export async function updatePatientNoteTranslation(
   try {
     await safeUpdateDoc(doc(db, "patients", patientId, "notes", noteId), data);
     console.log(`[CareLoop Firestore] Updated patient note ${noteId} translation`);
+
+    // Update the doctor's card for this note with the real English text
+    const english = (data.englishText || "").trim();
+    if (db && english && english !== "Translating…") {
+      const noteSnap = await getDoc(doc(db, "patients", patientId, "notes", noteId)).catch(() => null);
+      const approvalId = noteSnap?.exists() ? (noteSnap.data() as { approvalId?: string }).approvalId : undefined;
+      if (approvalId) {
+        const cardSnap = await getDoc(doc(db, "approvals", approvalId)).catch(() => null);
+        const card = cardSnap?.exists() ? (cardSnap.data() as ApprovalCard) : null;
+        if (card && card.status === "pending") {
+          const reason = card.details?.reason || "";
+          await safeUpdateDoc(doc(db, "approvals", approvalId), {
+            englishText: english,
+            patientWords: english,
+            translationPending: false,
+            translationError: Boolean(data.translationError),
+            ...(reason.startsWith("Patient sent a note:")
+              ? { "details.reason": `Patient sent a note: "${english}"` }
+              : {}),
+          }).catch(() => {});
+        }
+      }
+    }
   } catch (err) {
     console.error(`[CareLoop Firestore ERROR] updatePatientNoteTranslation failed:`, err);
   }
@@ -1165,6 +1188,10 @@ export async function addPatientNote(
         cardEnglish = tr.englishText;
       }
     }
+    // Never quote the "Translating…" placeholder: show the patient's own words until
+    // the English arrives (updatePatientNoteTranslation then updates this card).
+    const cardAwaitingTranslation = !cardEnglish || cardEnglish === "Translating…";
+    if (cardAwaitingTranslation) cardEnglish = originalText || noteText;
 
     const approvalId = `appr-${Date.now()}`;
     const cleanRedReason = redCheck.reason
@@ -1197,11 +1224,14 @@ export async function addPatientNote(
       originalLanguage: originalLanguage || null,
       englishText: cardEnglish,
       translationError,
+      translationPending: cardAwaitingTranslation,
       status: "pending",
       createdAt: Date.now(),
     };
     try {
       await safeSetDoc(doc(db, "approvals", approvalId), approvalRecord);
+      // Link the note to its card so the English translation can update the card later
+      await safeUpdateDoc(doc(db, "patients", patientId, "notes", id), { approvalId }).catch(() => {});
       console.log(`[CareLoop Firestore] Created approval card ${approvalId} in approvals`);
     } catch {
       // Handled on server

@@ -97,14 +97,18 @@ export async function reviewWithGemini(
   const { ThinkingLevel } = await import("@google/genai");
   const ai = getGeminiClient();
 
-  for (const model of ["gemini-3.8-flash", "gemini-3.1-flash-lite"]) {
+  const attempts = [
+    { model: "gemini-3.8-flash", thinking: true },
+    { model: "gemini-3.1-flash-lite", thinking: false },
+  ];
+  for (const { model, thinking } of attempts) {
     try {
       const call = ai.models.generateContent({
         model,
         contents: prompt,
         config: {
           responseMimeType: "application/json",
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          ...(thinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
         },
       });
       const timeout = new Promise<never>((_, reject) =>

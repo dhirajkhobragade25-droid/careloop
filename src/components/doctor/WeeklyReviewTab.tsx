@@ -250,7 +250,7 @@ export function WeeklyReviewTab({
       </div>
 
       {/* ───────────────── 2. DOSES TAKEN VS MISSED ───────────────── */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-2xs space-y-4">
+      <div className="glass p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-2xs space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div>
             <h4 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5">
@@ -329,7 +329,7 @@ export function WeeklyReviewTab({
       </div>
 
       {/* ───────────────── 3. PATIENT'S NOTES FROM THE WEEK ───────────────── */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-2xs space-y-3">
+      <div className="glass p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-2xs space-y-3">
         <h4 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5">
           <MessageSquare className="w-4 h-4 text-brand" />
           <span>Patient Notes &amp; Doctor Replies (This Week)</span>
@@ -366,7 +366,7 @@ export function WeeklyReviewTab({
       </div>
 
       {/* ───────────────── 4. CURRENT MEDICINE LIST ───────────────── */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-2xs space-y-3">
+      <div className="glass p-4 sm:p-5 rounded-2xl border border-zinc-200 shadow-2xs space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h4 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5">
             <Pill className="w-4 h-4 text-brand" />
@@ -442,7 +442,7 @@ export function WeeklyReviewTab({
       </div>
 
       {/* ───────────────── 6. DOCTOR'S DECISION & PATIENT DRAFT MESSAGE ───────────────── */}
-      <form onSubmit={handleSubmitDecision} className="bg-white p-4 sm:p-6 rounded-2xl border-2 border-zinc-300 shadow-sm space-y-5">
+      <form onSubmit={handleSubmitDecision} className="glass p-4 sm:p-6 rounded-2xl border-2 border-zinc-300 shadow-sm space-y-5">
         <div className="border-b border-zinc-200 pb-3">
           <h4 className="text-sm font-extrabold text-ink">
             Doctor&apos;s Weekly Decision &bull; {patient.name}

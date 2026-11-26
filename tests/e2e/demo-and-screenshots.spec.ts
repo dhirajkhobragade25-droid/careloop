@@ -33,14 +33,8 @@ test.describe("CareLoop Demo Flow, Minimal Calm Design & Screenshots", () => {
       fullPage: false,
     });
 
-    // Check for Unacknowledged RED Alert Banner, capture dedicated screenshot
-    const redAlertBanner = page.locator("text=Unacknowledged RED Alert");
-    if (await redAlertBanner.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-      await redAlertBanner.first().scrollIntoViewIfNeeded();
-      await page.screenshot({
-        path: "docs/screenshots/unacknowledged-red-banner.png",
-      });
-    }
+    // No separate red banner: red patients are shown by their triage colour in the queue
+    await expect(page.locator("text=Unacknowledged RED Alert")).toHaveCount(0);
 
     // 390px Phone Viewport
     await page.setViewportSize({ width: 390, height: 844 });
@@ -132,8 +126,13 @@ test.describe("CareLoop Demo Flow, Minimal Calm Design & Screenshots", () => {
       await page.waitForTimeout(500);
     }
 
-    // Verify Emergency Medical Notice
+    // The emergency card is not shown just because the triage colour is red...
     const emergencyBanner = page.locator('h3:has-text("Emergency"), h3:has-text("आपातकालीन सूचना")').first();
+    await expect(emergencyBanner).toBeHidden();
+
+    // ...only right after the patient reports a red flag themselves
+    await page.fill('input[placeholder*="Hindi, Bengali or English"]', "I have severe chest pain since morning");
+    await page.getByRole("button", { name: "Send" }).click();
     await expect(emergencyBanner).toBeVisible({ timeout: 10000 });
 
     // Verify 108 and 112 buttons

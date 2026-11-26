@@ -26,7 +26,12 @@ async function generateTranslationJson(
   prompt: string
 ): Promise<{ text?: string }> {
   let lastErr: unknown = null;
-  for (const model of ["gemini-3.8-flash", "gemini-3.1-flash-lite"]) {
+  // Two different paths, so one bad setting or busy model can't stop translation
+  const attempts = [
+    { model: "gemini-3.8-flash", thinking: true, ms: 8000 },
+    { model: "gemini-3.1-flash-lite", thinking: false, ms: 6000 },
+  ];
+  for (const { model, thinking, ms } of attempts) {
     try {
       const result = await withTimeout(
         ai.models.generateContent({
@@ -35,10 +40,10 @@ async function generateTranslationJson(
           config: {
             systemInstruction: CARELOOP_SYSTEM_INSTRUCTION,
             responseMimeType: "application/json",
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            ...(thinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
           },
         }),
-        9000
+        ms
       );
       if (result?.text) return result;
     } catch (err) {

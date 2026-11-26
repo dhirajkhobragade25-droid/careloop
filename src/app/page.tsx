@@ -228,7 +228,7 @@ function MainContent() {
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
 
   return (
-    <div className="min-h-screen bg-white text-ink flex flex-col font-sans">
+    <div className="min-h-screen text-ink flex flex-col font-sans">
       {/* 1. Thin top banner on EVERY screen */}
       <DemoBanner />
 
@@ -237,7 +237,7 @@ function MainContent() {
         {/* LANDING PAGE: "I am a Doctor" & "I am a Patient" & "Try the Demo" */}
         {role === "landing" && (
           <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
-            <div className="max-w-xl w-full bg-white rounded-3xl border border-line p-6 sm:p-10 shadow-xl text-center space-y-6 animate-in fade-in zoom-in-95">
+            <div className="max-w-xl w-full glass rounded-3xl border border-line p-6 sm:p-10 shadow-xl text-center space-y-6 animate-in fade-in zoom-in-95">
               {/* Logo / Badge */}
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-brand text-white shadow-lg mx-auto">
                 <HeartPulse className="w-9 h-9" />

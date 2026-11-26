@@ -47,6 +47,7 @@ import {
   PhoneCall,
   RotateCcw,
   Info,
+  Loader2,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { signInWithGoogle, logOut } from "@/lib/firebase";
@@ -70,6 +71,8 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
   // Approvals response state per card
   const [replyInputs, setReplyInputs] = useState<Record<string, string>>({});
   const [approvalNotice, setApprovalNotice] = useState<string | null>(null);
+  // The card whose reply is being sent (translation + save), so the doctor sees progress
+  const [sendingCardId, setSendingCardId] = useState<string | null>(null);
   // Opening a patient shows Messages first; the Weekly Reviews list opens their weekly review
   const [profileTab, setProfileTab] = useState<"messages" | "weekly_review">("messages");
   const [clinicDates, setClinicDates] = useState<Record<string, string>>({});
@@ -158,13 +161,6 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
     });
     setSelectedPatient(p);
   };
-
-  // Unacknowledged RED patients (>15 minutes since triage/update without being reviewed, or unreviewed RED patient in demo)
-  const unacknowledgedRedPatients = patients.filter((p) => {
-    if (p.triageColor !== "red" || p.reviewed) return false;
-    const updatedAtTime = p.updatedAt ? new Date(p.updatedAt).getTime() : 0;
-    return p.demo ? true : Date.now() - updatedAtTime > 15 * 60 * 1000;
-  });
 
   // Live onSnapshot subscriptions for Patients & Approvals
   useEffect(() => {
@@ -340,6 +336,24 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
     cardId: string,
     replyText: string,
     status: "approved" | "rejected" = "approved"
+  ) => {
+    if (sendingCardId) return;
+    setSendingCardId(cardId);
+    try {
+      await resolveWithReply(cardId, replyText, status);
+      setReplyInputs((prev) => ({ ...prev, [cardId]: "" }));
+    } catch (err) {
+      console.error("Doctor reply failed:", err);
+      setApprovalNotice("Could not send your reply. Check the connection and try again.");
+    } finally {
+      setSendingCardId(null);
+    }
+  };
+
+  const resolveWithReply = async (
+    cardId: string,
+    replyText: string,
+    status: "approved" | "rejected"
   ) => {
     const card = approvals.find((a) => a.id === cardId);
     const patient = patients.find((p) => p.id === card?.patientId);
@@ -671,44 +685,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
         </div>
       </div>
 
-      {/* UNACKNOWLEDGED RED EMERGENCY ALERT BANNER */}
-      {unacknowledgedRedPatients.length > 0 && (
-        <div
-          style={{
-            background: "linear-gradient(135deg, #EF4444, #B91C1C)",
-            boxShadow: "0 8px 24px rgba(185, 28, 28, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25)",
-          }}
-          className="my-4 p-4 sm:p-5 rounded-2xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-white/20 animate-in fade-in duration-200"
-        >
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-6 h-6 text-white" />
-            </div>
-            <div>
-              <div className="font-extrabold text-sm tracking-wider uppercase flex items-center gap-2">
-                <span>⚠️ Unacknowledged RED Alert ({unacknowledgedRedPatients.length})</span>
-              </div>
-              <div className="text-xs text-red-50 mt-0.5">
-                Critical emergency condition unacknowledged for &gt;15 minutes:{" "}
-                <strong className="underline text-white font-bold">
-                  {unacknowledgedRedPatients.map((p) => p.name).join(", ")}
-                </strong>
-                . Immediate doctor intervention required!
-              </div>
-            </div>
-          </div>
-          <button
-            onClick={() => {
-              setSelectedPatient(unacknowledgedRedPatients[0]);
-              setActiveTab("triage");
-            }}
-            className="min-h-[44px] px-5 py-2 rounded-xl bg-white text-[#B91C1C] font-extrabold text-xs sm:text-sm hover:bg-zinc-50 cursor-pointer shadow-md shrink-0 flex items-center justify-center gap-1.5 transition active:scale-95"
-          >
-            <span>Review Patient</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
+      {/* Red patients are shown by their triage colour at the top of the queue; no separate banner. */}
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3 my-5">
@@ -1104,7 +1081,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
               )}
 
               {approvals.length === 0 ? (
-                <div className="text-center py-12 bg-white rounded-2xl border border-line text-zinc-400 text-sm">
+                <div className="text-center py-12 glass rounded-2xl border border-line text-zinc-400 text-sm">
                   No approval cards at this time.
                 </div>
               ) : (
@@ -1114,12 +1091,19 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                       card.status === "pending" && Date.now() - card.createdAt >= 86400000;
                     const hoursAgo = Math.round((Date.now() - card.createdAt) / 3600000);
                     const isPending = card.status === "pending";
-                    const cardReasons = cleanReasonList(card.details?.reason);
-                    const quoteText = card.englishText || card.patientWords || "";
+                    const ownWords = (card.patientWordsOriginal || "").trim();
+                    const rawQuote = (card.englishText || card.patientWords || "").trim();
+                    // Older cards stored the "Translating…" placeholder; show the patient's own words instead
+                    const quoteIsPlaceholder = rawQuote === "Translating…" && !isStillTranslating(card);
+                    const quoteText = quoteIsPlaceholder ? `${ownWords || "Message"} (not translated)` : rawQuote;
+                    const cardReasons = cleanReasonList(card.details?.reason).map((r) =>
+                      r.includes("Translating…") ? r.replace("Translating…", ownWords || "message") : r
+                    );
                     const wordsAreRuleText = isRuleTextNotPatientWords(quoteText);
                     const originalText = card.patientWordsOriginal || card.patientWords || "";
                     const wasTranslated =
                       !wordsAreRuleText &&
+                      !quoteIsPlaceholder &&
                       Boolean(card.originalLanguage && card.originalLanguage !== "English") &&
                       Boolean(originalText) &&
                       originalText.trim() !== quoteText.trim();
@@ -1248,7 +1232,18 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
                         {/* Doctor Response Section */}
                         {isPending ? (
-                          <div className="space-y-3 pt-2 border-t border-line/60">
+                          <div
+                            aria-busy={sendingCardId === card.id}
+                            className={`space-y-3 pt-2 border-t border-line/60 ${
+                              sendingCardId === card.id ? "opacity-60 pointer-events-none" : ""
+                            }`}
+                          >
+                            {sendingCardId === card.id && (
+                              <div role="status" className="flex items-center gap-2 text-xs font-medium text-brand">
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                Translating and sending to {card.patientName || "the patient"}…
+                              </div>
+                            )}
                             {/* Approve / Edit / Reject Primary Action Bar */}
                             <div className="flex flex-wrap items-center gap-2 pt-1 pb-1">
                               <button
@@ -1423,8 +1418,12 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
                                 }}
                                 className="shrink-0 px-4 py-2 bg-brand hover:bg-brand-strong text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                               >
-                                <Send className="w-3.5 h-3.5" />
-                                <span>Send</span>
+                                {sendingCardId === card.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                ) : (
+                                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                                )}
+                                <span>{sendingCardId === card.id ? "Sending…" : "Send"}</span>
                               </button>
                             </div>
                           </div>
@@ -1458,7 +1457,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
 
           {/* TAB 3: FIRST VISIT NEW PATIENT */}
           {activeTab === "new_patient" && (
-            <div className="bg-white p-6 rounded-2xl border border-line shadow-sm max-w-3xl mx-auto">
+            <div className="glass p-6 rounded-2xl border border-line shadow-sm max-w-3xl mx-auto">
               <h2 className="text-lg font-bold text-ink mb-1">
                 First Visit: New Patient Enrollment
               </h2>
@@ -1740,7 +1739,7 @@ export function DoctorView({ onLogout }: DoctorViewProps) {
               {/* Created Result Modal */}
               {createdResult && (
                 <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-                  <div className="bg-white rounded-3xl p-6 max-w-md w-full text-center border border-line shadow-2xl animate-in zoom-in-95">
+                  <div className="glass rounded-3xl p-6 max-w-md w-full text-center border border-line shadow-2xl animate-in zoom-in-95">
                     <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-800 mx-auto flex items-center justify-center mb-3">
                       <CheckCircle className="w-6 h-6" />
                     </div>
