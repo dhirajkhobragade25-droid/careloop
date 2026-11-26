@@ -60,6 +60,8 @@ export function DemoBanner() {
             <RotateCcw className={`w-3.5 h-3.5 ${isResetting ? "animate-spin" : ""}`} aria-hidden="true" />
             <span>{isResetting ? "Resetting..." : "Reset Demo"}</span>
           </button>
+          {/* The demo role switch renders here (RoleSwitcherModal) */}
+          <span id="demo-role-slot" className="contents" />
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Patient } from "@/types/careloop";
 import { Stethoscope, User, RefreshCw, X, Sparkles } from "lucide-react";
 import { authenticatedFetch } from "@/lib/api-client";
@@ -25,6 +26,11 @@ export function RoleSwitcherModal({
   onResetData,
 }: RoleSwitcherModalProps) {
   const [isOpen, setIsOpen] = useState(false);
+  // The switch lives in the demo banner at the top (no floating button over the content)
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setSlot(document.getElementById("demo-role-slot"));
+  }, []);
 
   // Controlled by NEXT_PUBLIC_DEMO_MODE AND user being a demo account
   const isDemoMode = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
@@ -35,17 +41,30 @@ export function RoleSwitcherModal({
 
   return (
     <>
-      {/* Floating Demo Mode Switcher Button (Bottom Right) */}
-      <div className="fixed bottom-28 right-3 z-40">
-        <button
-          onClick={() => setIsOpen(true)}
-          aria-label="Demo: switch between doctor and patient"
-          className="px-2.5 py-1.5 bg-ink/85 text-surface hover:bg-zinc-800 rounded-full text-[11px] font-semibold shadow-lg flex items-center gap-1.5 cursor-pointer transition"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-          <span>Switch role</span>
-        </button>
-      </div>
+      {slot
+        ? createPortal(
+            <button
+              type="button"
+              onClick={() => setIsOpen(true)}
+              aria-label="Demo: switch between doctor and patient"
+              className="px-2 py-0.5 rounded-md text-brand hover:bg-brand-soft text-[11px] sm:text-xs font-semibold flex items-center gap-1 transition cursor-pointer"
+            >
+              <span>Switch role</span>
+            </button>,
+            slot
+          )
+        : (
+          <div className="fixed bottom-28 right-3 z-40">
+            <button
+              type="button"
+              onClick={() => setIsOpen(true)}
+              aria-label="Demo: switch between doctor and patient"
+              className="px-2.5 py-1.5 bg-ink/85 text-white rounded-full text-[11px] font-semibold shadow-lg cursor-pointer"
+            >
+              Switch role
+            </button>
+          </div>
+        )}
 
       {/* Switcher Modal */}
       {isOpen && (
