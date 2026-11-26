@@ -14,6 +14,8 @@ import {
 const LiveTokenSchema = z.object({
   patientId: PatientIdSchema.optional(),
   joinCode: z.string().max(20).optional(),
+  // Second try from the app after the first live model closed before it was ready
+  fallback: z.boolean().optional(),
 });
 
 // Rate limit in-memory store: patientId -> array of timestamps in milliseconds
@@ -141,7 +143,7 @@ export async function POST(req: NextRequest) {
     const validated = validateInput(LiveTokenSchema, rawBody);
     if (!validated.success) return validated.response;
 
-    const { joinCode, patientId } = validated.data;
+    const { joinCode, patientId, fallback } = validated.data;
 
     if (!joinCode && !patientId) {
       return NextResponse.json(
@@ -208,8 +210,10 @@ export async function POST(req: NextRequest) {
     // Initialize GoogleGenAI with v1alpha for ephemeral token generation
     const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: "v1alpha" } });
 
-    // Primary Live model is gemini-3.8-live, fallback to gemini-3.1-flash-live-preview
-    const liveModel = process.env.GEMINI_LIVE_MODEL || "models/gemini-3.8-live";
+    // Primary Live model is gemini-3.8-live, fallback to gemini-3.1-flash-live-preview.
+    // When the app asks for the fallback (the first model closed before it was ready), use it directly.
+    const primaryLive = process.env.GEMINI_LIVE_MODEL || "models/gemini-3.8-live";
+    const liveModel = fallback ? "models/gemini-3.1-flash-live-preview" : primaryLive;
     const expireTime = new Date(Date.now() + 5 * 60 * 1000).toISOString(); // 5-minute expiry
 
     let tokenName = "";

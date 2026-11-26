@@ -104,4 +104,35 @@ test.describe("Review fixes (26 Nov 2026)", () => {
     });
     console.log("WIDE ELEMENTS:\n" + wide.join("\n"));
   });
+  test("Hindi patient: safety card only after their own red flag, only on Messages, and it can be closed", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await signInPatient(page, "RK6281", "Ramesh");
+    await expect(page.locator("text=Ramesh Kumar").first()).toBeVisible({ timeout: 25000 });
+    await acceptConsentIfShown(page);
+
+    const card = page.getByTestId("patient-emergency-card");
+    await expect(card).toHaveCount(0);
+
+    await page.fill('input[placeholder*="Hindi, Bengali or English"]', "सीने में दर्द हो रहा है और सांस फूल रही है");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(card).toBeVisible({ timeout: 10000 });
+    await expect(card.locator("h3")).toHaveText("आपातकालीन सूचना");
+    await expect(card.locator('a[href="tel:108"]')).toBeVisible();
+    await page.waitForTimeout(400);
+    await card.screenshot({ path: "docs/screenshots/review-emergency-card-hindi-390px.png" });
+    await page.screenshot({ path: "docs/screenshots/review-emergency-page-hindi-390px.png" });
+
+    // Not on the other tabs
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("Voice")');
+    await expect(card).toHaveCount(0);
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("Messages")');
+    await expect(card).toBeVisible();
+
+    // The patient can close it; switching tabs does not bring it back
+    await card.getByRole("button", { name: "ठीक है" }).click();
+    await expect(card).toHaveCount(0);
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("Voice")');
+    await page.click('nav[aria-label="CareLoop sections"] button:has-text("Messages")');
+    await expect(card).toHaveCount(0);
+  });
 });

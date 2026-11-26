@@ -71,7 +71,8 @@ import {
 } from "lucide-react";
 import { LiveVoiceModal } from "./LiveVoiceModal";
 import { DictationButton } from "@/components/DictationButton";
-import { findRecentEmergency } from "@/lib/patient-alerts";
+import { findPatientTriggeredEmergency } from "@/lib/patient-alerts";
+import { EmergencyCard } from "./EmergencyCard";
 import { ConsentModal } from "./ConsentModal";
 import { MyDataModal } from "./MyDataModal";
 
@@ -98,6 +99,20 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
   // Tabs: "today" | "chat" | "readings" | "history" | "summary"
   // Messages first, then voice (patients mostly write or speak to their doctor)
   const [activeTab, setActiveTab] = useState<"chat" | "voice" | "today" | "readings" | "history" | "summary">("chat");
+  // Safety card: the patient can close it (remembered on this device); it also ends on its own after 30 minutes
+  const [emergencyClosedAt, setEmergencyClosedAt] = useState<string | null>(null);
+  const [clockMs, setClockMs] = useState(() => Date.now());
+  useEffect(() => {
+    try {
+      setEmergencyClosedAt(window.localStorage.getItem(`careloop-emergency-closed-${patientId}`));
+    } catch {
+      // storage can be unavailable (private mode); closing still works for this visit
+    }
+  }, [patientId]);
+  useEffect(() => {
+    const id = window.setInterval(() => setClockMs(Date.now()), 60_000);
+    return () => window.clearInterval(id);
+  }, []);
   const [showMoreTabs, setShowMoreTabs] = useState(false);
 
   // Gemini Live Voice Check-in state
@@ -602,6 +617,28 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
           ? ["রক্তচাপ ১৩০/৮৫ এবং সুগার ১২০", "সকালের ওষুধ খেয়েছি", "আজ একটু দুর্বল লাগছে"]
           : ["BP 125/82, fasting sugar 108", "Took my morning pills on time", "Mild fatigue today"];
 
+  const emergencyNow = findPatientTriggeredEmergency(chatMessages, {
+    clearedAt: patient.triageClearedAt,
+    dismissedAt: emergencyClosedAt,
+    nowMs: clockMs,
+  });
+  const emergencyIsSelfHarm =
+    Boolean(emergencyNow) &&
+    (Object.values(FIXED_SELF_HARM_MESSAGES).includes(emergencyNow?.text || "") ||
+      Boolean(patient.triageReason?.includes("SELF_HARM")) ||
+      Boolean(patient.triageReason?.toLowerCase().includes("self-harm")) ||
+      Boolean(patient.triageReason?.toLowerCase().includes("marna")) ||
+      Boolean(patient.triageReason?.toLowerCase().includes("tele-manas")));
+  const closeEmergencyCard = () => {
+    const at = new Date().toISOString();
+    setEmergencyClosedAt(at);
+    try {
+      window.localStorage.setItem(`careloop-emergency-closed-${patientId}`, at);
+    } catch {
+      // ignore: closing still works for this visit
+    }
+  };
+
   return (
     <div className="flex-1 flex flex-col max-w-3xl w-full mx-auto p-3 sm:p-5 pb-32">
       {/* Patient Header - NO patient switcher, NO other patients, NO colours, NO AI wording */}
@@ -656,100 +693,10 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         </div>
       </div>
 
-      {/* RED FLAG EMERGENCY NOTICE - Plain code, no AI, no colours or rules exposed */}
-      {findRecentEmergency(chatMessages, patient.triageClearedAt) && (() => {
-        const isSelfHarm =
-          Object.values(FIXED_SELF_HARM_MESSAGES).includes(findRecentEmergency(chatMessages, patient.triageClearedAt)?.text || "") ||
-          patient.triageReason?.includes("SELF_HARM") ||
-          patient.triageReason?.toLowerCase().includes("self-harm") ||
-          patient.triageReason?.toLowerCase().includes("marna") ||
-          patient.triageReason?.toLowerCase().includes("tele-manas");
-
-        return (
-          <div
-            style={{
-              background: "linear-gradient(135deg, #EF4444, #B91C1C)",
-              boxShadow: "0 8px 24px rgba(185, 28, 28, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.25)",
-            }}
-            className="mb-4 text-white rounded-2xl p-4 sm:p-6 border border-white/20 animate-in fade-in duration-200"
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-                <AlertCircle className="w-6 h-6 text-white" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-base sm:text-lg font-bold mb-1">
-                  {isSelfHarm
-                    ? patient.language === "Hindi"
-                      ? "सहायता उपलब्ध है"
-                      : patient.language === "Bengali"
-                        ? "সাহায্য পাওয়া যায়"
-                        : "Immediate Support Available"
-                    : patient.language === "Hindi"
-                      ? "आपातकालीन सूचना"
-                      : patient.language === "Bengali"
-                        ? "জরুরী বিজ্ঞপ্তি"
-                        : patient.language === "Marathi"
-                          ? "तातडीची वैद्यकीय सूचना"
-                          : "Emergency Medical Notice"}
-                </h3>
-                <p className="text-sm font-medium leading-relaxed opacity-95">
-                  {isSelfHarm
-                    ? FIXED_SELF_HARM_MESSAGES[langKey(patient.language)]
-                    : FIXED_EMERGENCY_MESSAGES[langKey(patient.language)]}
-                </p>
-
-                <div className="mt-4 flex flex-wrap gap-3">
-                  {isSelfHarm ? (
-                    <>
-                      <a
-                        href="tel:14416"
-                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-[#B91C1C] hover:bg-zinc-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
-                      >
-                        <PhoneCall className="w-5 h-5 text-[#B91C1C]" />
-                        <span>Call Tele-MANAS 14416 (24/7 Free)</span>
-                      </a>
-                      <a
-                        href="tel:112"
-                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-white text-[#B91C1C] hover:bg-zinc-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
-                      >
-                        <PhoneCall className="w-4 h-4 text-[#B91C1C]" />
-                        <span>Call 112 (National Help)</span>
-                      </a>
-                    </>
-                  ) : (
-                    <>
-                      <a
-                        href="tel:108"
-                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-6 py-3 bg-white text-[#B91C1C] hover:bg-zinc-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
-                      >
-                        <PhoneCall className="w-5 h-5 text-[#B91C1C]" />
-                        <span>
-                          {patient.language === "Hindi"
-                            ? "108 पर कॉल करें (Call 108)"
-                            : patient.language === "Bengali"
-                              ? "১০৮ নম্বরে ফোন করুন (Call 108)"
-                              : patient.language === "Marathi"
-                                ? "१०८ वर कॉल करा (Call 108)"
-                                : "Call 108 (Emergency)"}
-                        </span>
-                      </a>
-
-                      <a
-                        href="tel:112"
-                        className="min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-3 bg-white text-[#B91C1C] hover:bg-zinc-50 font-extrabold text-base rounded-xl shadow-md transition transform active:scale-95"
-                      >
-                        <PhoneCall className="w-4 h-4 text-[#B91C1C]" />
-                        <span>Call 112 (National Help)</span>
-                      </a>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {/* Safety card: only on Messages, right after the patient's own red-flag message (plain code, see patient-alerts.ts) */}
+      {activeTab === "chat" && emergencyNow && (
+        <EmergencyCard language={patient.language} selfHarm={emergencyIsSelfHarm} onClose={closeEmergencyCard} />
+      )}
 
       {/* No colour-based banners for the patient: triage colour is for the doctor only
           (CARELOOP_RULES 3.6). The patient sees a safety card only after their own red flag. */}

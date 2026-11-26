@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ThinkingLevel } from "@google/genai";
+import { Modality, ThinkingLevel } from "@google/genai";
 import { getGeminiClient } from "@/lib/gemini";
 import { FAST_FIRST } from "@/lib/gemini-call";
 
@@ -7,6 +7,8 @@ import { FAST_FIRST } from "@/lib/gemini-call";
  * Health check for the Gemini connection. Gemini calls stay on the server.
  *
  * GET /api/gemini/health          -> is a client configured?
+ * GET /api/gemini/health?check=live -> opens each voice (Live) model, asks it to say OK
+ *   and reports whether it answered, or the close reason (same demo-mode and cache rules).
  * GET /api/gemini/health?check=1  -> makes one tiny real call per model and
  *   reports ok / error message / time, so a failing key, quota or model name
  *   can be seen from the live site. Demo mode only, cached for 60 seconds.
@@ -16,6 +18,9 @@ import { FAST_FIRST } from "@/lib/gemini-call";
 type ModelCheck = { model: string; config: string; ok: boolean; ms: number; reply?: string; error?: string };
 
 let cached: { at: number; results: ModelCheck[] } | null = null;
+let cachedLive: { at: number; results: ModelCheck[] } | null = null;
+
+const LIVE_MODELS = ["models/gemini-3.8-live", "models/gemini-3.1-flash-live-preview"];
 
 function cleanError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
@@ -42,6 +47,44 @@ async function tryModel(model: string, withThinking: boolean): Promise<ModelChec
   }
 }
 
+async function tryLive(model: string): Promise<ModelCheck> {
+  const started = Date.now();
+  const ai = getGeminiClient();
+  return new Promise<ModelCheck>((resolve) => {
+    let settled = false;
+    let session: { close: () => void } | null = null;
+    const finish = (ok: boolean, detail: string) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        session?.close();
+      } catch {
+        // already closed
+      }
+      resolve({ model, config: "live", ok, ms: Date.now() - started, ...(ok ? { reply: detail } : { error: cleanError(detail) }) });
+    };
+    const timer = setTimeout(() => finish(false, "timed out after 12 s"), 12000);
+    ai.live
+      .connect({
+        model,
+        config: { responseModalities: [Modality.AUDIO] },
+        callbacks: {
+          onmessage: (msg) => {
+            if (msg.serverContent) finish(true, "answered");
+          },
+          onerror: (e) => finish(false, (e as { message?: string })?.message || "connection error"),
+          onclose: (e) => finish(false, `closed ${e.code} ${e.reason || ""}`.trim()),
+        },
+      })
+      .then((s) => {
+        session = s;
+        s.sendClientContent({ turns: [{ role: "user", parts: [{ text: "Say OK." }] }], turnComplete: true });
+      })
+      .catch((err) => finish(false, err instanceof Error ? err.message : String(err)));
+  });
+}
+
 export async function GET(req: NextRequest) {
   let configured = false;
   let configError = "";
@@ -62,6 +105,18 @@ export async function GET(req: NextRequest) {
   }
   if (!configured) {
     return NextResponse.json({ status: "waiting_for_configuration", message: configError }, { status: 503 });
+  }
+
+  if (req.nextUrl.searchParams.get("check") === "live") {
+    if (!cachedLive || Date.now() - cachedLive.at > 60_000) {
+      cachedLive = { at: Date.now(), results: await Promise.all(LIVE_MODELS.map(tryLive)) };
+    }
+    return NextResponse.json({
+      status: "checked",
+      checkedAt: new Date(cachedLive.at).toISOString(),
+      appLiveOrder: [process.env.GEMINI_LIVE_MODEL || LIVE_MODELS[0], LIVE_MODELS[1]],
+      results: cachedLive.results,
+    });
   }
 
   if (!cached || Date.now() - cached.at > 60_000) {

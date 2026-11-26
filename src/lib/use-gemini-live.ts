@@ -56,6 +56,9 @@ export function useGeminiLive({
 
   // References
   const wsRef = useRef<WebSocket | null>(null);
+  // Live session state for retry and error handling
+  const setupDoneRef = useRef(false);
+  const retriedRef = useRef(false);
   const micStreamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
   const workletNodeRef = useRef<AudioWorkletNode | null>(null);
@@ -125,40 +128,46 @@ export function useGeminiLive({
   const elapsedSecondsRef = useRef(elapsedSeconds);
   elapsedSecondsRef.current = elapsedSeconds;
 
+  // Stop the mic, audio and connection without saving anything
+  const releaseMedia = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+
+    if (pcmPlayerRef.current) {
+      pcmPlayerRef.current.interrupt();
+      pcmPlayerRef.current.close();
+      pcmPlayerRef.current = null;
+    }
+
+    if (workletNodeRef.current) {
+      workletNodeRef.current.disconnect();
+      workletNodeRef.current = null;
+    }
+
+    if (audioContextRef.current && audioContextRef.current.state !== "closed") {
+      audioContextRef.current.close().catch(() => {});
+      audioContextRef.current = null;
+    }
+
+    if (micStreamRef.current) {
+      micStreamRef.current.getTracks().forEach((t) => t.stop());
+      micStreamRef.current = null;
+    }
+
+    if (wsRef.current) {
+      try {
+        wsRef.current.close();
+      } catch {}
+      wsRef.current = null;
+    }
+  }, []);
+
   // Stop session
   const stopSession = useCallback(
     async (isIncomplete = false) => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
-      }
-
-      if (pcmPlayerRef.current) {
-        pcmPlayerRef.current.interrupt();
-        pcmPlayerRef.current.close();
-      }
-
-      if (workletNodeRef.current) {
-        workletNodeRef.current.disconnect();
-        workletNodeRef.current = null;
-      }
-
-      if (audioContextRef.current && audioContextRef.current.state !== "closed") {
-        audioContextRef.current.close().catch(() => {});
-        audioContextRef.current = null;
-      }
-
-      if (micStreamRef.current) {
-        micStreamRef.current.getTracks().forEach((t) => t.stop());
-        micStreamRef.current = null;
-      }
-
-      if (wsRef.current) {
-        try {
-          wsRef.current.close();
-        } catch {}
-        wsRef.current = null;
-      }
+      releaseMedia();
 
       if (!isEmergencyRef.current) {
         const sid = sessionIdRef.current || `voice-${Date.now()}`;
@@ -204,32 +213,25 @@ export function useGeminiLive({
           setStatus("completed");
           if (!completedRef.current && sessionIdRef.current) {
             completedRef.current = true;
+            // Never invent what the patient said: with nothing captured, the transcript stays empty
+            const heard = historyRef.current.length > 0;
             const compSession: VoiceCheckInSession = {
               id: sid,
               patientId,
               startedAt: new Date(Date.now() - (elapsedSecondsRef.current || 30) * 1000).toISOString(),
               endedAt: new Date().toISOString(),
               durationSeconds: Math.max(elapsedSecondsRef.current, 10),
-              status: "completed",
+              status: heard ? "completed" : "incomplete",
               language: patientLanguage || "Hindi",
-              summaryEn: `Voice check-in completed in ${patientLanguage || "Hindi"}. Vitals and symptoms reported.`,
-              transcript: historyRef.current.length > 0 ? historyRef.current : [
-                {
-                  speaker: "patient",
-                  text: patientLanguage === "Bengali" ? "আজ সকালে ওষুধ নিয়েছি" : "आज समय पर दवा ली और बीपी सामान्य है",
-                  timestamp: new Date().toISOString(),
-                },
-                {
-                  speaker: "agent",
-                  text: patientLanguage === "Bengali" ? "ধন্যবাদ, আপনার চেক-इन সম্পন্ন হয়েছে।" : "धन्यवाद, आपकी आवाज चेक-इन पूरी हो गई है।",
-                  timestamp: new Date().toISOString(),
-                }
-              ],
+              summaryEn: heard
+                ? `Voice check-in completed in ${patientLanguage || "Hindi"}. Doctor to review the transcript.`
+                : "Voice check-in ended before anything was captured. Doctor to review.",
+              transcript: heard ? historyRef.current : [],
               readingsCaptured: [],
               dosesCaptured: [],
               symptomsReported: [],
-              triageColor: "GREEN",
-              triageReason: "Voice check-in completed and verified",
+              triageColor: "AMBER",
+              triageReason: heard ? "Voice check-in to review" : "No speech captured in voice check-in",
             };
             saveVoiceCheckInSession(patientId, compSession).catch(() => {});
             try {
@@ -242,7 +244,8 @@ export function useGeminiLive({
                   sessionId: sid,
                   args: {
                     summary: compSession.summaryEn,
-                    incomplete: false,
+                    // Nothing captured: the doctor sees it as incomplete, not as a finished check-in
+                    incomplete: !heard,
                     transcript: compSession.transcript,
                   },
                 }),
@@ -253,7 +256,7 @@ export function useGeminiLive({
         }
       }
     },
-    [patientId, patientLanguage]
+    [patientId, patientLanguage, releaseMedia]
   );
 
   const stopSessionRef = useRef(stopSession);
@@ -269,7 +272,8 @@ export function useGeminiLive({
   }, []);
 
   // Start Check-in
-  const startCheckIn = useCallback(async () => {
+  // fallback = second try on the backup live model, after the first one closed before it was ready
+  const beginCheckIn = useCallback(async (fallback: boolean) => {
     try {
       setStatus("requesting_token");
       setErrorMessage(null);
@@ -279,13 +283,14 @@ export function useGeminiLive({
       setElapsedSeconds(0);
       isEmergencyRef.current = false;
       completedRef.current = false;
+      setupDoneRef.current = false;
       sessionIdRef.current = `voice-${Date.now()}`;
 
       // 1. Request ephemeral token from server
       const tokenRes = await authenticatedFetch("/api/live-token", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId, joinCode }),
+        body: JSON.stringify({ patientId, joinCode, ...(fallback ? { fallback: true } : {}) }),
       });
 
       if (!tokenRes.ok) {
@@ -329,7 +334,9 @@ export function useGeminiLive({
       }
 
       // Check if demo token in preview without live WebSocket connection
-      if (token === "demo-live-token" || (!token.startsWith("AIzaSy") && !token.includes("."))) {
+      // Only the server's explicit demo token runs the offline preview. Real ephemeral tokens
+      // look like "auth_tokens/…" (no dot), which the old check mistook for a demo token.
+      if (token === "demo-live-token") {
         console.log("[CareLoop Live Voice] Operating in preview demo mode.");
         setStatus("listening");
         const greeting =
@@ -429,6 +436,7 @@ export function useGeminiLive({
 
         // A. Setup Complete
         if (data.setupComplete) {
+          setupDoneRef.current = true;
           console.log("[CareLoop Live Voice] Setup complete! Ready for voice.");
           setStatus("listening");
 
@@ -582,29 +590,47 @@ export function useGeminiLive({
         }
       };
 
+      const unavailableMessage = (reason?: string) => {
+        const lk = langKey(patientLanguage);
+        const base =
+          lk === "hi"
+            ? "वॉयस कनेक्शन अभी उपलब्ध नहीं है। कृपया Messages में लिखकर भेजें।"
+            : lk === "bn"
+            ? "ভয়েস সংযোগ এখন উপলব্ধ নেই। অনুগ্রহ করে Messages-এ লিখে পাঠান।"
+            : lk === "mr"
+            ? "व्हॉइस कनेक्शन आत्ता उपलब्ध नाही. कृपया Messages मध्ये लिहून पाठवा."
+            : "Voice connection is not available right now. Please type in Messages.";
+        return reason ? `${base} (${reason.slice(0, 80)})` : base;
+      };
+
       ws.onerror = (e) => {
+        // onclose always follows; it decides whether to retry or show the message
         console.error("[CareLoop Live Voice] WebSocket error:", e);
-        if (!isEmergencyRef.current) {
-          const lk = langKey(patientLanguage);
-          const localizedMsg =
-            lk === "hi"
-              ? "वॉयस कनेक्शन उपलब्ध नहीं है। कृपया चैट में टाइप करें।"
-              : lk === "bn"
-              ? "ভয়েস সংযোগ উপলব্ধ নেই। অনুগ্রহ করে চ্যাটে টাইপ করুন।"
-              : lk === "mr"
-              ? "व्हॉइस कनेक्शन उपलब्ध नाही. कृपया चॅटमध्ये टाइप करा."
-              : "Voice connection unavailable. Please type in text chat.";
-          setErrorMessage(localizedMsg);
-          setStatus("error");
-          stopSession(true);
-        }
       };
 
       ws.onclose = (e) => {
         console.log(`[CareLoop Live Voice] WebSocket closed (code ${e.code}):`, e.reason);
-        if (!isEmergencyRef.current && status !== "completed") {
-          stopSession(true);
+        // Closed by us (End check-in, emergency, or a newer connection replaced it)
+        if (wsRef.current !== ws || isEmergencyRef.current || completedRef.current) return;
+
+        if (!setupDoneRef.current) {
+          // The live model closed before it was ready (busy, quota, or model not available)
+          releaseMedia();
+          if (!fallback && !retriedRef.current) {
+            retriedRef.current = true;
+            console.warn("[CareLoop Live Voice] Retrying once on the backup live model");
+            void beginCheckInRef.current(true);
+            return;
+          }
+          setErrorMessage(unavailableMessage(e.reason));
+          setStatus("error");
+          return;
         }
+
+        if (e.code !== 1000 && e.code !== 1005) {
+          setErrorMessage(unavailableMessage(e.reason));
+        }
+        stopSession(true);
       };
     } catch (err: any) {
       console.error("[CareLoop Live Voice] Start failed:", err);
@@ -612,7 +638,16 @@ export function useGeminiLive({
       setStatus("error");
       stopSession(true);
     }
-  }, [joinCode, patientId, patientLanguage, stopSession, triggerEmergency]);
+  }, [joinCode, patientId, patientLanguage, stopSession, triggerEmergency, releaseMedia]);
+
+  const beginCheckInRef = useRef(beginCheckIn);
+  beginCheckInRef.current = beginCheckIn;
+
+  // Start Check-in (a fresh start gets one automatic retry on the backup model)
+  const startCheckIn = useCallback(() => {
+    retriedRef.current = false;
+    return beginCheckIn(false);
+  }, [beginCheckIn]);
 
   return {
     status,
