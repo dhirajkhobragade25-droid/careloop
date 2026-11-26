@@ -79,6 +79,8 @@ jobs:
           cp docs/screenshots/*.png /tmp/ci-logs/screenshots/ 2>/dev/null || true
           cd /tmp/ci-logs
           echo "run ${{ github.run_number }} commit ${{ github.sha }}" > RUN.txt
+          # Logs only: tell Vercel not to deploy this branch
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git init -q -b ci-logs
           git -c user.name=ci -c user.email=ci@localhost add -A
           git -c user.name=ci -c user.email=ci@localhost commit -q -m "Logs for run ${{ github.run_number }}"
