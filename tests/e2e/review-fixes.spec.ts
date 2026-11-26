@@ -47,6 +47,10 @@ test.describe("Review fixes (26 Nov 2026)", () => {
 
     await page.click('nav[aria-label="CareLoop sections"] button:has-text("Voice")');
     await expect(page.locator('button:has-text("Start voice check-in")')).toBeVisible();
+    // Only the Voice tab is marked as the current one
+    await expect(page.locator('nav[aria-label="CareLoop sections"] [aria-current="page"]')).toHaveCount(1);
+    await expect(page.locator('nav[aria-label="CareLoop sections"] [aria-current="page"]')).toHaveText(/Voice/);
+    await page.waitForTimeout(400);
     await page.screenshot({ path: "docs/screenshots/review-patient-voice-390px.png" });
 
     // Patients have no language switch: no "See English" anywhere
@@ -74,5 +78,19 @@ test.describe("Review fixes (26 Nov 2026)", () => {
       expect(new Set(items).size).toBe(items.length);
     }
     await expect(page.locator("text=agent tools 4")).toHaveCount(0);
+
+    // Report anything wider than the phone screen (sideways scrolling)
+    const wide = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const el of Array.from(document.querySelectorAll("body *"))) {
+        const r = (el as HTMLElement).getBoundingClientRect();
+        if (r.right > window.innerWidth + 1 && r.width > 0) {
+          const e = el as HTMLElement;
+          out.push(`${e.tagName.toLowerCase()}.${String(e.className).slice(0, 80)} right=${Math.round(r.right)} text=${(e.innerText || "").slice(0, 40).replace(/\s+/g, " ")}`);
+        }
+      }
+      return out.slice(0, 12);
+    });
+    console.log("WIDE ELEMENTS:\n" + wide.join("\n"));
   });
 });
