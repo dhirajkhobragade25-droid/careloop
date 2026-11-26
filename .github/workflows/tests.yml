@@ -16,7 +16,8 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          # @firebase/rules-unit-testing needs Node >= 24.12; the project was developed on Node 26.
+          node-version: 26
           cache: npm
 
       - run: npm ci
