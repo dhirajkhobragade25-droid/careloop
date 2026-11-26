@@ -38,6 +38,17 @@ test.describe("Review fixes (26 Nov 2026)", () => {
     await acceptConsentIfShown(page);
     await page.screenshot({ path: "docs/screenshots/review-patient-home-390px.png" });
 
+    // On first view, the chat mic and Send button are tappable: not hidden under the floating tab bar
+    for (const target of [page.getByTestId("patient-voice-typing"), page.getByRole("button", { name: "Send", exact: true })]) {
+      await expect(target).toBeVisible();
+      const hitsItself = await target.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!top && (top === el || el.contains(top));
+      });
+      expect(hitsItself).toBe(true);
+    }
+
     await page.click('nav[aria-label="CareLoop sections"] button:has-text("Messages")');
     const mic = page.getByTestId("patient-voice-typing");
     await expect(mic).toBeVisible();
