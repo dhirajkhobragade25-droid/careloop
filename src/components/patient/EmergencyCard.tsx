@@ -128,33 +128,33 @@ export function EmergencyCard({
       <div aria-hidden className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${tone.bar}`} />
 
       <div className="p-5 sm:p-6">
-        <div className="flex items-start gap-3.5">
+        <div className="flex items-center gap-3">
           <span
             aria-hidden
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white ring-4 ${tone.badge}`}
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-white ring-4 ${tone.badge}`}
           >
-            <Icon className="h-[22px] w-[22px]" strokeWidth={2.25} />
+            <Icon className="h-5 w-5" strokeWidth={2.25} />
           </span>
 
-          <div className="min-w-0 flex-1 pt-0.5">
-            <h3
-              id="emergency-card-title"
-              className={`text-[19px] font-medium leading-snug tracking-tight ${tone.title}`}
-            >
-              {selfHarm ? t.supportTitle : t.emergencyTitle}
-            </h3>
-            <p className="mt-2 text-[15px] leading-7 text-ink text-pretty">{body}</p>
-          </div>
+          <h3
+            id="emergency-card-title"
+            className={`min-w-0 flex-1 text-[19px] font-medium leading-snug tracking-tight ${tone.title}`}
+          >
+            {selfHarm ? t.supportTitle : t.emergencyTitle}
+          </h3>
 
           <button
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="-mr-1.5 -mt-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-3 transition hover:bg-white hover:text-ink"
+            className="-mr-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink-3 transition hover:bg-white hover:text-ink"
           >
             <X className="h-[18px] w-[18px]" />
           </button>
         </div>
+
+        {/* Full-width body for a comfortable line length */}
+        <p className="mt-3.5 text-[15.5px] leading-[1.75] text-ink text-pretty">{body}</p>
 
         <div className="mt-5 grid gap-2.5">
           {selfHarm ? (
