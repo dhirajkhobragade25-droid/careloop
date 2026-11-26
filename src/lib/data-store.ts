@@ -890,10 +890,17 @@ export async function addChatMessage(
             console.warn("Could not save auto emergency message to Firestore:", e);
           }
         }
-        // Also save to in-memory list
+        // Also save to in-memory list, and tell open screens (the patient's emergency card needs it)
         const mList = getInMemoryMessages(patientId);
         mList.push(autoMsg);
         inMemoryMessages.set(patientId, mList);
+        messageListeners.get(patientId)?.forEach((fn) => {
+          try {
+            fn([...mList]);
+          } catch {
+            // a listener failing must not stop the others
+          }
+        });
 
         // Resolve clean English translation for approval card immediately
         let cardEnglish = record.englishText;
