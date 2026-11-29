@@ -179,6 +179,12 @@ def main():
         # ---- Red flag typed in romanized Hindi ----
         def red_flag():
             tab("Messages")
+            # Close an emergency card left from an earlier run, so the typing starts from a calm screen
+            ok_btn = pat.get_by_role("button", name="ठीक है")
+            if ok_btn.count() and ok_btn.first.is_visible():
+                ok_btn.first.click()
+                time.sleep(1.5)
+                note("closed an earlier emergency card")
             pat.evaluate(SCROLL_JS)
             box = pat.locator('input[placeholder*="Hindi, Bengali or English"]').first
             box.click()
