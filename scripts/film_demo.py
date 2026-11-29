@@ -12,6 +12,7 @@ BASE = os.environ.get("BASE", "https://careloop-plum.vercel.app")
 OUT = os.environ.get("OUT_DIR", "demo-out")
 os.makedirs(f"{OUT}/frames", exist_ok=True)
 LOG = []
+STATE = {}
 N = [0]
 T0 = time.time()
 
@@ -24,6 +25,7 @@ def note(msg):
 
 
 SCROLL_JS = """() => { document.querySelectorAll('*').forEach(el => { const s = getComputedStyle(el);
+  if (el === document.documentElement || el === document.body || el.clientHeight >= window.innerHeight * 0.9) return;
   if ((s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 10) el.scrollTop = el.scrollHeight; }); }"""
 
 
@@ -68,12 +70,18 @@ def main():
             doc.on("dialog", lambda d: d.accept())
             doc.locator('button:has-text("Reset Demo"):visible').last.click()
             note("reset demo clicked")
-            time.sleep(3)
-            for _ in range(90):
+            for _ in range(20):
+                if doc.locator("text=Resetting").count() > 0:
+                    break
+                time.sleep(0.5)
+            for _ in range(120):
                 if doc.locator("text=Resetting").count() == 0:
                     break
                 time.sleep(2)
             note("reset finished")
+            doc.wait_for_load_state("domcontentloaded")
+            time.sleep(5)
+            doc.locator("text=Triage Queue").first.wait_for(timeout=120000)
             doc.locator("text=Mohammed Iqbal").first.wait_for(timeout=120000)
             doc.locator("text=Sunita Devi").first.wait_for(timeout=60000)
             time.sleep(6)
@@ -182,8 +190,8 @@ def main():
             pat.get_by_role("button", name="Send", exact=True).click()
             for i, wait in enumerate([0.4, 1.0, 2.0, 4.0]):
                 time.sleep(wait)
-                pat.evaluate(SCROLL_JS)
                 snap(pat, f"pat_after_send_{i}")
+            STATE["from_doctor"] = pat.locator("text=From your doctor").count()
         step("red flag", red_flag)
 
         # ---- Doctor sees it: wait until Ramesh turns red ----
@@ -206,20 +214,40 @@ def main():
             doc.click('button:has-text("Doctor Approvals")')
             time.sleep(3)
             snap(doc, "doc_approvals")
-            card = doc.locator("div").filter(has_text="Ramesh Kumar").filter(
+            card = doc.locator("div").filter(has_text="Ramesh Kumar").filter(has_text="chest pain").filter(
                 has=doc.locator('button:has-text("Go to hospital now / Call 108")')).last
             card.scroll_into_view_if_needed()
             time.sleep(1)
             snap(doc, "doc_approval_ramesh")
             snap(doc, "doc_approval_ramesh_card", el=card)
             card.locator('button:has-text("Go to hospital now / Call 108")').first.click()
-            time.sleep(7)
+            time.sleep(2)
+            for _ in range(40):
+                if doc.locator("text=Sending...").count() == 0 and doc.locator("text=Translating and sending").count() == 0:
+                    break
+                time.sleep(1.5)
+            time.sleep(2)
             snap(doc, "doc_after_reply")
+            done = doc.locator("div").filter(has_text="Resolved by").filter(has_text="chest pain").last
+            if done.count() and done.is_visible():
+                done.scroll_into_view_if_needed()
+                time.sleep(1)
+                snap(doc, "doc_resolved_card", el=done)
         step("doctor reply", doc_reply)
 
         def pat_hears():
-            pat.locator("text=From your doctor").last.wait_for(timeout=40000)
-            time.sleep(3)
+            before = STATE.get("from_doctor", 0)
+            for _ in range(40):
+                if pat.locator("text=From your doctor").count() > before:
+                    break
+                time.sleep(1.5)
+            note(f"from-doctor count {before} -> {pat.locator('text=From your doctor').count()}")
+            time.sleep(2)
+            ok_btn = pat.get_by_role("button", name="ठीक है")
+            if ok_btn.count() and ok_btn.first.is_visible():
+                snap(pat, "pat_reply_arrived")
+                ok_btn.first.click()
+                time.sleep(1.5)
             pat.evaluate(SCROLL_JS)
             time.sleep(1)
             snap(pat, "pat_from_doctor")
