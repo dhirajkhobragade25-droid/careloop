@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Patient,
   Medicine,
@@ -71,6 +71,7 @@ import {
 } from "lucide-react";
 import { LiveVoiceModal } from "./LiveVoiceModal";
 import { DictationButton } from "@/components/DictationButton";
+import { buildTodayDoses } from "@/lib/today-doses";
 import { findPatientTriggeredEmergency } from "@/lib/patient-alerts";
 import { EmergencyCard } from "./EmergencyCard";
 import { ConsentModal } from "./ConsentModal";
@@ -84,7 +85,6 @@ interface PatientViewProps {
 export function PatientView({ patientId, onLogout }: PatientViewProps) {
   const [patient, setPatient] = useState<Patient | null>(null);
   const [medicines, setMedicines] = useState<Medicine[]>([]);
-  const [doses, setDoses] = useState<DoseRecord[]>([]);
   const [allDoses, setAllDoses] = useState<DoseRecord[]>([]);
   const [scheduledChecks, setScheduledChecks] = useState<ScheduledCheck[]>([]);
   const [readings, setReadings] = useState<Reading[]>([]);
@@ -234,7 +234,6 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
         subscribePatientNotes(patientId, (nList) => setNotes(nList)),
         subscribePatientDoses(patientId, "", (dList) => {
           setAllDoses(dList);
-          setDoses(dList.filter((d) => d.date === todayStr));
         }),
         subscribeReadings(patientId, (rList) => setReadings(rList)),
         subscribePatientMedicines(patientId, (mList) => setMedicines(mList)),
@@ -253,11 +252,15 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
     };
   }, [patientId, todayStr]);
 
+  // Today's cards: one per prescribed medicine, from the doctor's prescription
+  const doses = useMemo(() => buildTodayDoses(medicines, allDoses, todayStr), [medicines, allDoses, todayStr]);
+
   // Handle Dose Ticking (Taken or Not Taken)
-  const handleToggleDose = async (doseId: string, taken: boolean) => {
+  const handleToggleDose = async (dose: DoseRecord, taken: boolean) => {
     if (!patient) return;
     try {
-      await setDoseStatus(patient.id, doseId, taken);
+      const isNew = Boolean(dose.medicineId) && !allDoses.some((d) => d.id === dose.id);
+      await setDoseStatus(patient.id, dose.id, taken, isNew ? dose : undefined);
     } catch (err) {
       console.error("Failed to update dose status:", err);
     }
@@ -869,7 +872,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
                       <div className="flex items-center gap-2 self-end sm:self-center">
                         <button
-                          onClick={() => handleToggleDose(dose.id, true)}
+                          onClick={() => handleToggleDose(dose, true)}
                           className={`px-5 py-2.5 rounded-xl font-bold text-sm flex items-center gap-1.5 transition cursor-pointer shadow-card ${isTaken
                             ? "bg-emerald-700 text-white"
                             : "bg-emerald-600 hover:bg-emerald-700 text-white"
@@ -880,7 +883,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                         </button>
 
                         <button
-                          onClick={() => handleToggleDose(dose.id, false)}
+                          onClick={() => handleToggleDose(dose, false)}
                           className={`px-3 py-2 rounded-xl font-semibold text-xs transition cursor-pointer border ${isNotTaken
                             ? "bg-red-700 text-white border-red-700"
                             : "bg-white text-zinc-600 hover:bg-zinc-100 border-line"

@@ -29,6 +29,7 @@ export interface Medicine {
 
 export interface DoseRecord {
   id: string;
+  medicineId?: string; // set on doses created from today's prescription cards
   medicine: string;
   rawText: string;
   date: string; // YYYY-MM-DD

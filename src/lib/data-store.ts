@@ -1332,7 +1332,9 @@ export async function addReading(
 export async function setDoseStatus(
   patientId: string,
   doseId: string,
-  taken: boolean
+  taken: boolean,
+  /** For today's card of a medicine with no record yet: the record to create. */
+  newDose?: DoseRecord
 ): Promise<DoseRecord> {
   const db = getDb();
   const status = taken ? "taken" : "not_taken";
@@ -1340,11 +1342,16 @@ export async function setDoseStatus(
 
   try {
     const dRef = doc(db, "patients", patientId, "doses", doseId);
-    await safeUpdateDoc(dRef, {
-      taken,
-      status,
-      timestamp,
-    });
+    if (newDose) {
+      // First tick of today's dose: create the record (rules allow a patient to create, not edit)
+      await safeSetDoc(dRef, { ...newDose, id: doseId, patientId, taken, status, timestamp }, { merge: true });
+    } else {
+      await safeUpdateDoc(dRef, {
+        taken,
+        status,
+        timestamp,
+      });
+    }
     console.log(`[CareLoop Firestore] Updated dose ${doseId} for patient ${patientId}`);
 
     // Auto-run triage via server API route
