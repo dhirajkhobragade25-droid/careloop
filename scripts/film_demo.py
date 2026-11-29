@@ -68,8 +68,14 @@ def main():
             doc.on("dialog", lambda d: d.accept())
             doc.locator('button:has-text("Reset Demo"):visible').last.click()
             note("reset demo clicked")
-            time.sleep(25)
-            doc.locator("text=Triage Queue").first.wait_for(timeout=90000)
+            time.sleep(3)
+            for _ in range(90):
+                if doc.locator("text=Resetting").count() == 0:
+                    break
+                time.sleep(2)
+            note("reset finished")
+            doc.locator("text=Mohammed Iqbal").first.wait_for(timeout=120000)
+            doc.locator("text=Sunita Devi").first.wait_for(timeout=60000)
             time.sleep(6)
             snap(doc, "doc_queue_before")
         step("doctor login", doc_login)
@@ -82,7 +88,7 @@ def main():
             snap(pat, "pat_landing")
             pat.click("text=Demo Patient")
             time.sleep(3)
-            agree = pat.locator('button:has-text("Agree & Continue"), button:has-text("सहमति"), button:has-text("सहमती")').first
+            agree = pat.locator('button:has-text("Agree & Continue")').first
             if agree.is_visible():
                 snap(pat, "pat_consent")
                 agree.click()
