@@ -23,6 +23,10 @@ def note(msg):
     print(msg, flush=True)
 
 
+SCROLL_JS = """() => { document.querySelectorAll('*').forEach(el => { const s = getComputedStyle(el);
+  if ((s.overflowY === 'auto' || s.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 10) el.scrollTop = el.scrollHeight; }); }"""
+
+
 def snap(page, name, el=None):
     N[0] += 1
     path = f"{OUT}/frames/{N[0]:03d}_{name}.jpg"
@@ -45,9 +49,9 @@ def step(name, fn):
 def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"])
-        doc_ctx = browser.new_context(viewport={"width": 1440, "height": 810}, device_scale_factor=4 / 3,
+        doc_ctx = browser.new_context(viewport={"width": 1440, "height": 810}, device_scale_factor=4 / 3, timezone_id="Asia/Kolkata", locale="en-IN",
                                       reduced_motion="reduce")
-        pat_ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True,
+        pat_ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, timezone_id="Asia/Kolkata", locale="en-IN",
                                       has_touch=True, permissions=["microphone"], reduced_motion="reduce")
         doc = doc_ctx.new_page()
         pat = pat_ctx.new_page()
@@ -60,7 +64,13 @@ def main():
             snap(doc, "doc_landing")
             doc.click("text=Demo Doctor")
             doc.locator("text=Triage Queue").first.wait_for(timeout=30000)
-            time.sleep(4)
+            time.sleep(3)
+            doc.on("dialog", lambda d: d.accept())
+            doc.locator('button:has-text("Reset Demo"):visible').last.click()
+            note("reset demo clicked")
+            time.sleep(25)
+            doc.locator("text=Triage Queue").first.wait_for(timeout=90000)
+            time.sleep(6)
             snap(doc, "doc_queue_before")
         step("doctor login", doc_login)
 
@@ -118,9 +128,44 @@ def main():
             snap(pat, "pat_voice_after")
         step("patient voice", pat_voice)
 
+        # ---- Doctor: patient profile, weekly review, tests, agent (before the red flag) ----
+        def doc_profile():
+            doc.locator("text=Ramesh Kumar").first.click()
+            time.sleep(4)
+            snap(doc, "doc_profile_messages")
+            for t in ["Weekly Review", "Reports Brief", "Tests", "Agent Log"]:
+                btn = doc.locator(f'button:has-text("{t}")').last
+                if btn.is_visible():
+                    btn.click()
+                    time.sleep(4)
+                    snap(doc, "doc_profile_" + t.lower().replace(" ", "_"))
+                    if t == "Weekly Review":
+                        for k in range(3):
+                            doc.mouse.wheel(0, 550)
+                            time.sleep(1.5)
+                            snap(doc, f"doc_profile_weekly_scrolled_{k}")
+        step("doctor profile tabs", doc_profile)
+
+        def doc_agent():
+            doc.click('button:has-text("Run Agent Now")')
+            time.sleep(2)
+            snap(doc, "doc_agent_running")
+            for _ in range(45):
+                if doc.locator("text=Running Agent...").count() == 0:
+                    break
+                time.sleep(2)
+            time.sleep(3)
+            snap(doc, "doc_agent_done")
+            doc.reload(wait_until="domcontentloaded")
+            doc.locator("text=Triage Queue").first.wait_for(timeout=60000)
+            time.sleep(5)
+            snap(doc, "doc_queue_ready")
+        step("doctor agent", doc_agent)
+
         # ---- Red flag typed in romanized Hindi ----
         def red_flag():
             tab("Messages")
+            pat.evaluate(SCROLL_JS)
             box = pat.locator('input[placeholder*="Hindi, Bengali or English"]').first
             box.click()
             snap(pat, "pat_type_00")
@@ -131,19 +176,24 @@ def main():
             pat.get_by_role("button", name="Send", exact=True).click()
             for i, wait in enumerate([0.4, 1.0, 2.0, 4.0]):
                 time.sleep(wait)
+                pat.evaluate(SCROLL_JS)
                 snap(pat, f"pat_after_send_{i}")
         step("red flag", red_flag)
 
-        # ---- Doctor sees it ----
+        # ---- Doctor sees it: wait until Ramesh turns red ----
         def doc_after():
+            snap(doc, "doc_queue_after_0")
+            card = doc.locator(".rounded-2xl.border").filter(has_text="Ramesh Kumar").first
+            for k in range(40):
+                if card.is_visible() and "Urgent" in card.inner_text():
+                    note(f"Ramesh urgent after ~{k * 2}s")
+                    break
+                time.sleep(2)
             time.sleep(4)
             doc.evaluate("window.scrollTo(0, 0)")
             snap(doc, "doc_queue_after")
-            card = doc.locator(".rounded-2xl.border").filter(has_text="Ramesh Kumar").first
             if card.is_visible():
                 snap(doc, "doc_ramesh_card", el=card)
-            time.sleep(6)
-            snap(doc, "doc_queue_after_2")
         step("doctor queue after", doc_after)
 
         def doc_reply():
@@ -157,64 +207,23 @@ def main():
             snap(doc, "doc_approval_ramesh")
             snap(doc, "doc_approval_ramesh_card", el=card)
             card.locator('button:has-text("Go to hospital now / Call 108")').first.click()
-            time.sleep(6)
+            time.sleep(7)
             snap(doc, "doc_after_reply")
         step("doctor reply", doc_reply)
 
         def pat_hears():
-            pat.locator("text=From your doctor").last.wait_for(timeout=30000)
+            pat.locator("text=From your doctor").last.wait_for(timeout=40000)
             time.sleep(3)
-            pat.mouse.wheel(0, 3000)
+            pat.evaluate(SCROLL_JS)
             time.sleep(1)
             snap(pat, "pat_from_doctor")
         step("patient hears back", pat_hears)
 
-        # ---- Patient profile, weekly review, tests, agent ----
-        def doc_profile():
-            doc.click('button:has-text("Triage Queue")')
-            time.sleep(2)
-            doc.locator("text=Ramesh Kumar").first.click()
-            time.sleep(4)
-            snap(doc, "doc_profile_messages")
-            for t in ["Weekly Review", "Reports Brief", "Tests", "Agent Log"]:
-                btn = doc.locator(f'button:has-text("{t}")').last
-                if btn.is_visible():
-                    btn.click()
-                    time.sleep(4)
-                    snap(doc, "doc_profile_" + t.lower().replace(" ", "_"))
-                    if t == "Weekly Review":
-                        doc.mouse.wheel(0, 600)
-                        time.sleep(2)
-                        snap(doc, "doc_profile_weekly_scrolled")
-        step("doctor profile tabs", doc_profile)
-
-        def doc_agent():
-            doc.click('button:has-text("Run Agent Now")')
-            time.sleep(2)
-            snap(doc, "doc_agent_running")
-            for _ in range(40):
-                if doc.locator("text=Running Agent...").count() == 0:
-                    break
-                time.sleep(2)
-            time.sleep(3)
-            snap(doc, "doc_agent_done")
-        step("doctor agent", doc_agent)
-
         def doc_weekly_list():
-            doc.keyboard.press("Escape")
-            time.sleep(2)
-            btn = doc.locator('button:has-text("Weekly Reviews")').first
-            if btn.is_visible():
-                btn.click()
-                time.sleep(4)
-                snap(doc, "doc_weekly_reviews")
+            doc.click('button:has-text("Weekly Reviews")')
+            time.sleep(4)
+            snap(doc, "doc_weekly_reviews")
         step("doctor weekly reviews", doc_weekly_list)
-
-        def pat_after_agent():
-            time.sleep(3)
-            pat.mouse.wheel(0, 3000)
-            snap(pat, "pat_end")
-        step("patient end", pat_after_agent)
 
         browser.close()
 
