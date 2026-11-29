@@ -190,6 +190,8 @@ def main():
             pat.get_by_role("button", name="Send", exact=True).click()
             for i, wait in enumerate([0.4, 1.0, 2.0, 4.0]):
                 time.sleep(wait)
+                pat.evaluate("document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0)")
+                time.sleep(0.2)
                 snap(pat, f"pat_after_send_{i}")
             STATE["from_doctor"] = pat.locator("text=From your doctor").count()
         step("red flag", red_flag)
