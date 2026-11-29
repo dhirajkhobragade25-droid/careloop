@@ -54,7 +54,9 @@ def main():
 
         # ---- Doctor sign-in (demo) ----
         def doc_login():
-            doc.goto(BASE, wait_until="networkidle")
+            doc.goto(BASE, wait_until="domcontentloaded", timeout=60000)
+            doc.locator("text=Demo Doctor").wait_for(timeout=60000)
+            time.sleep(2)
             snap(doc, "doc_landing")
             doc.click("text=Demo Doctor")
             doc.locator("text=Triage Queue").first.wait_for(timeout=30000)
@@ -64,7 +66,9 @@ def main():
 
         # ---- Patient sign-in (demo, Ramesh Kumar) ----
         def pat_login():
-            pat.goto(BASE, wait_until="networkidle")
+            pat.goto(BASE, wait_until="domcontentloaded", timeout=60000)
+            pat.locator("text=Demo Patient").wait_for(timeout=60000)
+            time.sleep(2)
             snap(pat, "pat_landing")
             pat.click("text=Demo Patient")
             time.sleep(3)
