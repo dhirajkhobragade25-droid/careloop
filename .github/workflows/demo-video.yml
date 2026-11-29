@@ -1,0 +1,47 @@
+name: Demo frames
+
+on:
+  push:
+    branches: [demo-video]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  film:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright
+        run: |
+          pip install -q playwright==1.49.1
+          python -m playwright install --with-deps chromium > /dev/null 2>&1
+
+      - name: Film the live demo (fictional patients)
+        continue-on-error: true
+        env:
+          BASE: https://careloop-plum.vercel.app
+          OUT_DIR: /tmp/demo-out
+        run: python scripts/film_demo.py 2>&1 | tee /tmp/film.log
+
+      - name: Save frames to the demo-frames branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/demo-out
+          cp /tmp/film.log /tmp/demo-out/ 2>/dev/null || true
+          cd /tmp/demo-out
+          echo "run ${{ github.run_number }} commit ${{ github.sha }}" > RUN.txt
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b demo-frames
+          git -c user.name=ci -c user.email=ci@localhost add -A
+          git -c user.name=ci -c user.email=ci@localhost commit -q -m "Demo frames run ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}" demo-frames

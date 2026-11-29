@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches-ignore: [ci-logs]
+    branches-ignore: [ci-logs, demo-video, demo-frames]
   workflow_dispatch:
 
 # write is needed only for the temporary step that saves logs to the ci-logs branch
