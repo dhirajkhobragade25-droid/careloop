@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.github
+.agents
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*service-account*.json
+docs/screenshots
+playwright-report
+test-results
+coverage

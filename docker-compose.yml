@@ -1,0 +1,23 @@
+# Start CareLoop with one command:
+#   docker compose up --build
+# Then open http://localhost:3000
+#
+# No keys are needed. Without a key the app runs in demo mode with fictional
+# patients; features that need Gemini show "Gemini key not set" or use the
+# built-in rule-based fallback. To turn on AI replies and live voice, copy
+# .env.example to .env and add your own GEMINI_API_KEY.
+services:
+  careloop:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_DEMO_MODE: "true"
+    image: careloop:local
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_DEMO_MODE: "true"
+      # Optional. Read from your shell or a .env file next to this file.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_LIVE_MODEL: ${GEMINI_LIVE_MODEL:-}
+    restart: unless-stopped

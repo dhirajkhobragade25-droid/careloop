@@ -49,3 +49,6 @@ firestore-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# example env file is safe to commit (placeholders only)
+!.env.example

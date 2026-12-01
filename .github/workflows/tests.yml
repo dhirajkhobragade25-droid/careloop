@@ -58,6 +58,29 @@ jobs:
         if: steps.install.outcome == 'success' && !cancelled()
         run: npm run build 2>&1 | tee ci-build.log
 
+      # The way hackathon judges start the app: one command, no .env file, no keys
+      - name: Docker Compose start check (no .env, no keys)
+        id: docker
+        if: steps.install.outcome == 'success' && !cancelled()
+        continue-on-error: true
+        run: |
+          rm -f .env
+          { docker compose version; docker compose up -d --build; } > ci-docker.log 2>&1 || true
+          ok=0
+          for i in $(seq 1 90); do
+            if curl -sf http://localhost:3000 -o /tmp/home.html; then ok=1; break; fi
+            sleep 2
+          done
+          {
+            echo "home page reachable: $ok"
+            echo "title: $(grep -o '<title>[^<]*' /tmp/home.html | head -n 1)"
+            docker compose ps
+            docker compose logs --tail 40
+          } >> ci-docker.log 2>&1
+          docker compose down >> ci-docker.log 2>&1 || true
+          tail -n 60 ci-docker.log
+          test "$ok" = 1
+
       - name: Browser tests (Playwright) with screenshots
         if: steps.build.outcome == 'success' && !cancelled()
         continue-on-error: true
