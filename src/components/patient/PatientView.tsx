@@ -1028,7 +1028,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
       {/* TAB 2: PATIENT CHAT */}
       {activeTab === "chat" && (
-        <div className="glass rounded-2xl border border-line shadow-card flex flex-col h-[calc(100dvh-17rem)] min-h-[480px] max-h-[820px] overflow-hidden">
+        <div className="glass rounded-2xl border border-line shadow-card flex flex-col h-[calc(100dvh-19rem)] min-h-[340px] max-h-[820px] overflow-hidden">
           <div className="px-4 py-2.5 bg-surface border-b border-line flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
