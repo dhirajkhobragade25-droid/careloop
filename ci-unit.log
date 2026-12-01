@@ -1,0 +1,593 @@
+
+> careloop@0.1.0 test
+> vitest run
+
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.1 [39m[90m/home/runner/work/careloop/careloop[39m
+
+[90mstdout[2m | src/__tests__/triage.test.ts[2m > [22m[2mSeed data validation[2m > [22m[2mPriya Sharma → GREEN (BP on target, stable, full compliance)
+[22m[39mPriya Sharma triage result: GREEN []
+
+ [32m✓[39m src/__tests__/triage.test.ts [2m([22m[2m141 tests[22m[2m)[22m[32m 112[2mms[22m[39m
+ [32m✓[39m src/__tests__/weekly-review.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m src/__tests__/reports-brief.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+[90mstdout[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification
+[22m[39m[Rules Test] Firestore emulator host not reachable or Java runtime unavailable. Static rules verified.
+
+ [32m✓[39m tests/firestore-rules.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+[90mstderr[2m | src/__tests__/agent.test.ts[2m > [22m[2mCareLoop Agent Safety Rules (CARELOOP_RULES.md §3 & §6)[2m > [22m[2mCode Enforcement Fallback on Unsafe Message[2m > [22m[2mintercepts unsafe message and replaces it with safe fixed line
+[22m[39m[Agent Tool 1 Blocked by Code Enforcement] Rule 2/3 violation: Agent attempted to give medication or dose instructions.
+
+ [32m✓[39m src/__tests__/tests-card.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+[90mstderr[2m | src/__tests__/agent.test.ts[2m > [22m[2mCareLoop Agent Safety Rules (CARELOOP_RULES.md §3 & §6)[2m > [22m[2mAgent Loop Execution: Ramesh Kumar (AMBER) & Anjali Das (RED)[2m > [22m[2mruns agent for Ramesh Kumar (AMBER): sends supportive Hindi reminder, daily frequency, dose timing proposal to doctor, NO dose advice
+[22m[39m[CareLoop Agent] Gemini call timed out or failed for pat-ramesh-kumar: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at Module.runAgentForPatient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/agent.ts:123:16[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/agent.test.ts:209:22
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/agent.test.ts[2m > [22m[2mCareLoop Agent Safety Rules (CARELOOP_RULES.md §3 & §6)[2m > [22m[2mAgent Loop Execution: Ramesh Kumar (AMBER) & Anjali Das (RED)[2m > [22m[2mruns agent for Anjali Das (RED): NO patient message, at most ONE alert_doctor card
+[22m[39m[CareLoop Agent] Gemini call timed out or failed for pat-anjali-das: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at Module.runAgentForPatient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/agent.ts:123:16[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/agent.test.ts:237:22
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+ [32m✓[39m src/__tests__/agent.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/chat[2m > [22m[2mreturns 429 with localized message when rate limit (30/hour) exceeded
+[22m[39m[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translatePatientToEnglish [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:79:16[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:138:32[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+[CareLoop API Chat] AI call timed out or failed, using rule-based fallback: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at POST [90m(/home/runner/work/careloop/careloop/[39msrc/app/api/chat/route.ts:154:18[90m)[39m
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/api-security.test.ts:100:21
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+[90mstderr[2m | src/__tests__/api-security.test.ts[2m > [22m[2mP1 API Security & Header Enforcement Contract[2m > [22m[2m/api/demo/reset[2m > [22m[2mreturns 429 when reset rate limit (10/day) is exceeded
+[22m[39m[CareLoop API Error] Error
+
+ [32m✓[39m src/__tests__/api-security.test.ts [2m([22m[2m37 tests[22m[2m)[22m[32m 126[2mms[22m[39m
+[90mstderr[2m | src/__tests__/translation-fallback.test.ts[2m > [22m[2mMocked Gemini Failure Fallback[2m > [22m[2mdoctor reply fallback: exact translations for the fixed reply buttons
+[22m[39m[CareLoop Translation] Doctor translation failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translateDoctorToPatient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:138:16[90m)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/translation-fallback.test.ts:201:30
+    at [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:26
+    at [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3402:20
+    at new Promise (<anonymous>)
+    at runWithCancel [90m(file:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3397:10[90m)[39m
+    at [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3381:20
+    at new Promise (<anonymous>)
+
+[90mstderr[2m | src/__tests__/translation-fallback.test.ts[2m > [22m[2mMocked Gemini Failure Fallback[2m > [22m[2mdoctor reply fallback: exact translations for the fixed reply buttons
+[22m[39m[CareLoop Translation] Doctor translation failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translateDoctorToPatient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:138:16[90m)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/translation-fallback.test.ts:205:32
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+
+[90mstderr[2m | src/__tests__/translation-fallback.test.ts[2m > [22m[2mMocked Gemini Failure Fallback[2m > [22m[2mdoctor reply fallback: exact translations for the fixed reply buttons
+[22m[39m[CareLoop Translation] Doctor translation failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translateDoctorToPatient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:138:16[90m)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/translation-fallback.test.ts:208:32
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/translation-fallback.test.ts[2m > [22m[2mMocked Gemini Failure Fallback[2m > [22m[2mdoctor reply fallback: exact translations for the fixed reply buttons
+[22m[39m[CareLoop Translation] Doctor translation failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translateDoctorToPatient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:138:16[90m)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/translation-fallback.test.ts:211:25
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)[39m
+    at async [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:20
+
+[90mstderr[2m | src/__tests__/translation-fallback.test.ts[2m > [22m[2mMocked Gemini Failure Fallback[2m > [22m[2mdoctor reply fallback never guesses other text: it stays English and is flagged
+[22m[39m[CareLoop Translation] Doctor translation failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at getGeminiClient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/gemini.ts:13:11[90m)[39m
+    at translateDoctorToPatient [90m(/home/runner/work/careloop/careloop/[39msrc/lib/translation.ts:138:16[90m)[39m
+    at [90m/home/runner/work/careloop/careloop/[39msrc/__tests__/translation-fallback.test.ts:218:24
+    at [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:1695:35
+    at [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:2864:26
+    at [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3402:20
+    at new Promise (<anonymous>)
+    at runWithCancel [90m(file:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3397:10[90m)[39m
+    at [90mfile:///home/runner/work/careloop/careloop/[39mnode_modules/[4mvitest[24m/dist/chunks/run.zBhXlcZQ.js:3381:20
+    at new Promise (<anonymous>)
+
+ [32m✓[39m src/__tests__/translation-fallback.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m src/__tests__/dpdp-consent.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/__tests__/daily-round-demo.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/__tests__/adherence-family.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m src/__tests__/voice-live-agent.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/__tests__/triage-acknowledgement.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m src/__tests__/speech-typing.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/__tests__/gemini-call.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m src/__tests__/patient-alerts.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/__tests__/live-transcript.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/__tests__/approval-display.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/__tests__/wav.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/__tests__/queries.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m20 passed[39m[22m[90m (20)[39m
+[2m      Tests [22m [1m[32m339 passed[39m[22m[90m (339)[39m
+[2m   Start at [22m 16:01:02
+[2m   Duration [22m 2.52s[2m (import 60%, transform 23%, tests 13%, worker 3%)[22m
+
+[2m    Isolate [22m [33m20 workers spawned[39m[2m · ~117ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~662ms faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

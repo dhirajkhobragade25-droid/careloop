@@ -1,0 +1,179 @@
+Docker Compose version v5.1.3
+ Image careloop:local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 594B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 847B done
+#2 DONE 0.0s
+
+#3 [auth] library/node:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/node:26-slim
+#4 DONE 0.7s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 200B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 4.11MB 0.0s done
+#6 DONE 0.1s
+
+#7 [deps 1/4] FROM docker.io/library/node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#7 resolve docker.io/library/node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 done
+#7 sha256:a09c8d128be6c84ebc2b6c36ff70b00dea548a447cf039f9b777a805444dd2a1 447B / 447B 0.1s done
+#7 sha256:79c0f528fa703486624b632f3e0029a5cc32ac4af417a77eda368d42b9284577 50.33MB / 56.92MB 0.3s
+#7 sha256:2cb86a4eb5284ec72da809ad977e4d13686f0966363c99464bf9139cc327d11b 3.31kB / 3.31kB 0.2s done
+#7 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 0B / 29.84MB 0.2s
+#7 sha256:79c0f528fa703486624b632f3e0029a5cc32ac4af417a77eda368d42b9284577 56.92MB / 56.92MB 0.5s
+#7 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 28.31MB / 29.84MB 0.3s
+#7 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 29.84MB / 29.84MB 0.5s
+#7 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 29.84MB / 29.84MB 0.6s done
+#7 sha256:79c0f528fa703486624b632f3e0029a5cc32ac4af417a77eda368d42b9284577 56.92MB / 56.92MB 0.8s done
+#7 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+#7 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 0.6s done
+#7 DONE 1.4s
+
+#7 [deps 1/4] FROM docker.io/library/node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#7 extracting sha256:2cb86a4eb5284ec72da809ad977e4d13686f0966363c99464bf9139cc327d11b 0.0s done
+#7 extracting sha256:79c0f528fa703486624b632f3e0029a5cc32ac4af417a77eda368d42b9284577
+#7 extracting sha256:79c0f528fa703486624b632f3e0029a5cc32ac4af417a77eda368d42b9284577 0.9s done
+#7 DONE 2.3s
+
+#7 [deps 1/4] FROM docker.io/library/node:26-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+#7 extracting sha256:a09c8d128be6c84ebc2b6c36ff70b00dea548a447cf039f9b777a805444dd2a1 done
+#7 DONE 2.3s
+
+#8 [deps 2/4] WORKDIR /app
+#8 DONE 1.9s
+
+#9 [deps 3/4] COPY package.json package-lock.json .npmrc ./
+#9 DONE 0.0s
+
+#10 [deps 4/4] RUN npm ci --no-audit --no-fund
+#10 3.458 npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+#10 7.077 npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+#10 13.50 
+#10 13.50 added 614 packages in 13s
+#10 13.50 npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+#10 13.50 npm warn install-scripts   @firebase/util@1.15.3 (postinstall: node ./postinstall.js)
+#10 13.50 npm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+#10 13.50 npm warn install-scripts
+#10 13.50 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+#10 13.50 npm notice
+#10 13.50 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+#10 13.50 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#10 13.50 npm notice To update run: npm install -g npm@12.2.3
+#10 13.50 npm notice
+#10 DONE 18.2s
+
+#11 [build 3/5] COPY --from=deps /app/node_modules ./node_modules
+#11 DONE 9.1s
+
+#12 [build 4/5] COPY . .
+#12 DONE 0.4s
+
+#13 [build 5/5] RUN npm run build
+#13 0.375 
+#13 0.375 > careloop@0.1.0 build
+#13 0.375 > next build
+#13 0.375 
+#13 0.693 ▲ Next.js 16.4.6 (Turbopack)
+#13 0.721 ✓ Running next.config.ts took 27ms
+#13 0.742 - Cache Components enabled
+#13 0.742 - Partial Prefetching enabled
+#13 0.742 
+#13 0.769   Creating an optimized production build ...
+#13 10.40 ✓ Compiled successfully in 9.6s
+#13 10.40   Running TypeScript ...
+#13 17.12   Finished TypeScript in 6.7s ...
+#13 17.12   Collecting page data using 3 workers ...
+#13 18.25   Generating static pages using 3 workers (0/27) ...
+#13 18.28 [CareLoop API Error] Error
+#13 18.29   Generating static pages using 3 workers (6/27) 
+#13 18.29 [CareLoop API Error] Error
+#13 18.35   Generating static pages using 3 workers (13/27) 
+#13 18.47   Generating static pages using 3 workers (20/27) 
+#13 18.53 ✓ Generating static pages using 3 workers (27/27) in 275ms
+#13 18.53   Finalizing page optimization ...
+#13 18.54 
+#13 18.54 Route (app)
+#13 18.54 ┌ ○ /
+#13 18.54 ├ ○ /_not-found
+#13 18.54 ├ ƒ /api/admin/fix-translations
+#13 18.54 ├ ƒ /api/agent/run
+#13 18.54 ├ ƒ /api/auth/demo-token
+#13 18.54 ├ ƒ /api/auth/patient-login
+#13 18.54 ├ ƒ /api/chat
+#13 18.54 ├ ƒ /api/daily-round
+#13 18.54 ├ ƒ /api/demo/reset
+#13 18.54 ├ ƒ /api/gemini/health
+#13 18.54 ├ ƒ /api/live-token
+#13 18.54 ├ ƒ /api/live-tool
+#13 18.54 ├ ƒ /api/live-turn
+#13 18.54 ├ ƒ /api/note
+#13 18.54 ├ ƒ /api/patient/consent
+#13 18.54 ├ ƒ /api/patient/data-request
+#13 18.54 ├ ƒ /api/patient/export-data
+#13 18.54 ├ ƒ /api/patient/update-targets
+#13 18.54 ├ ƒ /api/prescription/parse
+#13 18.54 ├ ƒ /api/reports/process
+#13 18.54 ├ ƒ /api/tests/suggestions
+#13 18.54 ├ ƒ /api/transcribe
+#13 18.54 ├ ƒ /api/translate/doctor-reply
+#13 18.54 ├ ƒ /api/triage
+#13 18.54 └ ƒ /api/weekly-review/points
+#13 18.54 
+#13 18.54 
+#13 18.54 ○  (Static)   prerendered as static content
+#13 18.54 ƒ  (Dynamic)  server-rendered on demand
+#13 18.54 
+#13 18.58 npm notice
+#13 18.58 npm notice New major version of npm available! 11.21.3 -> 12.2.3
+#13 18.58 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#13 18.58 npm notice To update run: npm install -g npm@12.2.3
+#13 18.58 npm notice
+#13 DONE 18.9s
+
+#14 [run 3/3] COPY --from=build --chown=node:node /app ./
+#14 DONE 10.2s
+
+#15 exporting to image
+#15 exporting layers
+#15 exporting layers 28.6s done
+#15 exporting manifest sha256:3ef1dddf2573f1cc9deb89d3c59a966c6b939fc39bb2c79d5b34d34aa2dc0da9 done
+#15 exporting config sha256:80a237ff6b575432b8d6e58265111b787ec1960e39a209d3e2ca8b33a4f51c32 done
+#15 exporting attestation manifest sha256:ba6b1fd87120d7e35546b27aff08b64a1a7400ebd4f5d1ec8f1844ac97ece3c8 done
+#15 exporting manifest list sha256:6c399551d644a77c936f045012d9beaac350a1065ddfc3f3f1ec002865d445b6 done
+#15 naming to docker.io/library/careloop:local done
+#15 unpacking to docker.io/library/careloop:local
+#15 unpacking to docker.io/library/careloop:local 7.8s done
+#15 DONE 36.4s
+
+#16 resolving provenance for metadata file
+#16 DONE 0.0s
+ Image careloop:local Built 
+ Network careloop_default Creating 
+ Network careloop_default Created 
+ Container careloop-careloop-1 Creating 
+ Container careloop-careloop-1 Created 
+ Container careloop-careloop-1 Starting 
+ Container careloop-careloop-1 Started 
+home page reachable: 1
+title: <title>CareLoop | Doctor-led follow-up for chronic disease
+NAME                  IMAGE            COMMAND                  SERVICE    CREATED         STATUS         PORTS
+careloop-careloop-1   careloop:local   "docker-entrypoint.s…"   careloop   9 seconds ago   Up 2 seconds   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+careloop-1  | ▲ Next.js 16.4.6
+careloop-1  | - Local:         http://localhost:3000
+careloop-1  | - Network:       http://0.0.0.0:3000
+careloop-1  | ✓ Ready in 120ms
+careloop-1  | ✓ Running next.config.ts took 33ms
+ Container careloop-careloop-1 Stopping 
+ Container careloop-careloop-1 Stopped 
+ Container careloop-careloop-1 Removing 
+ Container careloop-careloop-1 Removed 
+ Network careloop_default Removing 
+ Network careloop_default Removed 

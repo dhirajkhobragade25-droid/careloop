@@ -1,0 +1,72 @@
+
+> careloop@0.1.0 start
+> next start
+
+▲ Next.js 16.4.6
+- Local:         http://localhost:3000
+- Network:       http://10.1.0.94:3000
+✓ Ready in 101ms
+✓ Running next.config.ts took 35ms
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[CareLoop Test Suggestions] Gemini unavailable or timed out, returning code suggestions alone: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[CareLoop API Error] Error
+[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at <unknown> (.next/server/chunks/[root-of-the-server]__0i6expwl8lo-3._.js:1:2359)
+    at s (.next/server/chunks/src_lib_translation_ts_08bs5zg16hjyt._.js:20:35)
+    at E (.next/server/chunks/_1mz9br73j9zgc._.js:1:7919)
+    at async X (.next/server/chunks/_1mz9br73j9zgc._.js:1:3056)
+    at async ee (.next/server/chunks/_1mz9br73j9zgc._.js:1:4048)
+    at async R (.next/server/chunks/_1mz9br73j9zgc._.js:1:6159)
+[Chat API] Could not save translation: Firebase configuration missing. Please fill in NEXT_PUBLIC_FIREBASE_* variables in .env.local
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[Patient Login API] Firestore admin lookup fallback: Error: Unable to detect a Project Id in the current environment. 
+To learn more about authentication and Google APIs, visit: 
+https://cloud.google.com/docs/authentication/getting-started
+    at <unknown> (https://cloud.google.com/docs/authentication/getting-started)
+[CareLoop API Error] Error
+[CareLoop Translation] Gemini call failed or timed out: Error: GEMINI_API_KEY environment variable is missing. Please set it in .env.local
+    at <unknown> (.next/server/chunks/[root-of-the-server]__0i6expwl8lo-3._.js:1:2359)
+    at s (.next/server/chunks/src_lib_translation_ts_08bs5zg16hjyt._.js:20:35)
+    at E (.next/server/chunks/_1mz9br73j9zgc._.js:1:7919)
+    at async X (.next/server/chunks/_1mz9br73j9zgc._.js:1:3056)
+    at async ee (.next/server/chunks/_1mz9br73j9zgc._.js:1:4048)
+    at async R (.next/server/chunks/_1mz9br73j9zgc._.js:1:6159)
+[Chat API] Could not save translation: Firebase configuration missing. Please fill in NEXT_PUBLIC_FIREBASE_* variables in .env.local

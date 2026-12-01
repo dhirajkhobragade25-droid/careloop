@@ -1,0 +1,24 @@
+
+Running 17 tests using 1 worker
+
+  ✓   1 [chromium] › tests/e2e/careloop-e2e.spec.ts:15:3 › CareLoop Senior Evaluator End-to-End Test Suite › Patient joins with code, sees only own data with zero triage leakage (8.0s)
+  ✓   2 [chromium] › tests/e2e/careloop-e2e.spec.ts:47:3 › CareLoop Senior Evaluator End-to-End Test Suite › Patient accesses chat and sees sample messages (578ms)
+  ✓   3 [chromium] › tests/e2e/careloop-e2e.spec.ts:70:3 › CareLoop Senior Evaluator End-to-End Test Suite › Patient Voice Check-in trigger opens live modal with safety controls (750ms)
+  ✓   4 [chromium] › tests/e2e/careloop-e2e.spec.ts:98:3 › CareLoop Senior Evaluator End-to-End Test Suite › Doctor portal displays triaged patient queue with clean reasons and voice cards (467ms)
+  ✓   5 [chromium] › tests/e2e/careloop-e2e.spec.ts:131:3 › CareLoop Senior Evaluator End-to-End Test Suite › Doctor app contains Reset Demo and Run Daily Round actions (279ms)
+  ✓   6 [chromium] › tests/e2e/demo-and-screenshots.spec.ts:5:3 › CareLoop Demo Flow, Minimal Calm Design & Screenshots › Doctor queue displays all 5 patients with minimal calm design and captures screenshots (507ms)
+  ✓   7 [chromium] › tests/e2e/demo-and-screenshots.spec.ts:62:3 › CareLoop Demo Flow, Minimal Calm Design & Screenshots › Patient profile modal opens with clean calm triage callout and captures screenshots (815ms)
+  ✓   8 [chromium] › tests/e2e/demo-and-screenshots.spec.ts:102:3 › CareLoop Demo Flow, Minimal Calm Design & Screenshots › Patient with RED triage sees emergency screen with large 108 and 112 buttons and DPDP consent (1.1s)
+  ✓   9 [chromium] › tests/e2e/demo-and-screenshots.spec.ts:185:5 › CareLoop Demo Flow, Minimal Calm Design & Screenshots › Demo Patient Ramesh Kumar (RK6281) signs in, isolates data, and reaches home dashboard (976ms)
+  ✓  10 [chromium] › tests/e2e/demo-and-screenshots.spec.ts:185:5 › CareLoop Demo Flow, Minimal Calm Design & Screenshots › Demo Patient Anjali Das (AD4829) signs in, isolates data, and reaches home dashboard (931ms)
+  ✓  11 [chromium] › tests/e2e/demo-and-screenshots.spec.ts:185:5 › CareLoop Demo Flow, Minimal Calm Design & Screenshots › Demo Patient Priya Sharma (PS5842) signs in, isolates data, and reaches home dashboard (974ms)
+  ✓  12 [chromium] › tests/e2e/demo-and-screenshots.spec.ts:185:5 › CareLoop Demo Flow, Minimal Calm Design & Screenshots › Demo Patient Mohammed Iqbal (MI6793) signs in, isolates data, and reaches home dashboard (985ms)
+  ✓  13 [chromium] › tests/e2e/demo-and-screenshots.spec.ts:185:5 › CareLoop Demo Flow, Minimal Calm Design & Screenshots › Demo Patient Sunita Devi (SD5514) signs in, isolates data, and reaches home dashboard (934ms)
+  ✓  14 [chromium] › tests/e2e/review-fixes.spec.ts:29:3 › Review fixes (26 Nov 2026) › page title is CareLoop, not the Next.js default (223ms)
+  ✓  15 [chromium] › tests/e2e/review-fixes.spec.ts:34:3 › Review fixes (26 Nov 2026) › patient chat has a voice typing mic in the patient's language (1.1s)
+WIDE ELEMENTS:
+
+  ✓  16 [chromium] › tests/e2e/review-fixes.spec.ts:72:3 › Review fixes (26 Nov 2026) › doctor approval cards list each reason once (966ms)
+  ✓  17 [chromium] › tests/e2e/review-fixes.spec.ts:107:3 › Review fixes (26 Nov 2026) › Hindi patient: safety card only after their own red flag, only on Messages, and it can be closed (1.2s)
+
+  17 passed (21.6s)

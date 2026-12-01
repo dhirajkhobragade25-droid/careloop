@@ -1,0 +1,93 @@
+[33m[1m⚠  emulators:[22m[39m You are not currently authenticated so some features may not work correctly. Please run [1mfirebase login[22m to authenticate the CLI.
+[36m[1mi  emulators:[22m[39m Starting emulators: firestore
+[33m[1m⚠ [22m[39m It appears you are running in a CI environment. You can avoid downloading the Firestore Emulator repeatedly by caching the /home/runner/.cache/firebase/emulators directory.
+[36m[1mi  firestore:[22m[39m downloading cloud-firestore-emulator-v1.22.0.jar...
+
+[36m[1mi  firestore:[22m[39m Firestore Emulator logging to [1mfirestore-debug.log[22m
+[32m[1m✔  firestore:[22m[39m Firestore Emulator was started in standard edition.
+[32m[1m✔  firestore:[22m[39m Firestore Emulator UI websocket is running on 9150.
+[36m[1mi [22m[39m Running script: [1mnpx vitest run tests/firestore-rules.test.ts[22m
+[33m(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.[39m
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.1 [39m[90m/home/runner/work/careloop/careloop[39m
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 3: Patient cannot write triage, medicines, or approvals
+[22m[39m[2026-12-01T16:01:22.247Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e63 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'update' @ L96
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 3: Patient cannot write triage, medicines, or approvals
+[22m[39m[2026-12-01T16:01:22.267Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e64 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L193, false for 'update' @ L193
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 3: Patient cannot write triage, medicines, or approvals
+[22m[39m[2026-12-01T16:01:22.289Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e65 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L284, false for 'update' @ L285
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 5: Demo patient cannot act as doctor (No role escalation via demo: true)
+[22m[39m[2026-12-01T16:01:22.422Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e69 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L193, false for 'update' @ L193
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 5: Demo patient cannot act as doctor (No role escalation via demo: true)
+[22m[39m[2026-12-01T16:01:22.433Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e6a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'update' @ L96
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 8: DPDP Consent Ledger rules enforce append-only and patient isolation
+[22m[39m[2026-12-01T16:01:22.669Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e72 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'update' @ L251
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 8: DPDP Consent Ledger rules enforce append-only and patient isolation
+[22m[39m[2026-12-01T16:01:22.677Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e73 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'delete' @ L251
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 8: DPDP Consent Ledger rules enforce append-only and patient isolation
+[22m[39m[2026-12-01T16:01:22.688Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e74 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L241, false for 'update' @ L251
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 8: DPDP Consent Ledger rules enforce append-only and patient isolation
+[22m[39m[2026-12-01T16:01:22.715Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e76 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'update' @ L251
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 8: DPDP Consent Ledger rules enforce append-only and patient isolation
+[22m[39m[2026-12-01T16:01:22.723Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e77 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'delete' @ L251
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 8: DPDP Consent Ledger rules enforce append-only and patient isolation
+[22m[39m[2026-12-01T16:01:22.732Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e78 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L294, false for 'update' @ L298
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 9: DPDP Data Requests allow patient creation and doctor resolution
+[22m[39m[2026-12-01T16:01:22.803Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e7a error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'update' @ L273
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 9: DPDP Data Requests allow patient creation and doctor resolution
+[22m[39m[2026-12-01T16:01:22.812Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e7b error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'delete' @ L274
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 10: Privacy audit holds no clinical content and is strictly append-only
+[22m[39m[2026-12-01T16:01:22.908Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e7f error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'update' @ L298
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 10: Privacy audit holds no clinical content and is strictly append-only
+[22m[39m[2026-12-01T16:01:22.917Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e80 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'delete' @ L298
+
+[90mstderr[2m | tests/firestore-rules.test.ts[2m > [22m[2mFirestore Security Rules Contract Verification[2m > [22m[2mTEST 10: Privacy audit holds no clinical content and is strictly append-only
+[22m[39m[2026-12-01T16:01:22.950Z]  @firebase/firestore: Firestore (13.4.0): GrpcConnection RPC 'Write' stream 0x5a3d0e82 error. Code: 7 Message: 7 PERMISSION_DENIED: 
+false for 'create' @ L294, false for 'update' @ L298
+
+ [32m✓[39m tests/firestore-rules.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 3529[2mms[22m[39m
+   [32m✓[39m Firestore Security Rules Contract Verification [2m(10)[22m
+     [33m[2m✓[22m[39m TEST 1: Unauthenticated requests are denied everywhere[33m 502[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 16:01:19
+[2m   Duration [22m 3.76s[2m (tests 96%, import 3%)[22m
+
+[32m[1m✔ [22m[39m Script exited successfully (code 0)
+[36m[1mi  emulators:[22m[39m Shutting down emulators.
+[36m[1mi  firestore:[22m[39m Stopping Firestore Emulator
+[36m[1mi  hub:[22m[39m Stopping emulator hub
+[36m[1mi  logging:[22m[39m Stopping Logging Emulator
