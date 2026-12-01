@@ -57,17 +57,25 @@ interface DictationButtonProps {
   uiLanguage?: string;
   /** Called with each finished phrase; append it to the text box */
   onText: (text: string) => void;
+  /**
+   * Optional live typing: called with the words heard so far while the person speaks,
+   * and with "" if nothing was kept. Without it, the words show above the mic instead.
+   */
+  onLiveText?: (text: string) => void;
   className?: string;
   testId?: string;
 }
 
 /** Mic button for voice typing: tap to record, tap again to finish; Gemini writes it out. */
-export function DictationButton({ language, uiLanguage, onText, className, testId }: DictationButtonProps) {
-  const { listening, transcribing, seconds, error, start, stop, clearError } = useDictation(onText);
+export function DictationButton({ language, uiLanguage, onText, onLiveText, className, testId }: DictationButtonProps) {
+  const { listening, transcribing, seconds, liveWords, error, start, stop, clearError } = useDictation(
+    onText,
+    onLiveText
+  );
   const t = TEXT[uiLanguage || language] || TEXT.English;
   const clock = `0:${String(seconds).padStart(2, "0")}`;
   const status = listening
-    ? `${clock} · ${t.listening}`
+    ? `${clock} · ${liveWords && !onLiveText ? liveWords : t.listening}`
     : transcribing
       ? t.transcribing
       : error

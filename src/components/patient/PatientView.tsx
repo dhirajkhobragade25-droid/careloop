@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Patient,
   Medicine,
@@ -71,6 +71,7 @@ import {
 } from "lucide-react";
 import { LiveVoiceModal } from "./LiveVoiceModal";
 import { DictationButton } from "@/components/DictationButton";
+import { joinTyped } from "@/lib/speech-typing";
 import { findPatientTriggeredEmergency } from "@/lib/patient-alerts";
 import { EmergencyCard } from "./EmergencyCard";
 import { ConsentModal } from "./ConsentModal";
@@ -131,6 +132,10 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
   // Chat tab state
   const [chatInput, setChatInput] = useState("");
+  // Voice typing writes into the box live; these keep what was typed before the mic was tapped
+  const chatInputRef = useRef(chatInput);
+  chatInputRef.current = chatInput;
+  const dictationBaseRef = useRef<string | null>(null);
   const [isChatSending, setIsChatSending] = useState(false);
   const [chatSendError, setChatSendError] = useState<string | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
@@ -1263,9 +1268,17 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             <DictationButton
               language={patient.language || "English"}
               testId="patient-voice-typing"
-              onText={(spoken) =>
-                setChatInput((prev) => (prev.trim() ? `${prev.trimEnd()} ${spoken}` : spoken))
-              }
+              onLiveText={(heard) => {
+                if (dictationBaseRef.current === null) dictationBaseRef.current = chatInputRef.current;
+                const base = dictationBaseRef.current;
+                if (!heard) dictationBaseRef.current = null;
+                setChatInput(joinTyped(base, heard));
+              }}
+              onText={(spoken) => {
+                const base = dictationBaseRef.current ?? chatInputRef.current;
+                dictationBaseRef.current = null;
+                setChatInput(joinTyped(base, spoken));
+              }}
             />
 
             <label
