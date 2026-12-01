@@ -25,8 +25,28 @@ export class PcmPlayer {
       this.nextPlayTime = this.audioCtx.currentTime;
     }
     if (this.audioCtx.state === "suspended") {
-      this.audioCtx.resume();
+      this.audioCtx.resume().catch(() => {});
     }
+  }
+
+  /**
+   * Create and resume the audio output early, so the first reply is not lost
+   * to a paused audio context on phones.
+   */
+  prime() {
+    try {
+      this.initContext();
+    } catch {
+      // no audio output available; feedChunk will try again
+    }
+  }
+
+  /**
+   * Milliseconds of reply audio still queued to play (0 when silent)
+   */
+  remainingMs(): number {
+    if (!this.audioCtx || this.audioCtx.state === "closed") return 0;
+    return Math.max(0, (this.nextPlayTime - this.audioCtx.currentTime) * 1000);
   }
 
   /**

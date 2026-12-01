@@ -57,6 +57,7 @@ export function LiveVoiceModal({
     elapsedSeconds,
     remainingSeconds,
     errorMessage,
+    isPreview,
     startCheckIn,
     stopSession,
   } = useGeminiLive({
@@ -97,12 +98,16 @@ export function LiveVoiceModal({
     }
   };
 
-  // Start session when modal opens
+  // Start a fresh session every time the modal opens (the modal stays mounted between check-ins,
+  // so a second check-in must not wait for the status to return to "idle")
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (isOpen && status === "idle") {
+    if (isOpen && !wasOpenRef.current) {
+      setEmergencyDetails(null);
       startCheckIn();
     }
-  }, [isOpen, startCheckIn, status]);
+    wasOpenRef.current = isOpen;
+  }, [isOpen, startCheckIn]);
 
   // Clean up emergency audio on close
   useEffect(() => {
@@ -209,8 +214,14 @@ export function LiveVoiceModal({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-bold text-zinc-800 text-lg">CareLoop Voice Check-in</h2>
-                <span className="text-xs px-2 py-0.5 rounded-full font-semibold bg-indigo-100 text-indigo-800 border border-indigo-200">
-                  Live
+                <span
+                  className={`text-xs px-2 py-0.5 rounded-full font-semibold border ${
+                    isPreview
+                      ? "bg-amber-100 text-amber-800 border-amber-200"
+                      : "bg-indigo-100 text-indigo-800 border-indigo-200"
+                  }`}
+                >
+                  {isPreview ? "Preview" : "Live"}
                 </span>
               </div>
               <p className="text-xs text-zinc-500">Speaking with {patientName} • {patientLanguage}</p>
@@ -315,7 +326,11 @@ export function LiveVoiceModal({
               </span>
               <span>Patient</span>
             </div>
-            <p className="text-xl md:text-2xl font-medium text-zinc-800 leading-snug min-h-[2.5rem]">
+            <p
+              aria-live="polite"
+              data-testid="live-voice-patient-words"
+              className="text-xl md:text-2xl font-medium text-zinc-800 leading-snug min-h-[2.5rem] break-words"
+            >
               {userCaption || (
                 <span className="text-zinc-300 italic text-lg font-normal">
                   (Listening for your voice...)
@@ -333,7 +348,10 @@ export function LiveVoiceModal({
               </span>
               <span>Voice Helper</span>
             </div>
-            <p className="text-xl md:text-2xl font-medium text-indigo-950 leading-snug min-h-[2.5rem]">
+            <p
+              aria-live="polite"
+              className="text-xl md:text-2xl font-medium text-indigo-950 leading-snug min-h-[2.5rem] break-words"
+            >
               {agentCaption || (
                 <span className="text-indigo-400/80 italic text-lg font-normal">
                   (Greeting in progress...)
@@ -341,6 +359,13 @@ export function LiveVoiceModal({
               )}
             </p>
           </div>
+
+          {isPreview && (
+            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              Preview mode: this server has no Gemini key, so the live voice reply is off. You can still type in
+              Messages.
+            </p>
+          )}
 
           {/* Error Message if any */}
           {errorMessage && (

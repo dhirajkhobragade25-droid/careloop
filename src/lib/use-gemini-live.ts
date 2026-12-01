@@ -5,7 +5,11 @@ import { PcmPlayer } from "./pcm-player";
 import { authenticatedFetch } from "./api-client";
 import { langKey } from "./triage-rules";
 import { saveVoiceCheckInSession } from "./data-store";
+import { appendPiece, isSpokenTextPart, readTranscriptPieces } from "./live-transcript";
 import type { VoiceCheckInSession } from "@/types/careloop";
+
+/** Pause after the patient's last word before the code rules check the sentence */
+const RED_FLAG_CHECK_PAUSE_MS = 700;
 
 export interface LiveVoiceHistoryItem {
   speaker: "patient" | "agent";
@@ -53,6 +57,8 @@ export function useGeminiLive({
   const [history, setHistory] = useState<LiveVoiceHistoryItem[]>([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Preview mode: the server has no Gemini key, so nothing is sent to Gemini Live
+  const [isPreview, setIsPreview] = useState(false);
 
   // References
   const wsRef = useRef<WebSocket | null>(null);
@@ -75,8 +81,23 @@ export function useGeminiLive({
   onIncompleteRef.current = onIncomplete;
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+  // The transcript lives in this ref (state is only for display), so stopSession always saves every turn
   const historyRef = useRef<LiveVoiceHistoryItem[]>([]);
-  historyRef.current = history;
+
+  // Words of the turn in progress, built up from Live's transcription pieces
+  const patientTurnRef = useRef("");
+  const patientTurnStartedRef = useRef("");
+  const agentTurnRef = useRef("");
+  const agentTurnOpenRef = useRef(false);
+  // Last patient sentence sent to the code rules, so the same words are not checked twice
+  const checkedWordsRef = useRef("");
+  const redFlagTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const pushHistory = useCallback((item: LiveVoiceHistoryItem) => {
+    historyRef.current = [...historyRef.current, item];
+    setHistory(historyRef.current);
+  }, []);
 
   // Helper to convert ArrayBuffer to Base64
   const arrayBufferToBase64 = (buffer: ArrayBuffer): string => {
@@ -123,6 +144,63 @@ export function useGeminiLive({
     []
   );
 
+  // Outside safety net: the plain-code red-flag rules check the patient's own words
+  const checkPatientWords = useCallback(() => {
+    if (redFlagTimerRef.current) {
+      clearTimeout(redFlagTimerRef.current);
+      redFlagTimerRef.current = null;
+    }
+    const words = patientTurnRef.current.trim();
+    if (!words || words === checkedWordsRef.current || isEmergencyRef.current) return;
+    checkedWordsRef.current = words;
+
+    authenticatedFetch("/api/live-turn", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        patientId,
+        transcript: words.slice(0, 4000),
+        patientLanguage,
+        sessionId: sessionIdRef.current,
+      }),
+    })
+      .then((r) => r.json())
+      .then((turnRes) => {
+        if (turnRes?.isEmergency) {
+          triggerEmergency({
+            ruleId: turnRes.ruleId,
+            matchedWord: turnRes.matchedWord,
+            emergencyMessage: turnRes.emergencyMessage,
+            isSelfHarm: turnRes.isSelfHarm,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [patientId, patientLanguage, triggerEmergency]);
+
+  // Save the patient's sentence and CareLoop's reply as one transcript line each
+  const finishTurns = useCallback(() => {
+    const patientWords = patientTurnRef.current.trim();
+    if (patientWords) {
+      checkPatientWords();
+      pushHistory({
+        speaker: "patient",
+        text: patientWords,
+        timestamp: patientTurnStartedRef.current || new Date().toISOString(),
+      });
+    }
+    patientTurnRef.current = "";
+    patientTurnStartedRef.current = "";
+    checkedWordsRef.current = "";
+
+    const agentWords = agentTurnRef.current.trim();
+    if (agentWords) {
+      pushHistory({ speaker: "agent", text: agentWords, timestamp: new Date().toISOString() });
+    }
+    agentTurnRef.current = "";
+    agentTurnOpenRef.current = false;
+  }, [checkPatientWords, pushHistory]);
+
   const statusRef = useRef<LiveVoiceStatus>(status);
   statusRef.current = status;
   const elapsedSecondsRef = useRef(elapsedSeconds);
@@ -133,6 +211,14 @@ export function useGeminiLive({
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
+    }
+    if (settleTimerRef.current) {
+      clearTimeout(settleTimerRef.current);
+      settleTimerRef.current = null;
+    }
+    if (redFlagTimerRef.current) {
+      clearTimeout(redFlagTimerRef.current);
+      redFlagTimerRef.current = null;
     }
 
     if (pcmPlayerRef.current) {
@@ -167,6 +253,8 @@ export function useGeminiLive({
   // Stop session
   const stopSession = useCallback(
     async (isIncomplete = false) => {
+      // Keep the last words said before the session ended (and let the code rules check them)
+      finishTurns();
       releaseMedia();
 
       if (!isEmergencyRef.current) {
@@ -214,7 +302,8 @@ export function useGeminiLive({
           if (!completedRef.current && sessionIdRef.current) {
             completedRef.current = true;
             // Never invent what the patient said: with nothing captured, the transcript stays empty
-            const heard = historyRef.current.length > 0;
+            // Only the patient's own words count; CareLoop's greeting alone is not a check-in
+            const heard = historyRef.current.some((h) => h.speaker === "patient");
             const compSession: VoiceCheckInSession = {
               id: sid,
               patientId,
@@ -256,7 +345,7 @@ export function useGeminiLive({
         }
       }
     },
-    [patientId, patientLanguage, releaseMedia]
+    [patientId, patientLanguage, releaseMedia, finishTurns]
   );
 
   const stopSessionRef = useRef(stopSession);
@@ -280,6 +369,13 @@ export function useGeminiLive({
       setUserCaption("");
       setAgentCaption("");
       setHistory([]);
+      historyRef.current = [];
+      patientTurnRef.current = "";
+      patientTurnStartedRef.current = "";
+      agentTurnRef.current = "";
+      agentTurnOpenRef.current = false;
+      checkedWordsRef.current = "";
+      setIsPreview(false);
       setElapsedSeconds(0);
       isEmergencyRef.current = false;
       completedRef.current = false;
@@ -338,6 +434,7 @@ export function useGeminiLive({
       // look like "auth_tokens/…" (no dot), which the old check mistook for a demo token.
       if (token === "demo-live-token") {
         console.log("[CareLoop Live Voice] Operating in preview demo mode.");
+        setIsPreview(true);
         setStatus("listening");
         const greeting =
           patientLanguage === "Bengali"
@@ -346,15 +443,15 @@ export function useGeminiLive({
             ? "नमस्कार! आज तुम्हाला कसे वाटते? आजचे औषध आणि रक्तदाब सांगा."
             : "नमस्ते! आज आपकी तबीयत कैसी है? आज की दवा और बीपी का माप बताएं।";
         setAgentCaption(greeting);
-        setHistory([
-          { speaker: "agent", text: greeting, timestamp: new Date().toISOString() },
-        ]);
+        pushHistory({ speaker: "agent", text: greeting, timestamp: new Date().toISOString() });
         return;
       }
 
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       const audioCtx = new AudioCtx();
       audioContextRef.current = audioCtx;
+      // Phones can create the audio context paused when it starts after a network wait
+      if (audioCtx.state === "suspended") await audioCtx.resume().catch(() => {});
 
       // Load PCM recorder worklet
       try {
@@ -372,6 +469,7 @@ export function useGeminiLive({
 
       // 3. Initialize PCM Player for 24 kHz playback
       pcmPlayerRef.current = new PcmPlayer(24000);
+      pcmPlayerRef.current.prime();
 
       // 4. Connect WebSocket using Ephemeral Token with BidiGenerateContentConstrained
       const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=${token}`;
@@ -383,14 +481,13 @@ export function useGeminiLive({
         if (ws.readyState === WebSocket.OPEN && !isEmergencyRef.current) {
           const pcmBuffer = event.data as ArrayBuffer;
           const base64Data = arrayBufferToBase64(pcmBuffer);
+          // Current Live API format (mediaChunks is deprecated)
           const realtimeMsg = {
             realtimeInput: {
-              mediaChunks: [
-                {
-                  mimeType: "audio/pcm;rate=16000",
-                  data: base64Data,
-                },
-              ],
+              audio: {
+                mimeType: "audio/pcm;rate=16000",
+                data: base64Data,
+              },
             },
           };
           ws.send(JSON.stringify(realtimeMsg));
@@ -407,14 +504,23 @@ export function useGeminiLive({
         ws.send(JSON.stringify(setupMsg));
       };
 
-      ws.onmessage = async (event) => {
-        if (isEmergencyRef.current) return;
-        const setupMsg = {
-          setup: {
-            model: model || "models/gemini-3.8-live",
-          },
-        };
-        ws.send(JSON.stringify(setupMsg));
+      // CareLoop's voice has started a new reply: show its words fresh, and check what the patient said
+      const startAgentTurn = () => {
+        if (agentTurnOpenRef.current) return;
+        agentTurnOpenRef.current = true;
+        agentTurnRef.current = "";
+        setAgentCaption("");
+        checkPatientWords();
+      };
+
+      // Status goes back to "listening" only when the reply has finished playing
+      const settleToListening = () => {
+        if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+        const wait = pcmPlayerRef.current?.remainingMs() ?? 0;
+        settleTimerRef.current = setTimeout(() => {
+          settleTimerRef.current = null;
+          if (!isEmergencyRef.current && statusRef.current === "speaking") setStatus("listening");
+        }, wait);
       };
 
       ws.onmessage = async (event) => {
@@ -453,86 +559,72 @@ export function useGeminiLive({
           }, 1000);
         }
 
-        // B. Server Content (Audio, Text, Turn completion, Interruptions)
+        // B. Live transcription: the patient's words and CareLoop's spoken words, in small pieces.
+        // They arrive in serverContent.inputTranscription / outputTranscription, in no fixed order
+        // with the audio, so each turn's words are built up here and saved when the turn ends.
+        const pieces = readTranscriptPieces(data);
+
+        if (pieces.patient) {
+          if (!patientTurnRef.current) {
+            patientTurnStartedRef.current = new Date().toISOString();
+          }
+          patientTurnRef.current = appendPiece(patientTurnRef.current, pieces.patient);
+          // Shown exactly as heard, in the patient's own words
+          setUserCaption(patientTurnRef.current);
+
+          // Check the sentence with the code rules as soon as the patient pauses
+          if (redFlagTimerRef.current) clearTimeout(redFlagTimerRef.current);
+          redFlagTimerRef.current = setTimeout(checkPatientWords, RED_FLAG_CHECK_PAUSE_MS);
+        }
+
+        if (pieces.agent) {
+          startAgentTurn();
+          agentTurnRef.current = appendPiece(agentTurnRef.current, pieces.agent);
+          setAgentCaption(agentTurnRef.current);
+        }
+
+        // C. Server Content (audio, turn completion, interruptions)
         if (data.serverContent) {
           const sc = data.serverContent;
 
-          // 1. Interruption handling
+          // 1. The patient spoke over CareLoop: stop its audio at once
           if (sc.interrupted) {
             console.log("[CareLoop Live Voice] User interrupted model.");
             if (pcmPlayerRef.current) {
               pcmPlayerRef.current.interrupt();
             }
+            if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+            finishTurns();
             setStatus("listening");
           }
 
-          // 2. Model Turn Parts
+          // 2. Model turn parts: audio to play. Thinking text is never shown to the patient.
           if (sc.modelTurn?.parts) {
             for (const part of sc.modelTurn.parts) {
-              // PCM Audio Chunk
               if (part.inlineData?.data) {
+                startAgentTurn();
+                if (settleTimerRef.current) {
+                  clearTimeout(settleTimerRef.current);
+                  settleTimerRef.current = null;
+                }
                 setStatus("speaking");
                 if (pcmPlayerRef.current) {
                   pcmPlayerRef.current.feedChunk(part.inlineData.data);
                 }
-              }
-
-              // Model output transcription
-              if (part.text) {
-                setAgentCaption((prev) => {
-                  const updated = prev ? `${prev} ${part.text}` : part.text;
-                  return updated;
-                });
-                setHistory((prev) => [
-                  ...prev,
-                  { speaker: "agent", text: part.text, timestamp: new Date().toISOString() },
-                ]);
+              } else if (isSpokenTextPart(part) && !sc.outputTranscription) {
+                // Text reply (no audio transcription in this message)
+                startAgentTurn();
+                agentTurnRef.current = appendPiece(agentTurnRef.current, part.text);
+                setAgentCaption(agentTurnRef.current);
               }
             }
           }
 
-          // 3. Turn complete
+          // 3. Turn complete: save both sides of this exchange
           if (sc.turnComplete) {
-            setStatus("listening");
+            finishTurns();
+            settleToListening();
           }
-        }
-
-        // C. User Input Audio Transcription (Safety net check)
-        // Gemini Live emits transcription of user input audio in real time
-        const userTranscription =
-          data.inputAudioTranscription?.text ||
-          data.serverContent?.userTurn?.parts?.[0]?.text;
-
-        if (userTranscription) {
-          setUserCaption(userTranscription);
-          setHistory((prev) => [
-            ...prev,
-            { speaker: "patient", text: userTranscription, timestamp: new Date().toISOString() },
-          ]);
-
-          // Outside Safety Net: Check transcript with plain code rules immediately
-          authenticatedFetch("/api/live-turn", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              patientId,
-              transcript: userTranscription,
-              patientLanguage,
-              sessionId: sessionIdRef.current,
-            }),
-          })
-            .then((r) => r.json())
-            .then((turnRes) => {
-              if (turnRes.isEmergency) {
-                triggerEmergency({
-                  ruleId: turnRes.ruleId,
-                  matchedWord: turnRes.matchedWord,
-                  emergencyMessage: turnRes.emergencyMessage,
-                  isSelfHarm: turnRes.isSelfHarm,
-                });
-              }
-            })
-            .catch(() => {});
         }
 
         // D. Tool Calls
@@ -575,8 +667,9 @@ export function useGeminiLive({
                   toolResponse: {
                     functionResponses: [
                       {
-                        response: { output: result },
                         id: call.id,
+                        name: call.name,
+                        response: { output: result },
                       },
                     ],
                   },
@@ -638,7 +731,17 @@ export function useGeminiLive({
       setStatus("error");
       stopSession(true);
     }
-  }, [joinCode, patientId, patientLanguage, stopSession, triggerEmergency, releaseMedia]);
+  }, [
+    joinCode,
+    patientId,
+    patientLanguage,
+    stopSession,
+    triggerEmergency,
+    releaseMedia,
+    checkPatientWords,
+    finishTurns,
+    pushHistory,
+  ]);
 
   const beginCheckInRef = useRef(beginCheckIn);
   beginCheckInRef.current = beginCheckIn;
@@ -657,6 +760,7 @@ export function useGeminiLive({
     elapsedSeconds,
     remainingSeconds: Math.max(0, 300 - elapsedSeconds),
     errorMessage,
+    isPreview,
     startCheckIn,
     stopSession,
   };
