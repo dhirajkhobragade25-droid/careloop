@@ -3,9 +3,9 @@
 # Then open http://localhost:3000
 #
 # No keys are needed. Without a key the app runs in demo mode with fictional
-# patients; features that need Gemini show "Gemini key not set" or use the
-# built-in rule-based fallback. To turn on AI replies and live voice, copy
-# .env.example to .env and add your own GEMINI_API_KEY.
+# patients: the voice check-in opens in a preview mode and replies use built-in
+# rule-based fallbacks. For live voice and AI replies, copy .env.example to .env
+# and add your own GEMINI_API_KEY.
 services:
   careloop:
     build:

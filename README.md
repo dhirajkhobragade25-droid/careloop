@@ -12,7 +12,7 @@ docker compose up --build
 
 Open http://localhost:3000. No `.env` file and no keys are needed: the app starts in demo mode with fictional patients and in-memory data. Tap **Demo Patient** or **Demo Doctor** on the first screen.
 
-Features that need Gemini (AI replies, translation, live voice) show that the key is not set, or use the built-in rule-based fallback. To turn them on, copy `.env.example` to `.env`, add your own `GEMINI_API_KEY`, and run `docker compose up --build` again. Never commit a real key.
+Without a key, the voice check-in opens in a preview mode, and replies and translation use built-in rule-based fallbacks. For live voice and AI replies, copy `.env.example` to `.env`, add your own `GEMINI_API_KEY`, and run `docker compose up --build` again. Never commit a real key.
 
 Without Docker: `npm ci`, then `npm run build && npm run start` (Node 24.12 or newer).
 
