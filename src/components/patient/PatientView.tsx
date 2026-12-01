@@ -1028,16 +1028,16 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
 
       {/* TAB 2: PATIENT CHAT */}
       {activeTab === "chat" && (
-        <div className="glass rounded-2xl border border-line shadow-card flex flex-col h-[calc(100dvh-20rem)] min-h-[420px] max-h-[640px] overflow-hidden">
-          <div className="p-3.5 bg-surface border-b border-line flex items-center justify-between text-xs">
+        <div className="glass rounded-2xl border border-line shadow-card flex flex-col h-[calc(100dvh-17rem)] min-h-[480px] max-h-[820px] overflow-hidden">
+          <div className="px-4 py-2.5 bg-surface border-b border-line flex items-center justify-between text-xs">
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
-              <span className="font-bold text-ink">CareLoop Assistant</span>
+              <span className="font-bold text-ink text-sm">CareLoop Assistant</span>
             </div>
-            <span className="text-zinc-500">Supports Hindi, Bengali &amp; English</span>
+            <span className="text-zinc-500 hidden sm:inline">Supports Hindi, Bengali &amp; English</span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-4">
             {chatMessages.map((msg) => {
               const isUser = msg.sender === "patient";
               const isDoctor = msg.sender === "doctor";
@@ -1051,7 +1051,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
                 >
                   <div
-                    className={`max-w-[85%] p-3.5 rounded-2xl text-sm ${isUser
+                    className={`max-w-[85%] px-4 py-3 rounded-2xl text-[15px] sm:text-base leading-relaxed ${isUser
                       ? "bg-brand text-white rounded-br-xs"
                       : isDoctor
                         ? "bg-emerald-50 text-emerald-950 border border-emerald-300 rounded-bl-xs shadow-2xs"
@@ -1068,7 +1068,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                             <span>From your doctor</span>
                           </span>
                         </div>
-                        <p className="font-semibold text-sm">{displayText}</p>
+                        <p className="font-semibold">{displayText}</p>
                       </div>
                     ) : isAssistant || isSystem ? (
                       <div className="space-y-1">
@@ -1155,77 +1155,14 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
             </div>
           )}
 
-          {/* Tap-to-send Sample for Ramesh */}
-          {(patient.name.toLowerCase().includes("ramesh") || patient.id.includes("ramesh")) && (
-            <div className="px-3.5 py-2.5 bg-red-50 border-t-2 border-red-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">
-                  Tap-to-send Demo
-                </span>
-                <span className="text-xs sm:text-sm font-bold text-red-950">
-                  &ldquo;आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया&rdquo;
-                </span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                <button
-                  type="button"
-                  onClick={() => setChatInput("आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया")}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white border border-red-300 text-red-900 hover:bg-red-100 cursor-pointer"
-                >
-                  Fill
-                </button>
-                <button
-                  type="button"
-                  onClick={() => submitChatMessage("आज BP 186/112 है, सिर में दर्द है, कल शाम की दवा भूल गया")}
-                  disabled={isChatSending}
-                  className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-card transition flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Tap to Send</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Tap-to-send Sample for Anjali */}
-          {(patient.name.toLowerCase().includes("anjali") || patient.id.includes("anjali")) && (
-            <div className="px-3.5 py-2.5 bg-amber-50 border-t-2 border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">
-                  Tap-to-send Demo
-                </span>
-                <span className="text-xs sm:text-sm font-bold text-amber-950">
-                  &ldquo;আজ সকালে সুগার ২৬০, মাথা ঘুরছে&rdquo;
-                </span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                <button
-                  type="button"
-                  onClick={() => setChatInput("আজ সকালে সুগার ২৬০, মাথা ঘুরছে")}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 cursor-pointer"
-                >
-                  Fill
-                </button>
-                <button
-                  type="button"
-                  onClick={() => submitChatMessage("আজ সকালে সুগার ২৬০, মাথা ঘুরছে")}
-                  disabled={isChatSending}
-                  className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-card transition flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Tap to Send</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="px-3 py-2 bg-zinc-50 border-t border-line flex flex-wrap gap-1.5 text-xs">
-            <span className="text-[11px] text-zinc-400 self-center">Try:</span>
+          <div className="px-3 py-2 bg-zinc-50 border-t border-line flex gap-1.5 text-xs overflow-x-auto whitespace-nowrap [scrollbar-width:none]">
+            <span className="text-[11px] text-zinc-400 self-center shrink-0">Try:</span>
             {suggestionChips.map((chip, idx) => (
               <button
                 key={idx}
+                type="button"
                 onClick={() => setChatInput(chip)}
-                className="px-2.5 py-1 bg-white border border-line rounded-full hover:bg-zinc-100 text-zinc-700 text-xs cursor-pointer"
+                className="shrink-0 px-3 py-1.5 bg-white border border-line rounded-full hover:bg-zinc-100 text-zinc-700 text-xs cursor-pointer"
               >
                 {chip}
               </button>
@@ -1303,7 +1240,7 @@ export function PatientView({ patientId, onLogout }: PatientViewProps) {
                   ? "Add note for doctor (e.g. Aaj ka blood report)..."
                   : "Type message in Hindi, Bengali or English, or attach report..."
               }
-              className="flex-1 min-w-0 px-3.5 py-2.5 bg-surface/40 border border-line rounded-xl text-sm focus:outline-brand"
+              className="flex-1 min-w-0 px-3.5 py-3 bg-surface/40 border border-line rounded-xl text-base focus:outline-brand"
             />
             <button
               type="submit"

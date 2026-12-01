@@ -61,9 +61,9 @@ test.describe("CareLoop Senior Evaluator End-to-End Test Suite", () => {
     const chatInput = page.locator('input[placeholder*="Hindi, Bengali or English"]');
     await expect(chatInput).toBeVisible();
 
-    // Verify Tap-to-send demo button exists for Ramesh
-    const tapToSend = page.locator('button:has-text("Tap to Send")');
-    await expect(tapToSend).toBeVisible();
+    // Sample messages are one-tap suggestion chips in a single row (no tap-to-send banner)
+    await expect(page.getByRole("button", { name: /186\/112/ })).toBeVisible();
+    await expect(page.locator('button:has-text("Tap to Send")')).toHaveCount(0);
   });
 
   // ─── SCENARIO 3: VOICE CHECK-IN UI & GEMINI LIVE TRIGGER ──────────────────
